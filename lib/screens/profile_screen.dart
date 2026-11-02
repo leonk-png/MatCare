@@ -1,0 +1,471 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../models/maternal_profile.dart';
+import '../services/onboarding_storage.dart';
+import '../theme/app_theme.dart';
+import '../utils/pregnancy_timeline.dart';
+
+/// Profile data is intentionally local-first until an authenticated backend is
+/// available. The screen never invents contact or clinical information.
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key, this.onNavigateTab});
+
+  /// Called when the screen needs to switch to a tab in the parent scaffold.
+  /// Tab indices: 0=Home, 1=Journey, 2=FindCare, 3=Health, 4=AICare.
+  final ValueChanged<int>? onNavigateTab;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  MaternalProfile? _profile;
+  bool _loading = true, _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final value = await OnboardingStorage.loadProfileDraft();
+    if (mounted) {
+      setState(() {
+        _profile = value;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _save(
+    MaternalProfile value, {
+    String message = 'Changes saved on this device.',
+  }) async {
+    setState(() => _saving = true);
+    try {
+      await OnboardingStorage.saveProfileDraft(value);
+      if (!mounted) return;
+      setState(() => _profile = value);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('We could not save those changes. Please try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _edit() async {
+    final p = _profile!;
+    final key = GlobalKey<FormState>();
+    final name = TextEditingController(text: p.userName ?? '');
+    final emergencyName = TextEditingController(
+      text: p.emergencyContactName ?? '',
+    );
+    final emergencyPhone = TextEditingController(
+      text: p.emergencyContactPhone ?? '',
+    );
+    final relationship = TextEditingController(
+      text: p.emergencyContactRelationship ?? '',
+    );
+    final result = await showModalBottomSheet<MaternalProfile>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MatCareTheme.inputSurface,
+      builder: (context) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          MediaQuery.viewInsetsOf(context).bottom + 24,
+        ),
+        child: Form(
+          key: key,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Edit profile',
+                  style: MatCareTheme.headlineWhite(fontSize: 25),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Only share details you are comfortable storing on this device.',
+                  style: MatCareTheme.captionText,
+                ),
+                const SizedBox(height: 20),
+                _field(name, 'Display name', required: true),
+                const SizedBox(height: 14),
+                Text(
+                  'EMERGENCY CONTACT (OPTIONAL)',
+                  style: MatCareTheme.fieldLabel,
+                ),
+                const SizedBox(height: 8),
+                _field(emergencyName, 'Contact name'),
+                const SizedBox(height: 12),
+                _field(emergencyPhone, 'Phone number', phone: true),
+                const SizedBox(height: 12),
+                _field(relationship, 'Relationship'),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () {
+                    if (!key.currentState!.validate()) return;
+                    Navigator.pop(
+                      context,
+                      p.copyWith(
+                        userName: name.text.trim(),
+                        emergencyContactName: emergencyName.text.trim(),
+                        emergencyContactPhone: emergencyPhone.text.trim(),
+                        emergencyContactRelationship: relationship.text.trim(),
+                        emergencyContactProvenance:
+                            emergencyName.text.trim().isEmpty
+                            ? DataProvenance.skipped
+                            : DataProvenance.provided,
+                      ),
+                    );
+                  },
+                  child: const Text('Save changes'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    name.dispose();
+    emergencyName.dispose();
+    emergencyPhone.dispose();
+    relationship.dispose();
+    if (result != null) await _save(result);
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    bool required = false,
+    bool phone = false,
+  }) => TextFormField(
+    controller: controller,
+    keyboardType: phone ? TextInputType.phone : TextInputType.text,
+    style: MatCareTheme.inputText,
+    decoration: MatCareTheme.inputDecoration(hint: 'Enter $label')
+        .copyWith(labelText: label),
+    validator: (value) {
+      final text = value?.trim() ?? '';
+      if (required && text.isEmpty) return '$label is required.';
+      if (phone &&
+          text.isNotEmpty &&
+          !RegExp(r'^[0-9+() -]{7,}$').hasMatch(text)) {
+        return 'Enter a valid phone number.';
+      }
+      return null;
+    },
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    final p = _profile!;
+    final timeline = pregnancyTimelineFor(p);
+    return Scaffold(
+      backgroundColor: MatCareTheme.background,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: MatCareTheme.subtleBackgroundGradient,
+        ),
+        child: SafeArea(
+          child: Stack(
+            children: [
+              ListView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'My Profile',
+                          style: MatCareTheme.headlineWhite(fontSize: 30),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Settings',
+                        onPressed: () =>
+                            Navigator.of(context).pushNamed('/settings'),
+                        icon: const Icon(Icons.settings_outlined),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  _header(p),
+                  const SizedBox(height: 26),
+                  _section('PERSONAL INFORMATION', [
+                    _row(
+                      Icons.person_outline_rounded,
+                      'Personal details',
+                      _name(p) ?? 'Add your display name',
+                      _edit,
+                    ),
+                    _row(
+                      Icons.emergency_outlined,
+                      'Emergency contact',
+                      _contact(p),
+                      _edit,
+                    ),
+                  ]),
+                  const SizedBox(height: 22),
+                  _pregnancy(p, timeline),
+                  const SizedBox(height: 22),
+                  _section(
+                    'NOTIFICATIONS',
+                    NotificationPreference.values
+                        .map(
+                          (item) => _notification(
+                            item,
+                            p.enabledNotifications.contains(item),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const SizedBox(height: 22),
+                  _section('PRIVACY', [
+                    _row(
+                      Icons.privacy_tip_outlined,
+                      'Privacy and health data',
+                      'How your local profile is handled',
+                      _privacy,
+                    ),
+                  ]),
+                  const SizedBox(height: 22),
+                  _section('HELP & SUPPORT', [
+                    _row(
+                      Icons.help_outline_rounded,
+                      'Help and support',
+                      'Find answers about using MatCare',
+                      () => _info(
+                        'Help and support',
+                        'Support channels have not been configured in this build.',
+                      ),
+                    ),
+                    _row(
+                      Icons.info_outline_rounded,
+                      'About MatCare',
+                      'Version 0.1.0',
+                      () => _info(
+                        'About MatCare',
+                        'MatCare supports women throughout pregnancy and postpartum recovery.',
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 16),
+                ],
+              ),
+              if (_saving)
+                const Positioned.fill(
+                  child: ColoredBox(
+                    color: Color(0x55000000),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(MaternalProfile p) {
+    final name = _name(p);
+    final initial = name?.isNotEmpty == true ? name![0].toUpperCase() : null;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: _card(),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 29,
+            backgroundColor: MatCareTheme.primaryPink.withValues(alpha: .2),
+            child: initial == null
+                ? const Icon(
+                    Icons.person_rounded,
+                    color: MatCareTheme.primaryPink,
+                  )
+                : Text(
+                    initial,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      color: MatCareTheme.primaryPink,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name ?? 'Your profile',
+                  style: const TextStyle(
+                    color: MatCareTheme.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Personal details stay private on this device.',
+                  style: MatCareTheme.captionText,
+                ),
+              ],
+            ),
+          ),
+          TextButton(onPressed: _edit, child: const Text('Edit')),
+        ],
+      ),
+    );
+  }
+
+  Widget _pregnancy(MaternalProfile p, PregnancyTimeline? timeline) {
+    final hasDates =
+        timeline != null || p.dueDate != null || p.lastMenstrualPeriod != null;
+    return _section('PREGNANCY JOURNEY', [
+      _row(
+        Icons.favorite_outline_rounded,
+        'Pregnancy profile',
+        timeline == null
+            ? 'Optional — add this during health onboarding'
+            : 'Week ${timeline.week}, ${timeline.trimester}',
+        () {
+          // Pop profile screen back to the scaffold, then switch to Journey tab.
+          Navigator.of(context).pop();
+          widget.onNavigateTab?.call(1);
+        },
+      ),
+      if (hasDates && timeline?.dueDate != null)
+        _display(
+          'Estimated due date',
+          DateFormat('d MMMM y').format(timeline!.dueDate!),
+        ),
+      if (hasDates)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+          child: Text(
+            'Pregnancy timing is based only on information you provided.',
+            style: MatCareTheme.captionText,
+          ),
+        ),
+    ]);
+  }
+
+  Widget _notification(NotificationPreference item, bool on) =>
+      SwitchListTile.adaptive(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+        secondary: const Icon(
+          Icons.notifications_outlined,
+          color: MatCareTheme.primaryPink,
+        ),
+        title: Text(item.display, style: MatCareTheme.tileLabel),
+        subtitle: Text(
+          on ? 'Enabled on this device' : 'Off',
+          style: MatCareTheme.captionText,
+        ),
+        value: on,
+        onChanged: (value) {
+          final choices = Set<NotificationPreference>.from(
+            _profile!.enabledNotifications,
+          );
+          value ? choices.add(item) : choices.remove(item);
+          _save(
+            _profile!.copyWith(
+              enabledNotifications: choices,
+              notificationProvenance: DataProvenance.provided,
+            ),
+            message: 'Notification preference updated.',
+          );
+        },
+      );
+  Widget _section(String title, List<Widget> children) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: MatCareTheme.fieldLabel),
+      const SizedBox(height: 9),
+      Container(
+        decoration: _card(),
+        child: Column(children: children),
+      ),
+    ],
+  );
+  BoxDecoration _card() => BoxDecoration(
+    color: MatCareTheme.inputSurface,
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: MatCareTheme.border),
+  );
+  Widget _row(
+    IconData icon,
+    String title,
+    String subtitle,
+    VoidCallback onTap, {
+    bool destructive = false,
+  }) => ListTile(
+    leading: Icon(
+      icon,
+      color: destructive ? Colors.redAccent.shade100 : MatCareTheme.primaryPink,
+    ),
+    title: Text(
+      title,
+      style: TextStyle(
+        color: destructive ? Colors.redAccent.shade100 : MatCareTheme.mainText,
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+      ),
+    ),
+    subtitle: Text(subtitle, style: MatCareTheme.captionText),
+    trailing: Icon(
+      Icons.chevron_right_rounded,
+      color: MatCareTheme.secondaryText,
+    ),
+    onTap: onTap,
+  );
+  Widget _display(String label, String value) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 2, 18, 15),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: MatCareTheme.captionText)),
+        Text(value, style: MatCareTheme.tileLabel),
+      ],
+    ),
+  );
+  String? _name(MaternalProfile p) =>
+      p.userName?.trim().isEmpty == false ? p.userName!.trim() : null;
+  String _contact(MaternalProfile p) =>
+      p.emergencyContactName?.trim().isEmpty == false
+      ? p.emergencyContactName!.trim()
+      : 'Not added';
+  void _privacy() => _info(
+    'Privacy and health data',
+    'This prototype stores profile details locally using device preferences. It does not provide cloud backup, data export, or a connected deletion workflow. Avoid adding information you do not want stored on this device.',
+  );
+  void _info(String title, String message) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+}
