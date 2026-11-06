@@ -25,6 +25,10 @@ The `backend/` package provides the Cloudflare Worker API, Neon PostgreSQL acces
 
 See [backend setup](backend/README.md), [database setup](database/README.md), [care locator documentation](docs/CARE_LOCATOR.md), and [health records progress](docs/PHASE_6_PROGRESS.md).
 
+## MatCare AI (Phase 5)
+
+The AI screen uses the local demo unless the Worker URL and a supported signed-in session are configured. The authenticated Worker endpoint keeps the Gemini API key server-side. Before the first live request, the app explains that text is sent to Google Gemini, is not saved by MatCare, and may be used by Google to improve products on the free tier. Users can cancel before sending. See [Phase 5 setup, safeguards, privacy, and validation](docs/PHASE_5_PROGRESS.md).
+
 ## Email account setup
 
 Managed Better Auth is enabled on the linked Neon production branch. Flutter Web

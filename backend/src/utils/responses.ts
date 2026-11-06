@@ -4,12 +4,12 @@ export function success<T>(c: Context, data: T, message = "Request completed suc
   return c.json({ success: true as const, data, message }, status);
 }
 
-export function failure(c: Context, code: string, message: string, status: 400 | 404 | 413 | 422 | 429 | 500 | 502 | 503 = 400) {
+export function failure(c: Context, code: string, message: string, status: 400 | 404 | 409 | 413 | 422 | 429 | 500 | 502 | 503 = 400) {
   return c.json({ success: false as const, error: { code, message } }, status);
 }
 
 export class HttpError extends Error {
-  constructor(readonly status: 400 | 404 | 413 | 422 | 429 | 502 | 503, readonly code: string, message: string) { super(message); }
+  constructor(readonly status: 400 | 404 | 409 | 413 | 422 | 429 | 502 | 503, readonly code: string, message: string) { super(message); }
 }
 
 export async function readJson<T>(c: Context, schema: { safeParse(value: unknown): { success: true; data: T } | { success: false; error: { issues: Array<{ path: PropertyKey[]; message: string }> } } }): Promise<T> {

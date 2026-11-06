@@ -4,19 +4,23 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-05",
   "compatibility_flags": ["nodejs_compat"],
+  "triggers": { "crons": ["0 8 * * *"] },
   "vars": {
     "APP_ENV": "development",
     "API_VERSION": "1",
     "CORS_ORIGINS": "http://localhost:3000,http://localhost:8080",
     "AUTH_JWT_ISSUER": "",
     "AUTH_JWT_JWKS_URL": "",
-    "MAX_UPLOAD_BYTES": "15728640"
+    "MAX_UPLOAD_BYTES": "15728640",
+    "GEMINI_MODEL": "gemini-3.8-flash"
   },
   "r2_buckets": [
     { "binding": "MATCARE_FILES", "bucket_name": "matcare-files-dev" }
   ],
   "ratelimits": [
-    { "name": "HEALTHCARE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
+    { "name": "HEALTHCARE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "AI_CHAT_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
+    { "name": "NOTIFICATION_LIMITER", "namespace_id": "1005", "simple": { "limit": 5, "period": 60 } }
   ],
   "env": {
     "production": {
@@ -27,18 +31,21 @@
         "CORS_ORIGINS": "",
         "AUTH_JWT_ISSUER": "",
         "AUTH_JWT_JWKS_URL": "",
-        "MAX_UPLOAD_BYTES": "15728640"
+        "MAX_UPLOAD_BYTES": "15728640",
+        "GEMINI_MODEL": "gemini-3.8-flash"
       },
       "r2_buckets": [
         { "binding": "MATCARE_FILES", "bucket_name": "matcare-files-production" }
       ],
       "ratelimits": [
-        { "name": "HEALTHCARE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+        { "name": "HEALTHCARE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+        { "name": "AI_CHAT_LIMITER", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } },
+        { "name": "NOTIFICATION_LIMITER", "namespace_id": "1006", "simple": { "limit": 5, "period": 60 } }
       ],
-      "secrets": { "required": ["DATABASE_URL"] }
+      "secrets": { "required": ["DATABASE_URL", "GEMINI_API_KEY", "FCM_PROJECT_ID", "FCM_SERVICE_ACCOUNT_JSON"] }
     }
   },
-  "secrets": { "required": ["DATABASE_URL"] },
+  "secrets": { "required": ["DATABASE_URL", "GEMINI_API_KEY", "FCM_PROJECT_ID", "FCM_SERVICE_ACCOUNT_JSON"] },
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "head_sampling_rate": 1 },

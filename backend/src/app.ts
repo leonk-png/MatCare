@@ -5,13 +5,15 @@ import { authentication, type TokenVerifier } from "./middleware/auth.js";
 import { createPrivateRoutes } from "./services/private-api.js";
 import { createHealthRecordRoutes } from "./services/health-records-api.js";
 import { createHealthcareRoutes } from "./services/healthcare-api.js";
+import { createAiRoutes } from "./services/ai-api.js";
+import { createNotificationRoutes, sendFcm, type PushSender } from "./services/notifications-api.js";
 import type { StorageService } from "./services/storage.js";
 import type { Database, Variables } from "./types/context.js";
 import { failure, HttpError, success } from "./utils/responses.js";
 
 type Bindings = { Bindings: Env; Variables: Variables };
 type RequestContext = Context<Bindings>;
-export type AppOptions = { databaseFactory?: (connectionString: string) => Database; verifyToken?: TokenVerifier; storageFactory?: (env: Env) => StorageService; fetcher?: typeof fetch; cache?: Cache };
+export type AppOptions = { databaseFactory?: (connectionString: string) => Database; verifyToken?: TokenVerifier; storageFactory?: (env: Env) => StorageService; fetcher?: typeof fetch; cache?: Cache; aiRateLimiter?: (key: string, env: Env) => Promise<boolean>; notificationSender?: PushSender; notificationRateLimiter?: (key: string, env: Env) => Promise<boolean> };
 
 export function createApp(options: AppOptions = {}) {
   const app = new Hono<Bindings>();
@@ -46,6 +48,7 @@ export function createApp(options: AppOptions = {}) {
     };
   });
   app.route("/api", privateRoutes);
+  app.route("/api", createAiRoutes(options));
   const resolveRecordContext = async (c: RequestContext) => {
     if (!c.env.DATABASE_URL) throw new HttpError(503, "DATABASE_NOT_CONFIGURED", "The database service is not configured.");
     return {
@@ -57,6 +60,14 @@ export function createApp(options: AppOptions = {}) {
     ? (c: RequestContext) => options.storageFactory!(c.env)
     : undefined;
   app.route("/api", createHealthRecordRoutes(resolveRecordContext, storageFactory));
+  app.route("/api", createNotificationRoutes({
+    resolve: async (c) => {
+      if (!c.env.DATABASE_URL) throw new HttpError(503, "DATABASE_NOT_CONFIGURED", "The database service is not configured.");
+      return { db: (options.databaseFactory ?? createDatabase)(c.env.DATABASE_URL), identity: c.get("identity") };
+    },
+    sender: options.notificationSender ?? ((env, token, message) => sendFcm(env, token, message, options.fetcher ?? fetch)),
+    rateLimiter: options.notificationRateLimiter,
+  }));
 
   app.notFound((c) => failure(c, "NOT_FOUND", "The requested endpoint was not found.", 404));
   app.onError((error, c) => {

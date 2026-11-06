@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import '../models/maternal_profile.dart';
 import '../services/onboarding_storage.dart';
 import '../services/neon_auth_service.dart';
+import '../services/matcare_notification_service.dart';
+import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
 import '../utils/pregnancy_timeline.dart';
 
@@ -269,8 +271,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ]),
                   const SizedBox(height: 22),
                   _section('ACCOUNT', [
-                    _row(Icons.logout_rounded, 'Log out', 'Return to the sign-in screen', _logOut),
-                    _row(Icons.delete_forever_outlined, 'Delete local profile', 'Remove profile and saved checklist data from this device', _deleteProfile, destructive: true),
+                    _row(
+                      Icons.logout_rounded,
+                      'Log out',
+                      'Return to the sign-in screen',
+                      _logOut,
+                    ),
+                    _row(
+                      Icons.delete_forever_outlined,
+                      'Delete local profile',
+                      'Remove profile and saved checklist data from this device',
+                      _deleteProfile,
+                      destructive: true,
+                    ),
                   ]),
                   const SizedBox(height: 16),
                 ],
@@ -460,31 +473,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _logOut() async {
     try {
+      await MatCareNotificationService.instance.unregisterCurrentDevice();
       await NeonAuthService().signOut();
-    } catch (_) {
-      // Local-only use remains available if the remote session is unavailable.
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is WorkerApiException
+                  ? 'Could not disconnect this device from notifications before signing out. ${error.message}'
+                  : 'Could not sign out. Check your connection and try again.',
+            ),
+          ),
+        );
+      }
+      return;
     }
     if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
   Future<void> _deleteProfile() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete local profile?'),
-        content: const Text('This removes your locally stored profile, onboarding details and birth checklist from this device.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete profile')),
-        ],
-      ),
-    ) ?? false;
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Delete local profile?'),
+            content: const Text(
+              'This removes your locally stored profile, onboarding details and birth checklist from this device.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Delete profile'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
     if (!confirmed) return;
     await OnboardingStorage.resetOnboarding();
     if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
   }
+
   void _privacy() => _info(
     'Privacy and health data',
     'This prototype stores profile details locally using device preferences. It does not provide cloud backup, data export, or a connected deletion workflow. Avoid adding information you do not want stored on this device.',

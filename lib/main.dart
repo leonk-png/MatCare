@@ -12,7 +12,7 @@ import 'screens/main_navigation_scaffold.dart';
 import 'screens/profile_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sos_emergency_screen.dart';
-
+import 'services/matcare_notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +23,7 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
   await matCareThemeController.load();
+  await MatCareNotificationService.instance.initialize();
 
   runApp(const MatCareApp());
 }
@@ -35,6 +36,7 @@ class MatCareApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: matCareThemeController,
       builder: (context, mode, _) => MaterialApp(
+        navigatorKey: matCareNavigatorKey,
         title: 'MatCare',
         debugShowCheckedModeBanner: false,
         theme: MatCareTheme.lightTheme,
@@ -53,15 +55,15 @@ class MatCareApp extends StatelessWidget {
           '/find-care': (context) =>
               const MainNavigationScaffold(initialIndex: 2),
           '/health': (context) => const MainNavigationScaffold(initialIndex: 3),
-          '/ai-care': (context) => const MainNavigationScaffold(initialIndex: 4),
+          '/ai-care': (context) =>
+              const MainNavigationScaffold(initialIndex: 4),
           '/profile': (context) => const ProfileScreen(),
           '/settings': (context) => const SettingsScreen(),
           '/sos': (context) => const SosEmergencyScreen(),
           '/login': (context) => const SignInScreen(),
           '/register': (context) => const CreateAccountScreen(),
         },
- 
-    ));
-
+      ),
+    );
   }
 }
