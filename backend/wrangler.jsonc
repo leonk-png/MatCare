@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "matcare-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "APP_ENV": "development",
+    "API_VERSION": "1",
+    "CORS_ORIGINS": "http://localhost:3000,http://localhost:8080",
+    "AUTH_JWT_ISSUER": "",
+    "AUTH_JWT_JWKS_URL": "",
+    "MAX_UPLOAD_BYTES": "15728640"
+  },
+  "r2_buckets": [
+    { "binding": "MATCARE_FILES", "bucket_name": "matcare-files-dev" }
+  ],
+  "ratelimits": [
+    { "name": "HEALTHCARE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "env": {
+    "production": {
+      "name": "matcare-api-production",
+      "vars": {
+        "APP_ENV": "production",
+        "API_VERSION": "1",
+        "CORS_ORIGINS": "",
+        "AUTH_JWT_ISSUER": "",
+        "AUTH_JWT_JWKS_URL": "",
+        "MAX_UPLOAD_BYTES": "15728640"
+      },
+      "r2_buckets": [
+        { "binding": "MATCARE_FILES", "bucket_name": "matcare-files-production" }
+      ],
+      "ratelimits": [
+        { "name": "HEALTHCARE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+      ],
+      "secrets": { "required": ["DATABASE_URL"] }
+    }
+  },
+  "secrets": { "required": ["DATABASE_URL"] },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 }
+  }
+}

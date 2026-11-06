@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
@@ -776,13 +777,20 @@ class HomeActionSheets {
   }
 
   /// Shows Birth Preparation Checklist.
-  static void showBirthChecklistModal(BuildContext context) {
+  static Future<void> showBirthChecklistModal(BuildContext context) async {
+    const storageKey = 'matcare_birth_checklist';
+    final prefs = await SharedPreferences.getInstance();
+    if (!context.mounted) return;
+    final saved = prefs.getStringList(storageKey)?.toSet() ?? <String>{
+      'Maternity documentation & ID',
+      'Comfortable labor clothing & robes',
+    };
     final items = [
-      {'title': 'Maternity documentation & ID', 'checked': true},
-      {'title': 'Comfortable labor clothing & robes', 'checked': true},
-      {'title': 'Newborn onesies, blankets & booties', 'checked': false},
-      {'title': 'Postpartum maternity pads & nursing bras', 'checked': false},
-      {'title': 'Baby car seat installed for hospital discharge', 'checked': false},
+      {'title': 'Maternity documentation & ID', 'checked': saved.contains('Maternity documentation & ID')},
+      {'title': 'Comfortable labor clothing & robes', 'checked': saved.contains('Comfortable labor clothing & robes')},
+      {'title': 'Newborn onesies, blankets & booties', 'checked': saved.contains('Newborn onesies, blankets & booties')},
+      {'title': 'Postpartum maternity pads & nursing bras', 'checked': saved.contains('Postpartum maternity pads & nursing bras')},
+      {'title': 'Baby car seat installed for hospital discharge', 'checked': saved.contains('Baby car seat installed for hospital discharge')},
     ];
 
     showModalBottomSheet(
@@ -836,7 +844,13 @@ class HomeActionSheets {
                     onChanged: (val) {
                       setState(() {
                         it['checked'] = val ?? false;
+                        if (val == true) {
+                          saved.add(it['title'] as String);
+                        } else {
+                          saved.remove(it['title']);
+                        }
                       });
+                      prefs.setStringList(storageKey, saved.toList());
                     },
                   );
                 }),

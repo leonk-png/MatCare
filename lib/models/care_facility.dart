@@ -16,6 +16,8 @@ class CareFacility {
     this.services = const [],
     this.directionsUrl,
     this.bookingUrl,
+    this.verified = false,
+    this.distanceMeters,
   });
 
   final String id;
@@ -30,16 +32,30 @@ class CareFacility {
   final List<String> services;
   final Uri? directionsUrl;
   final Uri? bookingUrl;
+  final bool verified;
+  final double? distanceMeters;
 }
 
-enum CareFacilityType { hospital, maternityClinic, antenatalCare, specialist, midwife }
+enum CareFacilityType {
+  hospital,
+  clinic,
+  maternityClinic,
+  pharmacy,
+  doctor,
+  antenatalCare,
+  specialist,
+  midwife,
+}
 
 extension CareFacilityTypeLabel on CareFacilityType {
   String get label => switch (this) {
-        CareFacilityType.hospital => 'Hospital',
-        CareFacilityType.maternityClinic => 'Maternity clinic',
-        CareFacilityType.antenatalCare => 'Antenatal care',
-        CareFacilityType.specialist => 'Doctor & specialist',
-        CareFacilityType.midwife => 'Midwife',
-      };
+    CareFacilityType.hospital => 'Hospital',
+    CareFacilityType.clinic => 'Clinic',
+    CareFacilityType.maternityClinic => 'Maternity clinic',
+    CareFacilityType.pharmacy => 'Pharmacy',
+    CareFacilityType.doctor => 'Doctor',
+    CareFacilityType.antenatalCare => 'Antenatal care',
+    CareFacilityType.specialist => 'Doctor & specialist',
+    CareFacilityType.midwife => 'Midwife',
+  };
 }

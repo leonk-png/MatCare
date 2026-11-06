@@ -36,6 +36,7 @@ class OnboardingStorage {
     await prefs.remove(_kOnboardingCompleteKey);
     await prefs.remove(_kProfileDraftKey);
     await prefs.remove(_kJourneyChecklistKey);
+    await prefs.remove('matcare_birth_checklist');
   }
 
   // ── Profile draft ────────────────────────────────────────────────────────

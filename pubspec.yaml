@@ -1,4 +1,4 @@
-﻿name: flutter_application_2
+name: flutter_application_2
 description: MatCare maternal health app.
 publish_to: 'none'
 version: 0.1.0+1
@@ -9,7 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_map: ^8.3.2
+  flutter_map_vector_tiles: ^2.11.0
+  geolocator: ^14.0.2
+  latlong2: ^0.9.1
   google_fonts: ^6.2.1
+  http: ^1.6.0
+  file_picker: ^10.3.7
   intl: ^0.20.2
   shared_preferences: ^2.5.3
   url_launcher: ^6.3.1

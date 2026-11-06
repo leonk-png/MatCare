@@ -1,8 +1,17 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/health_record.dart';
 import '../models/maternal_health_data.dart';
+import '../repositories/health_records_repository.dart';
+import '../services/neon_auth_service.dart';
+import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_action_sheets.dart';
 
 
 
@@ -47,9 +56,24 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
   BloodPressureReading? _latestBp;
   bool _loading = true;
   final Set<String> _takenMeds = <String>{};
-  final Set<String> _bagItems = <String>{'Clinic card / records'};
+  final List<String> _bagItems = <String>[
+    'Clinic card / records',
+    'Baby clothes and blanket',
+    'Mum’s comfortable clothes',
+  ];
+  final Set<String> _packedBagItems = <String>{'Clinic card / records'};
+  final Map<String, String> _birthPlan = <String, String>{};
+  final List<String> _medicalDocuments = <String>[];
+  final List<HealthRecord> _healthRecords = <HealthRecord>[];
+  bool _recordsLoading = false;
+  bool _recordUploadInProgress = false;
+  String? _recordsError;
   bool _showDanger = false;
   int _kickCount = 0;
+  static const _birthPlanStorageKey = 'matcare_health_birth_plan';
+  static const _bagItemsStorageKey = 'matcare_health_bag_items';
+  static const _packedItemsStorageKey = 'matcare_health_packed_items';
+  static const _documentsStorageKey = 'matcare_health_documents';
 
   final List<String> _trackerLabels = const [
     'Wellness', 'Weight', 'Blood pressure', 'Mood', 'Symptoms'
@@ -69,6 +93,52 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     super.initState();
     _trackerTabs = TabController(length: _trackerLabels.length, vsync: this);
     _loadHealthData();
+    _loadBirthPreparation();
+    if (WorkerApiClient.canUseRemoteApi) _loadMedicalRecords();
+  }
+
+  Future<void> _loadBirthPreparation() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedItems = prefs.getStringList(_bagItemsStorageKey);
+    final savedPacked = prefs.getStringList(_packedItemsStorageKey);
+    final savedPlan = prefs.getStringList(_birthPlanStorageKey) ?? const [];
+    final savedDocuments = prefs.getStringList(_documentsStorageKey);
+    if (!mounted) return;
+    setState(() {
+      if (savedItems != null) {
+        _bagItems
+          ..clear()
+          ..addAll(savedItems);
+      }
+      if (savedPacked != null) {
+        _packedBagItems
+          ..clear()
+          ..addAll(savedPacked);
+      }
+      _birthPlan
+        ..clear()
+        ..addEntries(savedPlan.map((value) {
+          final separator = value.indexOf('=');
+          if (separator < 0) return MapEntry(value, '');
+          return MapEntry(value.substring(0, separator), value.substring(separator + 1));
+        }));
+      if (savedDocuments != null) {
+        _medicalDocuments
+          ..clear()
+          ..addAll(savedDocuments);
+      }
+    });
+  }
+
+  Future<void> _saveBirthPreparation() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_bagItemsStorageKey, _bagItems);
+    await prefs.setStringList(_packedItemsStorageKey, _packedBagItems.toList());
+    await prefs.setStringList(
+      _birthPlanStorageKey,
+      _birthPlan.entries.map((entry) => '${entry.key}=${entry.value}').toList(),
+    );
+    await prefs.setStringList(_documentsStorageKey, _medicalDocuments);
   }
 
   Future<void> _loadHealthData() async {
@@ -152,6 +222,8 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
                     _trackerCard(),
                     const SizedBox(height: 12),
                     _shareCard(),
+                    const SizedBox(height: 12),
+                    _medicalDocumentsCard(),
                     const SizedBox(height: 24),
                     _sectionHeading('Preparation & support', 'Feel ready for what comes next'),
                     const SizedBox(height: 12),
@@ -229,7 +301,7 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
         const Icon(Icons.favorite_border_rounded, color: _softPink, size: 20),
         const SizedBox(width: 8),
         const Expanded(child: Text('How are you feeling today?', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-        TextButton(onPressed: () => _openMoodLog(), child: const Text('Check in')),
+        TextButton(onPressed: _logMood, child: const Text('Check in')),
       ]),
     ]),
   );
@@ -253,10 +325,16 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
       const SizedBox(width: 10),
       _toolTile(Icons.timer_outlined, 'Contraction timer', latePregnancy ? 'Ready when you are' : 'For later in pregnancy', _orange, _openContractionTimer, prominent: latePregnancy),
       const SizedBox(width: 10),
-      _toolTile(Icons.restaurant_rounded, 'AI nutrition scan', 'Check a Kenyan meal', _green, () => _message('Nutrition scan: connect camera / image recognition here.')),
+      _toolTile(
+        Icons.restaurant_rounded,
+        'AI nutrition advice',
+        'Ask about a Kenyan meal',
+        _green,
+        _openAiCare,
+      ),
       if (latePregnancy) ...[
         const SizedBox(width: 10),
-        _toolTile(Icons.shopping_bag_outlined, 'Hospital bag', 'Pack with confidence', _softPink, () => _message('Hospital bag checklist opened below.'), prominent: true),
+        _toolTile(Icons.shopping_bag_outlined, 'Hospital bag', 'Pack with confidence', _softPink, _showBagChecklist, prominent: true),
       ],
     ]),
   );
@@ -285,7 +363,11 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
         SizedBox(height: 3), Text('Antenatal care · KNH', style: TextStyle(color: _muted, fontSize: 12)),
         SizedBox(height: 3), Text('Add visits below to keep your plan current.', style: TextStyle(color: _softPink, fontSize: 11)),
       ])),
-      IconButton(onPressed: () => _message('Add another doctor, midwife or community health worker.'), icon: const Icon(Icons.add_circle_outline, color: _softPink), tooltip: 'Add provider'),
+      IconButton(
+        onPressed: _openFindCare,
+        icon: const Icon(Icons.add_circle_outline, color: _softPink),
+        tooltip: 'Find a provider',
+      ),
     ]),
     const SizedBox(height: 15),
     Row(children: [
@@ -299,6 +381,38 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     onTap: onTap, borderRadius: BorderRadius.circular(12),
     child: Container(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2), decoration: BoxDecoration(color: _background.withValues(alpha: .45), borderRadius: BorderRadius.circular(12)), child: Column(children: [Icon(icon, size: 17, color: _softPink), const SizedBox(height: 5), Text(label, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w600))])),
   ));
+
+  void _openAiCare() {
+    if (widget.onNavigateTab != null) {
+      widget.onNavigateTab!(4);
+    } else {
+      Navigator.of(context).pushNamed('/ai-care');
+    }
+  }
+
+  void _openFindCare() {
+    if (widget.onNavigateTab != null) {
+      widget.onNavigateTab!(2);
+    } else {
+      Navigator.of(context).pushNamed('/find-care');
+    }
+  }
+
+  void _logMood() => HomeActionSheets.showMoodLogger(
+    context: context,
+    onSaved: (reading) async {
+      await MaternalHealthStorage.saveMood(reading);
+      if (mounted) _message('Mood saved on this device.');
+    },
+  );
+
+  void _logSymptoms() => HomeActionSheets.showSymptomsLogger(
+    context: context,
+    onSaved: (log) async {
+      await MaternalHealthStorage.saveSymptoms(log);
+      if (mounted) _message('Symptoms saved on this device.');
+    },
+  );
 
   Widget _appointmentsCard() => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _cardTitle(Icons.calendar_month_rounded, 'Appointments', 'Saved on this device'),
@@ -361,10 +475,10 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     const SizedBox(height: 8),
     Wrap(spacing: 8, runSpacing: 8, children: [
       _outlineAction(Icons.favorite_border, 'Log BP', () => _showBpDialog()),
-      _outlineAction(Icons.mood, 'Log mood', _openMoodLog),
+      _outlineAction(Icons.mood, 'Log mood', _logMood),
       _outlineAction(Icons.water_drop_outlined, 'Water', () => _message('Water intake logged.')),
-      _outlineAction(Icons.bedtime_outlined, 'Sleep', () => _message('Sleep log opened.')),
-      _outlineAction(Icons.add_chart, 'Symptoms', () => _message('Symptom log opened.')),
+      _outlineAction(Icons.bedtime_outlined, 'Sleep', _logSleep),
+      _outlineAction(Icons.add_chart, 'Symptoms', _logSymptoms),
     ]),
     const SizedBox(height: 12),
     Container(height: 1, color: _border),
@@ -404,21 +518,249 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     IconButton(onPressed: () => _message('Consent screen → generate and share PDF summary.'), icon: const Icon(Icons.chevron_right, color: _softPink)),
   ]));
 
+  Widget _medicalDocumentsCard() => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _cardTitle(Icons.folder_shared_outlined, 'Medical documents', 'Upload and organize records for your care visits.'),
+    const SizedBox(height: 8),
+    if (!WorkerApiClient.canUseRemoteApi)
+      const Text('Cloud documents need the Worker API URL and a signed-in Neon account. Documents on this device remain available below.', style: TextStyle(color: _muted, fontSize: 11, height: 1.4))
+    else if (_recordsLoading)
+      const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Center(child: CircularProgressIndicator()))
+    else if (_recordsError != null)
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(_recordsError!, style: const TextStyle(color: _muted, fontSize: 11)),
+        TextButton.icon(onPressed: _loadMedicalRecords, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+      ])
+    else if (_healthRecords.isEmpty && _medicalDocuments.isEmpty)
+      const Text('No medical records yet. Upload a PDF or image of your antenatal card, lab results, scan or prescription.', style: TextStyle(color: _muted, fontSize: 11, height: 1.4))
+    else ..._healthRecords.map((record) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.cloud_done_outlined, color: _softPink),
+      title: Text(record.title, style: const TextStyle(fontSize: 12)),
+      subtitle: Text('${_recordCategoryLabel(record.category)} · ${record.fileName}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 10)),
+      onTap: () => _showRecordDetails(record),
+      trailing: PopupMenuButton<String>(
+        tooltip: 'Document actions',
+        onSelected: (action) { if (action == 'download') _downloadHealthRecord(record); if (action == 'delete') _deleteHealthRecord(record); },
+        itemBuilder: (context) => const [PopupMenuItem(value: 'download', child: Text('Download')), PopupMenuItem(value: 'delete', child: Text('Delete'))],
+      ),
+    )),
+    ..._medicalDocuments.map((name) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.phone_android_rounded, color: _muted),
+      title: Text(_documentDisplayName(name), style: const TextStyle(fontSize: 12)),
+      subtitle: const Text('Saved on this device (not synced)', style: TextStyle(color: _muted, fontSize: 10)),
+      trailing: IconButton(tooltip: 'Remove document', onPressed: () => _removeMedicalDocument(name), icon: const Icon(Icons.close, size: 18)),
+    )),
+    Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+      onPressed: _recordUploadInProgress || !WorkerApiClient.canUseRemoteApi ? null : _chooseAndUploadDocument,
+      icon: const Icon(Icons.upload_file_rounded),
+      label: Text(_recordUploadInProgress ? 'Uploading…' : 'Upload medical document'),
+    )),
+    if (_recordUploadInProgress) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+  ]));
+
+  HealthRecordsRepository _recordsRepository() => WorkerHealthRecordsRepository(
+    WorkerApiClient(
+      baseUrl: const String.fromEnvironment('MATCARE_API_BASE_URL'),
+      accessToken: NeonAuthService().accessToken,
+    ),
+  );
+
+  Future<void> _loadMedicalRecords() async {
+    if (!WorkerApiClient.canUseRemoteApi) return;
+    setState(() { _recordsLoading = true; _recordsError = null; });
+    try {
+      final records = await _recordsRepository().list();
+      if (mounted) setState(() { _healthRecords..clear()..addAll(records); _recordsLoading = false; });
+    } catch (error) {
+      if (mounted) setState(() { _recordsError = error.toString(); _recordsLoading = false; });
+    }
+  }
+
+  Future<void> _chooseAndUploadDocument() async {
+    final titleController = TextEditingController();
+    var category = 'other';
+    final details = await showDialog<(String, String)>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+      title: const Text('Upload medical record'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: titleController, autofocus: true, maxLength: 160, decoration: const InputDecoration(labelText: 'Document title', hintText: 'e.g. 20-week ultrasound')),
+        DropdownButtonFormField<String>(initialValue: category, decoration: const InputDecoration(labelText: 'Category'), items: const [
+          DropdownMenuItem(value: 'antenatal_card', child: Text('Antenatal card')),
+          DropdownMenuItem(value: 'lab_result', child: Text('Lab result')),
+          DropdownMenuItem(value: 'scan', child: Text('Ultrasound / scan')),
+          DropdownMenuItem(value: 'prescription', child: Text('Prescription')),
+          DropdownMenuItem(value: 'other', child: Text('Other')),
+        ], onChanged: (value) { if (value != null) setDialogState(() => category = value); }),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')), FilledButton(onPressed: () { final title = titleController.text.trim(); if (title.isNotEmpty) Navigator.pop(dialogContext, (title, category)); }, child: const Text('Choose file'))],
+    )));
+    titleController.dispose();
+    if (details == null || !mounted) return;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+        allowMultiple: false,
+      );
+      if (result == null || result.files.isEmpty || !mounted) return;
+      final picked = result.files.single;
+      if (picked.path == null) { _message('This file could not be accessed. Please choose another file.'); return; }
+      setState(() { _recordUploadInProgress = true; _recordsError = null; });
+      final uploaded = await _recordsRepository().upload(filePath: picked.path!, fileName: picked.name, title: details.$1, category: details.$2);
+      if (!mounted) return;
+      setState(() { _healthRecords.insert(0, uploaded); _recordUploadInProgress = false; });
+      _message('Medical record uploaded securely.');
+    } catch (_) {
+      if (mounted) { setState(() => _recordUploadInProgress = false); _message('Could not upload the document. Check your connection and try again.'); }
+    }
+  }
+
+  Future<void> _downloadHealthRecord(HealthRecord record) async {
+    try {
+      final bytes = await _recordsRepository().download(record.id);
+      final output = await FilePicker.platform.saveFile(fileName: record.fileName, bytes: bytes, dialogTitle: 'Save medical record');
+      if (mounted && output != null) _message('Document downloaded.');
+    } catch (_) { if (mounted) _message('Could not download this document. Please try again.'); }
+  }
+
+  Future<void> _deleteHealthRecord(HealthRecord record) async {
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Delete medical record?'),
+      content: Text('“${record.title}” will be permanently deleted from your health records.'),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete'))],
+    ));
+    if (confirmed != true) return;
+    try {
+      await _recordsRepository().delete(record.id);
+      if (mounted) { setState(() => _healthRecords.removeWhere((item) => item.id == record.id)); _message('Medical record deleted.'); }
+    } catch (_) { if (mounted) _message('Could not delete this document. Please try again.'); }
+  }
+
+  void _showRecordDetails(HealthRecord record) => showDialog<void>(context: context, builder: (context) => AlertDialog(
+    title: Text(record.title),
+    content: Text('Category: ${_recordCategoryLabel(record.category)}\nFile: ${record.fileName}\nType: ${record.mimeType}\nSize: ${_formatFileSize(record.fileSize)}\nUploaded: ${DateFormat.yMMMd().format(record.uploadedAt.toLocal())}'),
+    actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+  ));
+
+  String _recordCategoryLabel(String value) => switch (value) {
+    'antenatal_card' => 'Antenatal card', 'lab_result' => 'Lab result', 'scan' => 'Ultrasound / scan', 'prescription' => 'Prescription', _ => 'Other',
+  };
+
+  String _formatFileSize(int bytes) => bytes < 1024 * 1024 ? '${(bytes / 1024).ceil()} KB' : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+
+  String _documentDisplayName(String value) {
+    final separator = value.indexOf('|');
+    return separator < 0 ? value : value.substring(0, separator);
+  }
+
+  Future<void> _removeMedicalDocument(String value) async {
+    setState(() => _medicalDocuments.remove(value));
+    final separator = value.indexOf('|');
+    if (separator >= 0) {
+      try {
+        final file = File(value.substring(separator + 1));
+        if (await file.exists()) await file.delete();
+      } catch (_) {
+        // Keep the document list responsive if a saved file is already missing.
+      }
+    }
+    await _saveBirthPreparation();
+  }
+
   Widget _birthPrepCard(bool latePregnancy) => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [const Icon(Icons.baby_changing_station_rounded, color: _softPink), const SizedBox(width: 9), const Expanded(child: Text('Birth plan & hospital bag', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))), if (latePregnancy) _pill('START NOW', _pink)]),
     const SizedBox(height: 7), const Text('Save your preferences and prepare essentials for mum, baby and your birth companion.', style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
     const SizedBox(height: 13),
-    Row(children: [const Expanded(child: Text('Hospital bag checklist', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))), Text('${_bagItems.length}/5', style: const TextStyle(color: _softPink, fontSize: 11))]),
-    const SizedBox(height: 7), ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: _bagItems.length / 5, minHeight: 6, backgroundColor: _border, color: _pink)),
-    const SizedBox(height: 5),
-    ...['Clinic card / records', 'Baby clothes and blanket', 'Mum’s comfortable clothes'].map((item) => CheckboxListTile(
-      contentPadding: EdgeInsets.zero, dense: true, visualDensity: VisualDensity.compact,
-      value: _bagItems.contains(item), activeColor: _pink, controlAffinity: ListTileControlAffinity.leading,
-      title: Text(item, style: const TextStyle(fontSize: 11)),
-      onChanged: (value) => setState(() => value == true ? _bagItems.add(item) : _bagItems.remove(item)),
-    )),
-    Row(children: [Expanded(child: OutlinedButton(onPressed: () => _message('Birth plan questionnaire opened.'), child: const Text('Create birth plan'))), const SizedBox(width: 9), Expanded(child: FilledButton(onPressed: () => _message('Full hospital bag checklist opened.'), child: const Text('View checklist')))]),
+    Row(children: [const Expanded(child: Text('Hospital bag checklist', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600))), Text('${_packedBagItems.length}/${_bagItems.length} packed', style: const TextStyle(color: _softPink, fontSize: 11))]),
+    const SizedBox(height: 7), ClipRRect(borderRadius: BorderRadius.circular(5), child: LinearProgressIndicator(value: _bagItems.isEmpty ? 0 : _packedBagItems.length / _bagItems.length, minHeight: 6, backgroundColor: _border, color: _pink)),
+    const SizedBox(height: 10),
+    Row(children: [
+      Expanded(child: OutlinedButton.icon(onPressed: _showBirthPlanEditor, icon: const Icon(Icons.edit_note_rounded, size: 18), label: Text(_birthPlan.isEmpty ? 'Create birth plan' : 'Edit birth plan'))),
+      const SizedBox(width: 9),
+      Expanded(child: FilledButton.icon(onPressed: _showBagChecklist, icon: const Icon(Icons.checklist_rounded, size: 18), label: const Text('View checklist'))),
+    ]),
   ]));
+
+  Future<void> _showBirthPlanEditor() async {
+    final controllers = <String, TextEditingController>{
+      'Birth preferences': TextEditingController(text: _birthPlan['Birth preferences'] ?? ''),
+      'Birth companion': TextEditingController(text: _birthPlan['Birth companion'] ?? ''),
+      'Questions for my care team': TextEditingController(text: _birthPlan['Questions for my care team'] ?? ''),
+    };
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: _surface,
+      builder: (context) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.viewInsetsOf(context).bottom + 24),
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Birth plan', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, fontFamily: 'Georgia')),
+          const SizedBox(height: 5),
+          const Text('Write down preferences to discuss with your maternity team. Plans may need to change for safety.', style: TextStyle(color: _muted, fontSize: 12, height: 1.4)),
+          const SizedBox(height: 14),
+          for (final entry in controllers.entries) Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextField(controller: entry.value, maxLines: entry.key == 'Birth preferences' ? 3 : 2, decoration: InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          ),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save birth plan'))),
+        ])),
+      ),
+    );
+    if (saved == true && mounted) {
+      setState(() => _birthPlan
+        ..clear()
+        ..addEntries(controllers.entries.where((e) => e.value.text.trim().isNotEmpty).map((e) => MapEntry(e.key, e.value.text.trim()))));
+      await _saveBirthPreparation();
+      _message('Birth plan saved on this device.');
+    }
+    for (final controller in controllers.values) { controller.dispose(); }
+  }
+
+  Future<void> _showBagChecklist() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: _surface,
+      builder: (context) => StatefulBuilder(builder: (context, setSheetState) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Hospital bag checklist', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, fontFamily: 'Georgia')),
+            const SizedBox(height: 5),
+            const Text('Add, rename, remove or mark items as packed.', style: TextStyle(color: _muted, fontSize: 12)),
+            const SizedBox(height: 10),
+            ConstrainedBox(constraints: const BoxConstraints(maxHeight: 360), child: ListView(shrinkWrap: true, children: [
+              for (final item in _bagItems) ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Checkbox(value: _packedBagItems.contains(item), activeColor: _pink, onChanged: (value) async { setSheetState(() => value == true ? _packedBagItems.add(item) : _packedBagItems.remove(item)); await _saveBirthPreparation(); }),
+                title: Text(item, style: const TextStyle(fontSize: 13)),
+                trailing: Wrap(spacing: 0, children: [
+                  IconButton(tooltip: 'Rename item', onPressed: () async { final updated = await _editBagItem(item); if (updated != null && updated.isNotEmpty && mounted) { setSheetState(() { final index = _bagItems.indexOf(item); _bagItems[index] = updated; if (_packedBagItems.remove(item)) _packedBagItems.add(updated); }); await _saveBirthPreparation(); } }, icon: const Icon(Icons.edit_outlined, size: 19)),
+                  IconButton(tooltip: 'Remove item', onPressed: () async { setSheetState(() { _bagItems.remove(item); _packedBagItems.remove(item); }); await _saveBirthPreparation(); }, icon: const Icon(Icons.delete_outline_rounded, size: 19)),
+                ]),
+              ),
+            ])),
+            SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () async { final item = await _editBagItem(); if (item != null && item.isNotEmpty && mounted) { setSheetState(() => _bagItems.add(item)); await _saveBirthPreparation(); } }, icon: const Icon(Icons.add), label: const Text('Add checklist item'))),
+            const SizedBox(height: 6),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: () { setState(() {}); Navigator.pop(context); }, child: const Text('Done'))),
+          ]),
+        ),
+      )),
+    );
+  }
+
+  Future<String?> _editBagItem([String? existing]) async {
+    final controller = TextEditingController(text: existing ?? '');
+    final result = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: Text(existing == null ? 'Add checklist item' : 'Rename checklist item'),
+      content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(labelText: 'Item name')),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save'))],
+    ));
+    controller.dispose();
+    return result;
+  }
 
   Widget _postpartumCard() => _card(child: Row(children: [
     Container(width: 42, height: 42, decoration: BoxDecoration(color: _background, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.family_restroom_rounded, color: _green)),
@@ -426,8 +768,17 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
       Text('Postpartum & newborn', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
       SizedBox(height: 4), Text('Recovery, feeding and sleep logs, baby vaccinations, and emotional wellbeing support.', style: TextStyle(color: _muted, fontSize: 11, height: 1.4)),
     ])),
-    IconButton(onPressed: () => _message('Open postpartum and newborn guide.'), icon: const Icon(Icons.chevron_right, color: _softPink)),
+    IconButton(onPressed: _showPostpartumGuide, icon: const Icon(Icons.chevron_right, color: _softPink)),
   ]));
+
+  void _showPostpartumGuide() => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Postpartum & newborn'),
+      content: const Text('Use this space to plan your recovery support, feeding questions, newborn vaccinations and your emotional wellbeing check-ins.'),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+    ),
+  );
 
   Widget _offlineBanner() => Container(
     padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFF253A35), borderRadius: BorderRadius.circular(14), border: Border.all(color: _green.withValues(alpha: .5))),
@@ -546,15 +897,15 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     ));
   }
 
-  void _openMoodLog() => showModalBottomSheet<void>(
+  void _logSleep() => showModalBottomSheet<void>(
     context: context, backgroundColor: _surface, showDragHandle: true,
     builder: (context) => Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 28), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('How are you feeling?', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, fontFamily: 'Georgia')),
+      const Text('Log sleep', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, fontFamily: 'Georgia')),
       const SizedBox(height: 14), Wrap(spacing: 9, runSpacing: 9, children: [
         for (final mood in ['😊 Good', '🙂 Okay', '😟 Worried', '😔 Low', '😣 Overwhelmed'])
           ActionChip(label: Text(mood), backgroundColor: _background, onPressed: () { Navigator.pop(context); _message('Mood saved locally: $mood'); }),
       ]),
-      const SizedBox(height: 12), const Text('If you feel persistently low or unsafe, reach out to a trusted person or health professional.', style: TextStyle(color: _muted, fontSize: 12)),
+      const SizedBox(height: 12), const Text('Choose the closest amount of sleep from the options above.', style: TextStyle(color: _muted, fontSize: 12)),
     ])),
   );
 

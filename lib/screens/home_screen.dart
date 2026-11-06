@@ -31,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   AppointmentItem? _nextAppointment;
   int _unreadNotifications = 0;
   bool _isLoading = true;
+  int _kickCount = 0;
 
   @override
   void initState() {
@@ -781,7 +782,7 @@ class _HomeScreenState extends State<HomeScreen> {
         'title': 'Kick Counter',
         'subtitle': 'Track fetal movements',
         'icon': Icons.touch_app_rounded,
-        'action': () => _navigateToTab(1), // Journey tab
+        'action': _showKickCounter,
       },
       {
         'title': 'Symptoms',
@@ -892,6 +893,37 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ],
+    );
+  }
+
+  void _showKickCounter() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: MatCareTheme.cardSurface,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('Kick counter', style: MatCareTheme.headlineWhite(fontSize: 24)),
+              const SizedBox(height: 8),
+              Text('Count movements and follow the guidance from your maternity team.', textAlign: TextAlign.center, style: MatCareTheme.bodySecondary),
+              const SizedBox(height: 18),
+              Text('$_kickCount', style: MatCareTheme.headlineAccent(fontSize: 52)),
+              const Text('movements this session'),
+              const SizedBox(height: 16),
+              SizedBox(width: 130, height: 130, child: FilledButton(
+                style: FilledButton.styleFrom(shape: const CircleBorder(), backgroundColor: MatCareTheme.primaryPink),
+                onPressed: () { setSheetState(() => _kickCount++); setState(() {}); },
+                child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.touch_app_rounded, size: 34), Text('TAP TO COUNT')]),
+              )),
+              TextButton(onPressed: () { setSheetState(() => _kickCount = 0); setState(() => _kickCount = 0); }, child: const Text('Reset session')),
+              const Text('If movements are reduced or feel different from your baby’s usual pattern, contact your maternity unit promptly.', textAlign: TextAlign.center, style: TextStyle(color: MatCareTheme.accentBlush, fontSize: 11, height: 1.4)),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 

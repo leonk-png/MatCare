@@ -31,7 +31,10 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> {
 
   late final List<Widget> _screens = [
     HomeScreen(onNavigateTab: _onTabSelected),
-    const TrackerScreen(),
+    TrackerScreen(
+      onOpenCareTool: (_) => _onTabSelected(3),
+      onOpenFindCare: () => _onTabSelected(2),
+    ),
     const FindCareScreen(),
     HealthScreen(onNavigateTab: _onTabSelected),
     const AiCareScreen(),

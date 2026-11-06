@@ -1,0 +1,31 @@
+{
+  "name": "matcare-neon-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "build:auth-bridge": "esbuild web/neon_auth_bridge.js --bundle --format=iife --platform=browser --minify --outfile=web/neon_auth_bridge.bundle.js",
+    "dev": "neon dev",
+    "deploy": "neon deploy --env .env.local",
+    "migrate": "node scripts/migrate.mjs",
+    "auth:smoke": "node --env-file=.env.local scripts/neon-auth-smoke.mjs",
+    "realtime:smoke": "node --env-file=.env.local scripts/realtime-smoke.mjs"
+  },
+  "dependencies": {
+    "@neon/auth": "^0.8.2",
+    "@neon/config": "^1.11.3",
+    "@neon/env": "^1.6.15",
+    "@neon/functions": "^0.11.0",
+    "@neon/realtime": "^0.2.0",
+    "hono": "^4.7.2",
+    "jose": "^6.0.10",
+    "pg": "^8.13.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.11.11",
+    "esbuild": "^0.28.2",
+    "neon": "^8.23.1",
+    "typescript": "^5.8.2"
+  }
+}

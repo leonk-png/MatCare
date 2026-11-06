@@ -47,10 +47,13 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Django
-__pycache__/
-*.pyc
-db.sqlite3
+# Server-side credentials (Neon and Workers configuration).
 .env
-venv/
-.venv/
+.env.*
+!.env.example
+config/flutter_auth_defines.json
+.dev.vars*
+.wrangler/
+backend/worker-configuration.d.ts
+.neon
+node_modules/

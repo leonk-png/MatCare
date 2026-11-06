@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "MatCare: prepare Flutter auth defines",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/write_flutter_auth_defines.ps1"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "MatCare: start care API",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/scripts/ensure_care_api.ps1"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "MatCare: prepare app",
+      "dependsOn": [
+        "MatCare: prepare Flutter auth defines",
+        "MatCare: start care API"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    }
+  ]
+}

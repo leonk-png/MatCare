@@ -163,7 +163,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
           ),
           IconButton.filled(
             tooltip: 'Pregnancy calendar',
-            onPressed: () => _message('Connect the calendar to your existing route.'),
+            onPressed: () => changeWeek(currentWeek),
             style: IconButton.styleFrom(backgroundColor: blush, foregroundColor: pink),
             icon: const Icon(Icons.calendar_month_rounded),
           ),
@@ -287,7 +287,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
                   const SizedBox(height: 5),
                   Text('Around the size of a $babySize', style: const TextStyle(color: muted, fontSize: 13)),
                 ])),
-                Container(width: 94, height: 94, decoration: const BoxDecoration(color: Color(0xFFFFDCE7), shape: BoxShape.circle), child: const Icon(Icons.child_friendly_rounded, color: pink, size: 52)),
+                Container(width: 94, height: 94, decoration: const BoxDecoration(color: Color(0xFFFFDCE7), shape: BoxShape.circle), child: Center(child: Text(_fruitEmoji(babySize), style: const TextStyle(fontSize: 48)))),
               ]),
               const SizedBox(height: 15),
               Text(
@@ -304,15 +304,6 @@ class _TrackerScreenState extends State<TrackerScreen> {
               Row(children: [
                 Expanded(child: OutlinedButton(onPressed: selectedWeek > 4 ? () => changeWeek(selectedWeek - 1) : null, style: _outlineButton(), child: const Text('Previous'))),
                 const SizedBox(width: 8),
-                Expanded(child: ElevatedButton(onPressed: () {
-                      final callback = widget.onOpenWeeklyDetails;
-                      if (callback != null) {
-                        callback(selectedWeek);
-                      } else {
-                        _message('Connect weekly details to your route.');
-                      }
-                    }, style: _filledButton(), child: const Text('Learn more'))),
-                const SizedBox(width: 8),
                 Expanded(child: OutlinedButton(onPressed: selectedWeek < 40 ? () => changeWeek(selectedWeek + 1) : null, style: _outlineButton(), child: const Text('Next'))),
               ]),
             ]),
@@ -328,23 +319,14 @@ class _TrackerScreenState extends State<TrackerScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       );
 
-  ButtonStyle _filledButton() => ElevatedButton.styleFrom(
-        backgroundColor: pink,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      );
-
   Widget _educationSection() {
     const names = ["Baby's Growth", "Mom's Body", "Nutrition & Care", "Weekly Insights"];
     const icons = [Icons.child_friendly_rounded, Icons.favorite_border_rounded, Icons.spa_outlined, Icons.lightbulb_outline_rounded];
     const info = [
-      'Explore developmental milestones and changes as your baby grows.',
-      'Learn about common physical changes and ways to support your wellbeing.',
-      'Explore balanced nutrition, hydration, rest, and everyday self-care.',
-      'Review helpful reminders and questions for your healthcare provider.',
+      'Your baby’s brain, organs, bones and senses develop in stages. The size comparison is only illustrative; your antenatal team can explain how your pregnancy is progressing.',
+      'Your body may change week to week, including energy, sleep, appetite and movement. Gentle activity, rest and routine antenatal checks can support your wellbeing; ask your clinician about symptoms that concern you.',
+      'Aim for varied meals, safe drinking water and regular fluids. Follow your clinician’s advice on supplements and food safety, and ask for local options if nausea or appetite makes eating difficult.',
+      'See this week’s practical reminders, topics to raise at your next visit and signs that need prompt medical advice. These notes are general and do not replace care from your maternity team.',
     ];
     const colors = [pink, Color(0xFF8060A8), teal, Color(0xFFAD7800)];
     const backgrounds = [blush, lavender, Color(0xFF203B32), Color(0xFF3D3020)];
@@ -397,7 +379,6 @@ class _TrackerScreenState extends State<TrackerScreen> {
 
   Widget _careTools(double screenWidth, double padding) {
     const tools = [
-      _Tool('Kick Counter', 'Track baby movements', Icons.favorite_rounded, pink, blush),
       _Tool('Symptoms & Mood', 'Check in with yourself', Icons.spa_rounded, Color(0xFF8060A8), lavender),
       _Tool('My Health ID', 'Keep details close', Icons.badge_rounded, teal, Color(0xFF203B32)),
       _Tool('Birth Checklist', 'Prepare for delivery', Icons.checklist_rounded, Color(0xFFAD7800), Color(0xFF3D3020)),
@@ -413,8 +394,8 @@ class _TrackerScreenState extends State<TrackerScreen> {
           onTap: () {
             if (widget.onOpenCareTool != null) {
               widget.onOpenCareTool!(tool.title);
-            } else {
-              _message('Connect ${tool.title} to its existing screen or route.');
+              } else {
+              _message('Open Health to use ${tool.title}.');
             }
           },
           borderRadius: BorderRadius.circular(19),
@@ -438,7 +419,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
   Widget _resource(String title, String meta, IconData icon, Color background, Color iconColor) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: InkWell(
-          onTap: () => _message('Connect "$title" to reviewed article content.'),
+          onTap: () => _showResource(title),
           borderRadius: BorderRadius.circular(18),
           child: Container(
             padding: const EdgeInsets.all(13),
@@ -473,7 +454,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
           ),
           const SizedBox(height: 12),
           SizedBox(width: double.infinity, child: OutlinedButton.icon(
-            onPressed: widget.onOpenFindCare ?? () => _message('Connect this button to your existing Find Care route.'),
+            onPressed: _openFindCare,
             icon: const Icon(Icons.location_on_outlined, size: 18),
             label: const Text('Find care near me'),
             style: OutlinedButton.styleFrom(
@@ -487,6 +468,42 @@ class _TrackerScreenState extends State<TrackerScreen> {
       );
 
   void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  void _openFindCare() {
+    final callback = widget.onOpenFindCare;
+    if (callback != null) {
+      callback();
+    } else {
+      Navigator.of(context).pushNamed('/find-care');
+    }
+  }
+
+  void _showResource(String title) => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: const Text(
+            'This guide is available as a starting point for your next care step. Write down questions and discuss any personal concerns with your maternity team.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+
+  String _fruitEmoji(String fruit) => switch (fruit) {
+    'lime' => '🍋',
+    'avocado' => '🥑',
+    'banana' => '🍌',
+    'corn' => '🌽',
+    'papaya' => '🍈',
+    'coconut' => '🥥',
+    'pineapple' => '🍍',
+    _ => '🎃',
+  };
 }
 
 class _Tool {
