@@ -111,9 +111,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                 child: Column(children: [
                   Container(
                     width: 64, height: 64,
-                    decoration: BoxDecoration(color: MatCareTheme.primaryPink, borderRadius: BorderRadius.circular(20),
+                    decoration: BoxDecoration(color: Colors.transparent, borderRadius: BorderRadius.circular(20),
                       boxShadow: [BoxShadow(color: MatCareTheme.primaryPink.withValues(alpha: .3), blurRadius: 22, offset: const Offset(0, 8))]),
-                    child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 32),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset('logo.png', fit: BoxFit.contain, semanticLabel: 'MatCare logo',
+                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.favorite_rounded, color: MatCareTheme.primaryPink, size: 32)),
                   ),
                   const SizedBox(height: 28),
                   Text('A little care starts here', textAlign: TextAlign.center, style: MatCareTheme.headlineWhite(fontSize: 30)),

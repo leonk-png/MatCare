@@ -95,7 +95,9 @@ export function createHealthcareRoutes(options: Options = {}) {
     const lat = coordinate(c.req.query("lat"), -90, 90); const lon = coordinate(c.req.query("lon"), -180, 180); const radiusM = radius(c.req.query("radius")); const category = parseCategory(c.req.query("category"));
     // Round the external Overpass query to ~100 m. GPS is neither logged nor saved.
     const qLat = Math.round(lat * 1000) / 1000; const qLon = Math.round(lon * 1000) / 1000;
-    const db = getDb(c.env, options); const local = await curated(db, lat, lon, radiusM, category);
+    const db = getDb(c.env, options); let local: Facility[] = [];
+    // The public OSM directory remains useful when the optional curated database is unavailable.
+    try { local = await curated(db, lat, lon, radiusM, category); } catch { /* Continue with OpenStreetMap results. */ }
     let osm: Facility[] = [];
     let sourceError: unknown;
     try {
@@ -117,7 +119,8 @@ export function createHealthcareRoutes(options: Options = {}) {
     } catch (error) {
       sourceError = error;
     }
-    const local = await curated(getDb(c.env, options), lat, lon, radiusM, category);
+    let local: Facility[] = [];
+    try { local = await curated(getDb(c.env, options), lat, lon, radiusM, category); } catch { /* Continue with OpenStreetMap results. */ }
     const term = q.toLocaleLowerCase();
     const facilities = [...local, ...osm].filter((f) => (!category || f.type === category) && (!term || `${f.name} ${f.type} ${f.address}`.toLocaleLowerCase().includes(term))).slice(0, 100);
     if (sourceError && facilities.length === 0) throw sourceError;

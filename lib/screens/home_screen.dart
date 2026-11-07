@@ -47,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final symptoms = await MaternalHealthStorage.getTodaySymptoms();
     final appointment = await MaternalHealthStorage.getNextAppointment();
     final unread = await MaternalHealthStorage.getUnreadNotificationCount();
+    final kickCount = await MaternalHealthStorage.getKickCount();
 
     if (mounted) {
       setState(() {
@@ -57,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _todaySymptoms = symptoms;
         _nextAppointment = appointment;
         _unreadNotifications = unread;
+        _kickCount = kickCount;
         _isLoading = false;
       });
     }
@@ -915,10 +917,16 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 16),
               SizedBox(width: 130, height: 130, child: FilledButton(
                 style: FilledButton.styleFrom(shape: const CircleBorder(), backgroundColor: MatCareTheme.primaryPink),
-                onPressed: () { setSheetState(() => _kickCount++); setState(() {}); },
+                onPressed: () {
+                  setSheetState(() => _kickCount++);
+                  MaternalHealthStorage.saveKickCount(_kickCount);
+                },
                 child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.touch_app_rounded, size: 34), Text('TAP TO COUNT')]),
               )),
-              TextButton(onPressed: () { setSheetState(() => _kickCount = 0); setState(() => _kickCount = 0); }, child: const Text('Reset session')),
+              TextButton(onPressed: () {
+                setSheetState(() => _kickCount = 0);
+                MaternalHealthStorage.saveKickCount(0);
+              }, child: const Text('Reset session')),
               const Text('If movements are reduced or feel different from your baby’s usual pattern, contact your maternity unit promptly.', textAlign: TextAlign.center, style: TextStyle(color: MatCareTheme.accentBlush, fontSize: 11, height: 1.4)),
             ]),
           ),

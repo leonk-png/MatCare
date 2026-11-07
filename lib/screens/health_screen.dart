@@ -46,7 +46,7 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
   List<AppointmentItem> _savedAppointments = [];
   BloodPressureReading? _latestBp;
   bool _loading = true;
-  final Set<String> _takenMeds = <String>{};
+  List<MedicationItem> _medications = const [];
   final List<String> _bagItems = <String>[
     'Clinic card / records',
     'Baby clothes and blanket',
@@ -60,10 +60,6 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
 
   final List<String> _trackerLabels = const [
     'Wellness', 'Weight', 'Blood pressure', 'Mood', 'Symptoms'
-  ];
-  final List<Map<String, dynamic>> _medications = const [
-    {'name': 'Iron + folic acid (IFAS)', 'dose': '1 tablet · after breakfast', 'time': 'Due now'},
-    {'name': 'Prenatal supplement', 'dose': 'As prescribed', 'time': '8:00 PM'},
   ];
   // ignore: unused_field
   final List<Map<String, String>> _appointments = const [
@@ -82,10 +78,12 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     try {
       final appointments = await MaternalHealthStorage.getAppointments();
       final bp = await MaternalHealthStorage.getLatestBloodPressure();
+      final medications = await MaternalHealthStorage.getMedications();
       if (mounted) {
         setState(() {
           _savedAppointments = appointments;
           _latestBp = bp;
+          _medications = medications;
           _loading = false;
         });
       }
@@ -229,7 +227,7 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
       Row(children: [
         Expanded(child: _miniStat(Icons.calendar_month_rounded, 'Next appointment', '20 Oct · 9:30 AM', _softPink)),
         const SizedBox(width: 10),
-        Expanded(child: _miniStat(Icons.medication_rounded, 'Medicine due', _takenMeds.length == _medications.length ? 'All checked' : '1 dose due', _orange)),
+        Expanded(child: _miniStat(Icons.medication_rounded, 'Medicine due', _medications.isNotEmpty && _medications.every((m) => m.takenToday) ? 'All checked' : '${_medications.where((m) => !m.takenToday).length} dose(s) due', _orange)),
       ]),
       const SizedBox(height: 15),
       Container(height: 1, color: _border),
@@ -262,7 +260,6 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
       const SizedBox(width: 10),
       _toolTile(Icons.timer_outlined, 'Contraction timer', latePregnancy ? 'Ready when you are' : 'For later in pregnancy', _orange, _openContractionTimer, prominent: latePregnancy),
       const SizedBox(width: 10),
-      _toolTile(Icons.restaurant_rounded, 'AI nutrition scan', 'Check a Kenyan meal', _green, () => _message('Nutrition scan: connect camera / image recognition here.')),
       if (latePregnancy) ...[
         const SizedBox(width: 10),
         _toolTile(Icons.shopping_bag_outlined, 'Hospital bag', 'Pack with confidence', _softPink, () => _message('Hospital bag checklist opened below.'), prominent: true),
@@ -333,21 +330,71 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     _cardTitle(Icons.medication_outlined, 'Medication & supplements', 'Confirm new medicines with your clinician.'),
     const SizedBox(height: 8),
     ..._medications.map((med) {
-      final name = med['name'] as String;
-      final taken = _takenMeds.contains(name);
       return CheckboxListTile(
         contentPadding: EdgeInsets.zero, dense: true, controlAffinity: ListTileControlAffinity.leading,
-        activeColor: _pink, value: taken,
-        onChanged: (value) => setState(() => value == true ? _takenMeds.add(name) : _takenMeds.remove(name)),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-        subtitle: Text('${med['dose']} · ${taken ? 'Taken' : med['time']}', style: const TextStyle(color: _muted, fontSize: 11)),
+        activeColor: _pink, value: med.takenToday,
+        onChanged: (value) => _updateMedication(med.copyWith(takenToday: value == true)),
+        title: Text(med.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        subtitle: Text('${med.dose} · ${med.takenToday ? 'Taken today' : med.schedule}', style: const TextStyle(color: _muted, fontSize: 11)),
+        secondary: PopupMenuButton<String>(onSelected: (action) { if (action == 'edit') _showMedicationForm(med); if (action == 'delete') _deleteMedication(med); }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Remove'))]),
       );
     }),
     Row(children: [
-      TextButton.icon(onPressed: () => _message('Add or edit medication.'), icon: const Icon(Icons.add, size: 17), label: const Text('Add medicine')),
-      const Spacer(), const Icon(Icons.notifications_active_outlined, size: 16, color: _softPink), const SizedBox(width: 5), const Text('Dose reminders on', style: TextStyle(color: _muted, fontSize: 10)),
+      TextButton.icon(onPressed: () => _showMedicationForm(), icon: const Icon(Icons.add, size: 17), label: const Text('Add medicine')),
+      const Spacer(), TextButton(onPressed: () => _resetMedicationCheckins(), child: const Text('Reset today')),
     ]),
   ]));
+
+  Future<void> _updateMedication(MedicationItem item) async {
+    final items = [..._medications];
+    final index = items.indexWhere((entry) => entry.id == item.id);
+    if (index < 0) return;
+    items[index] = item;
+    await MaternalHealthStorage.saveMedications(items);
+    if (mounted) setState(() => _medications = items);
+  }
+
+  Future<void> _showMedicationForm([MedicationItem? existing]) async {
+    final formKey = GlobalKey<FormState>();
+    final name = TextEditingController(text: existing?.name ?? '');
+    final dose = TextEditingController(text: existing?.dose ?? '');
+    final schedule = TextEditingController(text: existing?.schedule ?? '');
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      backgroundColor: _surface, title: Text(existing == null ? 'Add medication' : 'Edit medication'),
+      content: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextFormField(controller: name, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Medicine or supplement'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name.' : null),
+        TextFormField(controller: dose, decoration: const InputDecoration(labelText: 'Dose'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a dose.' : null),
+        TextFormField(controller: schedule, decoration: const InputDecoration(labelText: 'Schedule'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a schedule.' : null),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')), FilledButton(onPressed: () async {
+        if (!formKey.currentState!.validate()) return;
+        final item = MedicationItem(id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(), name: name.text.trim(), dose: dose.text.trim(), schedule: schedule.text.trim(), takenToday: existing?.takenToday ?? false);
+        final items = [..._medications];
+        final index = items.indexWhere((entry) => entry.id == item.id);
+        if (index < 0) { items.add(item); } else { items[index] = item; }
+        await MaternalHealthStorage.saveMedications(items);
+        if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+      }, child: const Text('Save'))],
+    ));
+    name.dispose(); dose.dispose(); schedule.dispose();
+    if (saved == true && mounted) await _loadMedications();
+  }
+
+  Future<void> _loadMedications() async { final items = await MaternalHealthStorage.getMedications(); if (mounted) setState(() => _medications = items); }
+
+  Future<void> _deleteMedication(MedicationItem item) async {
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: const Text('Remove medication?'), content: Text('Remove ${item.name} from your list?'), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove'))])) ?? false;
+    if (!confirmed) return;
+    final items = _medications.where((m) => m.id != item.id).toList();
+    await MaternalHealthStorage.saveMedications(items);
+    if (mounted) setState(() => _medications = items);
+  }
+
+  Future<void> _resetMedicationCheckins() async {
+    final items = _medications.map((m) => m.copyWith(takenToday: false)).toList();
+    await MaternalHealthStorage.saveMedications(items);
+    if (mounted) setState(() => _medications = items);
+  }
 
   Widget _trackerCard() => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _cardTitle(Icons.monitor_heart_outlined, 'Health tracker', 'Log readings and notice changes over time.'),
