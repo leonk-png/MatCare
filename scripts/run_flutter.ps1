@@ -12,10 +12,13 @@ if (-not (Test-Path -LiteralPath $envFile)) {
 # which also contains server credentials.
 $publicSettings = @{}
 foreach ($line in Get-Content -LiteralPath $envFile) {
-  if ($line -match '^(NEON_AUTH_BASE_URL|MATCARE_AUTH_GOOGLE_ENABLED|MATCARE_AUTH_APPLE_ENABLED)=(.*)$') {
+  if ($line -match '^(NEON_AUTH_BASE_URL|MATCARE_AUTH_GOOGLE_ENABLED|MATCARE_AUTH_APPLE_ENABLED|MATCARE_API_BASE_URL)=(.*)$') {
     $publicSettings[$Matches[1]] = $Matches[2].Trim()
   }
 }
+
+$apiBaseUrl = $publicSettings["MATCARE_API_BASE_URL"]
+if ([string]::IsNullOrWhiteSpace($apiBaseUrl)) { $apiBaseUrl = "http://localhost:8787" }
 
 $authBaseUrl = $publicSettings["NEON_AUTH_BASE_URL"]
 if ([string]::IsNullOrWhiteSpace($authBaseUrl)) {
@@ -34,6 +37,7 @@ if ($appleEnabled -notmatch '^(?i:true|false)$') {
 }
 
 $flutterArgs = @(
+  "--dart-define=MATCARE_API_BASE_URL=$apiBaseUrl",
   "--dart-define=NEON_AUTH_BASE_URL=$authBaseUrl",
   "--dart-define=MATCARE_AUTH_GOOGLE_ENABLED=$googleEnabled",
   "--dart-define=MATCARE_AUTH_APPLE_ENABLED=$appleEnabled"

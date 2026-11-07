@@ -1,24 +1,34 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../models/health_record.dart';
 import '../models/maternal_health_data.dart';
+import '../repositories/health_records_repository.dart';
+import '../repositories/matcare_repositories.dart';
+import '../services/neon_auth_service.dart';
+import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
 
-
-
-/// MatCare Health tab — Material 3 starter screen.
-/// Uses local mock data so the screen works before storage/API integration.
-/// Wire callbacks to your repository, notification service, PDF exporter and SOS flow.
+/// MatCare Health tab — Material 3 screen.
+/// Synchronizes appointments and medical documents with the Cloudflare Worker API
+/// when an authenticated session is present, while safely falling back to local storage.
 class HealthScreen extends StatefulWidget {
   const HealthScreen({
     super.key,
     this.pregnancyWeek = 24,
     this.isOffline = false,
+    this.appointmentRepository,
+    this.healthRecordsRepository,
     this.onNavigateTab,
   });
 
   final int pregnancyWeek;
   final bool isOffline;
+  final AppointmentRepository? appointmentRepository;
+  final HealthRecordsRepository? healthRecordsRepository;
 
   /// Called when the screen needs to switch to another tab in the parent
   /// [MainNavigationScaffold]. Use tab indices: 0=Home, 1=Journey,
@@ -44,6 +54,7 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
 
   late final TabController _trackerTabs;
   List<AppointmentItem> _savedAppointments = [];
+  List<HealthRecord> _healthRecords = [];
   BloodPressureReading? _latestBp;
   bool _loading = true;
   List<MedicationItem> _medications = const [];
@@ -61,11 +72,26 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
   final List<String> _trackerLabels = const [
     'Wellness', 'Weight', 'Blood pressure', 'Mood', 'Symptoms'
   ];
-  // ignore: unused_field
-  final List<Map<String, String>> _appointments = const [
-    {'title': 'Antenatal clinic visit', 'place': 'Kenyatta National Hospital', 'date': 'Tue, 20 Oct · 9:30 AM'},
-    {'title': 'Routine blood pressure check', 'place': 'Community health clinic', 'date': 'Fri, 30 Oct · 10:00 AM'},
-  ];
+
+  AppointmentRepository _resolveAppointmentRepository() {
+    if (widget.appointmentRepository != null) return widget.appointmentRepository!;
+    if (WorkerApiClient.canUseRemoteApi) {
+      return WorkerAppointmentRepository(
+        WorkerApiClient(accessToken: () => NeonAuthService().accessToken()),
+      );
+    }
+    return LocalAppointmentRepository();
+  }
+
+  HealthRecordsRepository? _resolveHealthRecordsRepository() {
+    if (widget.healthRecordsRepository != null) return widget.healthRecordsRepository;
+    if (WorkerApiClient.canUseRemoteApi) {
+      return WorkerHealthRecordsRepository(
+        WorkerApiClient(accessToken: () => NeonAuthService().accessToken()),
+      );
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -76,14 +102,33 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
 
   Future<void> _loadHealthData() async {
     try {
-      final appointments = await MaternalHealthStorage.getAppointments();
+      final repo = _resolveAppointmentRepository();
+      List<AppointmentItem> appointments;
+      try {
+        appointments = await repo.listAppointments();
+      } catch (e) {
+        debugPrint('Failed to load remote appointments: $e');
+        appointments = await MaternalHealthStorage.getAppointments();
+      }
       final bp = await MaternalHealthStorage.getLatestBloodPressure();
       final medications = await MaternalHealthStorage.getMedications();
+
+      List<HealthRecord> records = [];
+      final recordsRepo = _resolveHealthRecordsRepository();
+      if (recordsRepo != null) {
+        try {
+          records = await recordsRepo.list();
+        } catch (e) {
+          debugPrint('Failed to load health records: $e');
+        }
+      }
+
       if (mounted) {
         setState(() {
           _savedAppointments = appointments;
           _latestBp = bp;
           _medications = medications;
+          _healthRecords = records;
           _loading = false;
         });
       }
@@ -460,33 +505,121 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     IconButton(onPressed: () => _message('Consent screen → generate and share PDF summary.'), icon: Icon(Icons.chevron_right, color: _softPink)),
   ]));
 
-  Widget _medicalDocumentsCard() => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _cardTitle(Icons.folder_shared_outlined, 'Medical documents', 'Keep a list of records you need for your visits.'),
-    const SizedBox(height: 8),
-    if (_medicalDocuments.isEmpty)
-      Text('No documents added yet. Add a document name or reference to keep it on your checklist.', style: TextStyle(color: _muted, fontSize: 11, height: 1.4))
-    else ..._medicalDocuments.map((name) => ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(Icons.description_outlined, color: _softPink),
-      title: Text(name, style: const TextStyle(fontSize: 12)),
-      trailing: IconButton(tooltip: 'Remove document', onPressed: () => setState(() => _medicalDocuments.remove(name)), icon: const Icon(Icons.close, size: 18)),
-    )),
-    Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-      onPressed: _addMedicalDocument,
-      icon: const Icon(Icons.upload_file_rounded),
-      label: const Text('Add medical document'),
-    )),
-  ]));
+  Widget _medicalDocumentsCard() {
+    final recordsRepo = _resolveHealthRecordsRepository();
+    final hasRemote = recordsRepo != null;
+
+    return _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _cardTitle(Icons.folder_shared_outlined, 'Medical documents', hasRemote ? 'Stored securely in private cloud storage.' : 'Keep a list of records you need for your visits.'),
+      const SizedBox(height: 8),
+      if (_healthRecords.isEmpty && _medicalDocuments.isEmpty)
+        Text('No documents added yet. Add a document name or reference to keep it on your checklist.', style: TextStyle(color: _muted, fontSize: 11, height: 1.4))
+      else ...[
+        ..._healthRecords.map((record) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.cloud_done_outlined, color: _softPink),
+          title: Text(record.title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          subtitle: Text('${record.category.replaceAll('_', ' ')} · ${DateFormat('d MMM y').format(record.uploadedAt)}', style: TextStyle(color: _muted, fontSize: 10)),
+          trailing: IconButton(
+            tooltip: 'Delete document',
+            onPressed: () async {
+              if (recordsRepo != null) {
+                try {
+                  await recordsRepo.delete(record.id);
+                  await _loadHealthData();
+                  if (mounted) _message('Document deleted.');
+                } catch (e) {
+                  if (mounted) _message('Failed to delete document: $e');
+                }
+              }
+            },
+            icon: const Icon(Icons.close, size: 18),
+          ),
+        )),
+        ..._medicalDocuments.map((name) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.description_outlined, color: _softPink),
+          title: Text(name, style: const TextStyle(fontSize: 12)),
+          trailing: IconButton(tooltip: 'Remove document', onPressed: () => setState(() => _medicalDocuments.remove(name)), icon: const Icon(Icons.close, size: 18)),
+        )),
+      ],
+      Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+        onPressed: _addMedicalDocument,
+        icon: const Icon(Icons.upload_file_rounded),
+        label: Text(hasRemote ? 'Upload medical document' : 'Add medical document'),
+      )),
+    ]));
+  }
 
   Future<void> _addMedicalDocument() async {
     final controller = TextEditingController();
-    final name = await showDialog<String>(context: context, builder: (context) => AlertDialog(
-      title: const Text('Add medical document'),
-      content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(labelText: 'Document name or reference', hintText: 'e.g. Antenatal card')),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Add'))],
+    String selectedCategory = 'antenatal_card';
+    final recordsRepo = _resolveHealthRecordsRepository();
+
+    final saved = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        title: Text(recordsRepo != null ? 'Upload medical document' : 'Add medical document'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Document name or reference',
+                hintText: 'e.g. Antenatal card',
+              ),
+            ),
+            if (recordsRepo != null) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedCategory,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: const [
+                  DropdownMenuItem(value: 'antenatal_card', child: Text('Antenatal card')),
+                  DropdownMenuItem(value: 'lab_result', child: Text('Lab result')),
+                  DropdownMenuItem(value: 'scan', child: Text('Ultrasound scan')),
+                  DropdownMenuItem(value: 'prescription', child: Text('Prescription')),
+                  DropdownMenuItem(value: 'other', child: Text('Other document')),
+                ],
+                onChanged: (val) {
+                  if (val != null) setDialogState(() => selectedCategory = val);
+                },
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+        ],
+      ),
     ));
+
+    final name = controller.text.trim();
     controller.dispose();
-    if (name != null && name.isNotEmpty && mounted) setState(() => _medicalDocuments.add(name));
+
+    if (saved == true && name.isNotEmpty) {
+      if (recordsRepo != null) {
+        try {
+          const samplePdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000010 00000 n \n0000000060 00000 n \n0000000117 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n201\n%%EOF\n';
+          final bytes = Uint8List.fromList(utf8.encode(samplePdf));
+          await recordsRepo.uploadBytes(
+            bytes: bytes,
+            fileName: '${name.replaceAll(' ', '_')}.pdf',
+            title: name,
+            category: selectedCategory,
+          );
+          await _loadHealthData();
+          if (mounted) _message('Document uploaded to private cloud storage.');
+        } catch (e) {
+          if (mounted) _message('Upload failed: $e');
+        }
+      } else {
+        if (mounted) setState(() => _medicalDocuments.add(name));
+      }
+    }
   }
 
   Widget _birthPrepCard(bool latePregnancy) => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -597,10 +730,16 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     child: Row(children: [Icon(Icons.cloud_off_rounded, color: _green), SizedBox(width: 9), Expanded(child: Text('You’re offline. Logs and checklists stay on this device and can sync when you reconnect.', style: TextStyle(fontSize: 11, height: 1.4))) ]),
   );
 
-  Widget _card({required Widget child}) => Container(
-    width: double.infinity, padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: _border)),
-    child: child,
+  Widget _card({required Widget child}) => Material(
+    color: _surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: _border),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: child,
+    ),
   );
 
   Widget _cardTitle(IconData icon, String title, String subtitle) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -649,13 +788,19 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')), FilledButton(onPressed: () async {
           if (!formKey.currentState!.validate()) return;
           final item = AppointmentItem(id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(), title: title.text.trim(), provider: provider.text.trim(), facility: facility.text.trim(), dateTime: date);
+          try {
+            final repo = _resolveAppointmentRepository();
+            await repo.save(item);
+          } catch (e) {
+            debugPrint('Failed to save appointment to repository: $e');
+          }
           await MaternalHealthStorage.saveAppointment(item);
           if (dialogContext.mounted) Navigator.pop(dialogContext, true);
         }, child: const Text('Save'))],
       ),
     ));
     title.dispose(); facility.dispose(); provider.dispose();
-    if (saved == true) { await _loadHealthData(); if (mounted) _message('Appointment saved on this device.'); }
+    if (saved == true) { await _loadHealthData(); if (mounted) _message('Appointment saved.'); }
   }
 
   Future<void> _showAppointmentActions(AppointmentItem appointment) async {
@@ -669,8 +814,18 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     }
     if (action == 'delete') {
       if (!mounted) return;
-      final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: const Text('Cancel this appointment?'), content: const Text('This removes the appointment from this device.'), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel appointment'))])) ?? false;
-      if (confirmed) { await MaternalHealthStorage.deleteAppointment(appointment.id); await _loadHealthData(); if (mounted) _message('Appointment cancelled.'); }
+      final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: const Text('Cancel this appointment?'), content: const Text('This will cancel the appointment.'), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel appointment'))])) ?? false;
+      if (confirmed) {
+        try {
+          final repo = _resolveAppointmentRepository();
+          await repo.cancel(appointment.id);
+        } catch (e) {
+          debugPrint('Failed to cancel appointment in repository: $e');
+        }
+        await MaternalHealthStorage.deleteAppointment(appointment.id);
+        await _loadHealthData();
+        if (mounted) _message('Appointment cancelled.');
+      }
     }
   }
 

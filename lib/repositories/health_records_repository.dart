@@ -11,6 +11,12 @@ abstract interface class HealthRecordsRepository {
     required String title,
     required String category,
   });
+  Future<HealthRecord> uploadBytes({
+    required Uint8List bytes,
+    required String fileName,
+    required String title,
+    required String category,
+  });
   Future<Uint8List> download(String id);
   Future<void> delete(String id);
 }
@@ -49,6 +55,23 @@ class WorkerHealthRecordsRepository implements HealthRecordsRepository {
     final record = await _client.uploadFile(
       path: '/api/health-records/upload',
       filePath: filePath,
+      fileName: fileName,
+      title: title,
+      category: category,
+    );
+    return HealthRecord.fromJson(record);
+  }
+
+  @override
+  Future<HealthRecord> uploadBytes({
+    required Uint8List bytes,
+    required String fileName,
+    required String title,
+    required String category,
+  }) async {
+    final record = await _client.uploadBytes(
+      path: '/api/health-records/upload',
+      bytes: bytes,
       fileName: fileName,
       title: title,
       category: category,

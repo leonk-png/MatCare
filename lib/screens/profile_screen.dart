@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/maternal_profile.dart';
+import '../repositories/matcare_repositories.dart';
 import '../services/onboarding_storage.dart';
 import '../services/neon_auth_service.dart';
 import '../services/matcare_notification_service.dart';
@@ -9,10 +10,12 @@ import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
 import '../utils/pregnancy_timeline.dart';
 
-/// Profile data is intentionally local-first until an authenticated backend is
-/// available. The screen never invents contact or clinical information.
+/// Profile data synchronizes with the authenticated backend when available,
+/// while safely maintaining local-first storage on the device.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.onNavigateTab});
+  const ProfileScreen({super.key, this.repository, this.onNavigateTab});
+
+  final UserProfileRepository? repository;
 
   /// Called when the screen needs to switch to a tab in the parent scaffold.
   /// Tab indices: 0=Home, 1=Journey, 2=FindCare, 3=Health, 4=AICare.
@@ -26,6 +29,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   MaternalProfile? _profile;
   bool _loading = true, _saving = false;
 
+  UserProfileRepository _resolveRepository() {
+    if (widget.repository != null) return widget.repository!;
+    if (WorkerApiClient.canUseRemoteApi) {
+      return WorkerUserProfileRepository(
+        WorkerApiClient(accessToken: () => NeonAuthService().accessToken()),
+      );
+    }
+    return LocalUserProfileRepository();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -33,7 +46,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _load() async {
-    final value = await OnboardingStorage.loadProfileDraft();
+    MaternalProfile value;
+    try {
+      final repo = _resolveRepository();
+      value = await repo.getProfile();
+    } catch (_) {
+      value = await OnboardingStorage.loadProfileDraft();
+    }
     if (mounted) {
       setState(() {
         _profile = value;
@@ -44,11 +63,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _save(
     MaternalProfile value, {
-    String message = 'Changes saved on this device.',
+    String message = 'Changes saved.',
   }) async {
     setState(() => _saving = true);
     try {
-      await OnboardingStorage.saveProfileDraft(value);
+      final repo = _resolveRepository();
+      await repo.saveProfile(value);
       if (!mounted) return;
       setState(() => _profile = value);
       ScaffoldMessenger.of(context)
@@ -305,10 +325,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _header(MaternalProfile p) {
     final name = _name(p);
     final initial = name?.isNotEmpty == true ? name![0].toUpperCase() : null;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: _card(),
-      child: Row(
+    return Material(
+      color: MatCareTheme.inputSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: MatCareTheme.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
         children: [
           CircleAvatar(
             radius: 29,
@@ -351,8 +376,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextButton(onPressed: _edit, child: const Text('Edit')),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _pregnancy(MaternalProfile p, PregnancyTimeline? timeline) {
     final hasDates =
@@ -418,8 +444,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     children: [
       Text(title, style: MatCareTheme.fieldLabel),
       const SizedBox(height: 9),
-      Container(
-        decoration: _card(),
+      Material(
+        color: MatCareTheme.inputSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: MatCareTheme.border),
+        ),
         child: Column(children: children),
       ),
     ],

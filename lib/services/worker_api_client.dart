@@ -6,7 +6,10 @@ import 'package:http/http.dart' as http;
 import 'neon_auth_service.dart';
 
 typedef AccessTokenProvider = Future<String?> Function();
-const _apiBaseUrl = String.fromEnvironment('MATCARE_API_BASE_URL');
+const _apiBaseUrl = String.fromEnvironment(
+  'MATCARE_API_BASE_URL',
+  defaultValue: 'http://localhost:8787',
+);
 
 class WorkerApiException implements Exception {
   const WorkerApiException(this.statusCode, this.code, this.message);
@@ -20,7 +23,7 @@ class WorkerApiException implements Exception {
 /// Small HTTP boundary for the Cloudflare Worker API. It never connects to Neon.
 class WorkerApiClient {
   WorkerApiClient({
-    required String baseUrl,
+    String baseUrl = _apiBaseUrl,
     required this._accessToken,
     http.Client? httpClient,
   }) : _baseUri = Uri.parse(baseUrl),
@@ -46,6 +49,29 @@ class WorkerApiClient {
 
   Future<void> delete(String path) async {
     await _send<Object?>('DELETE', path, decode: (data) => data);
+  }
+
+  Future<Map<String, dynamic>> uploadBytes({
+    required String path,
+    required List<int> bytes,
+    required String fileName,
+    required String title,
+    required String category,
+  }) async {
+    final uri = _resolve(path);
+    final token = await _requireToken();
+    final request = http.MultipartRequest('POST', uri)
+      ..headers.addAll({'Authorization': 'Bearer $token', 'Accept': 'application/json'})
+      ..fields['title'] = title
+      ..fields['recordType'] = category
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+    final response = await _httpClient.send(request);
+    final text = await response.stream.bytesToString();
+    final data = _decodeResponse(response.statusCode, text);
+    if (data is! Map<String, dynamic>) {
+      throw WorkerApiException(response.statusCode, 'INVALID_API_RESPONSE', 'The API returned an invalid response.');
+    }
+    return data;
   }
 
   Future<Map<String, dynamic>> uploadFile({
