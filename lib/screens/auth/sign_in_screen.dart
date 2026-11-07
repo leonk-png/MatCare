@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/neon_auth_service.dart';
 import '../../services/matcare_notification_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/matcare_widgets.dart' show GoogleBrandMark;
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -333,23 +334,39 @@ class _SocialAuthButton extends StatelessWidget {
   final bool enabled;
   final VoidCallback onPressed;
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: enabled ? onPressed : null,
-    icon: loading
-        ? const SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        : Icon(icon, size: 22),
-    label: Text(label),
-    style: OutlinedButton.styleFrom(
-      foregroundColor: MatCareTheme.mainText,
-      minimumSize: const Size.fromHeight(50),
-      side: BorderSide(color: MatCareTheme.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      textStyle: const TextStyle(fontWeight: FontWeight.w600),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final isGoogle = label.toLowerCase().contains('google');
+    final background = isGoogle
+        ? (dark ? const Color(0xFF131314) : Colors.white)
+        : (dark ? Colors.white : Colors.black);
+    final foreground = isGoogle
+        ? (dark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F))
+        : (dark ? Colors.black : Colors.white);
+    final border = isGoogle
+        ? (dark ? const Color(0xFF8E918F) : const Color(0xFF747775))
+        : background;
+    return OutlinedButton.icon(
+      onPressed: enabled ? onPressed : null,
+      icon: loading
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : isGoogle
+          ? const GoogleBrandMark(size: 22)
+          : Icon(icon, size: 22, color: foreground),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: foreground,
+        backgroundColor: background,
+        minimumSize: const Size.fromHeight(50),
+        side: BorderSide(color: border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
 }
 
 class _AuthDivider extends StatelessWidget {

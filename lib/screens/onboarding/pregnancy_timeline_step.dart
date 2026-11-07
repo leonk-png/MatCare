@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
 import '../../widgets/matcare_widgets.dart';
@@ -103,7 +104,9 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
       lastDate: now.add(const Duration(days: 300)),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.dark(primary: MatCareTheme.primaryPink),
+          colorScheme: const ColorScheme.dark(
+            primary: MatCareTheme.primaryPink,
+          ),
         ),
         child: child!,
       ),
@@ -122,13 +125,14 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate:
-          _selectedLmp ?? now.subtract(const Duration(days: 70)),
+      initialDate: _selectedLmp ?? now.subtract(const Duration(days: 70)),
       firstDate: now.subtract(const Duration(days: 300)),
       lastDate: now,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.dark(primary: MatCareTheme.primaryPink),
+          colorScheme: const ColorScheme.dark(
+            primary: MatCareTheme.primaryPink,
+          ),
         ),
         child: child!,
       ),
@@ -197,8 +201,7 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
 
         // Mode-specific input.
         if (_mode == PregnancyDateMethod.dueDate) ...[
-          Text('EXPECTED DELIVERY DATE',
-              style: MatCareTheme.fieldLabel),
+          Text('EXPECTED DELIVERY DATE', style: MatCareTheme.fieldLabel),
           const SizedBox(height: 8),
           TextFormField(
             controller: _dueDateController,
@@ -211,16 +214,21 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
                 onTap: _pickDueDate,
                 child: Padding(
                   padding: EdgeInsets.all(12),
-                  child: Icon(Icons.calendar_today_outlined,
-                      size: 18, color: MatCareTheme.secondaryText),
+                  child: Icon(
+                    Icons.calendar_today_outlined,
+                    size: 18,
+                    color: MatCareTheme.secondaryText,
+                  ),
                 ),
               ),
             ),
           ),
           if (_dueDateError != null) ...[
             const SizedBox(height: 6),
-            Text(_dueDateError!,
-                style: const TextStyle(color: Color(0xFFFF4F7B), fontSize: 12)),
+            Text(
+              _dueDateError!,
+              style: TextStyle(color: MatCareTheme.errorText, fontSize: 12),
+            ),
           ],
         ],
 
@@ -232,15 +240,15 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             style: MatCareTheme.inputText,
-            decoration: MatCareTheme.inputDecoration(
-              hint: 'e.g. 20',
-            ),
+            decoration: MatCareTheme.inputDecoration(hint: 'e.g. 20'),
             onChanged: _validateWeek,
           ),
           if (_weekError != null) ...[
             const SizedBox(height: 6),
-            Text(_weekError!,
-                style: const TextStyle(color: Color(0xFFFF4F7B), fontSize: 12)),
+            Text(
+              _weekError!,
+              style: TextStyle(color: MatCareTheme.errorText, fontSize: 12),
+            ),
           ] else ...[
             const SizedBox(height: 8),
             Text(
@@ -264,8 +272,11 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
                 onTap: _pickLmp,
                 child: Padding(
                   padding: EdgeInsets.all(12),
-                  child: Icon(Icons.calendar_today_outlined,
-                      size: 18, color: MatCareTheme.secondaryText),
+                  child: Icon(
+                    Icons.calendar_today_outlined,
+                    size: 18,
+                    color: MatCareTheme.secondaryText,
+                  ),
                 ),
               ),
             ),
@@ -281,8 +292,11 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline_rounded,
-                      size: 16, color: MatCareTheme.blushPink),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: MatCareTheme.lavenderAccent,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

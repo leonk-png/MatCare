@@ -306,7 +306,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                           horizontal: 18,
                           vertical: 2,
                         ),
-                        leading: const Icon(
+                        leading: Icon(
                           Icons.location_off_outlined,
                           color: MatCareTheme.warning,
                         ),
@@ -367,7 +367,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.location_off_outlined, color: MatCareTheme.warning),
+          Icon(Icons.location_off_outlined, color: MatCareTheme.warning),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -410,7 +410,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.info_outline_rounded, color: MatCareTheme.blushPink),
+        Icon(Icons.info_outline_rounded, color: MatCareTheme.accentHeadline),
         const SizedBox(width: 10),
         Expanded(child: Text(status, style: MatCareTheme.captionText)),
       ],

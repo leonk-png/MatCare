@@ -237,7 +237,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
       children: [
         const Icon(
           Icons.health_and_safety_outlined,
-          color: MatCareTheme.blushPink,
+          color: MatCareTheme.primaryPink,
           size: 29,
         ),
         const SizedBox(width: 10),
@@ -259,10 +259,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
         IconButton(
           tooltip: 'Emergency help',
           onPressed: () => Navigator.of(context).pushNamed('/sos'),
-          icon: const Icon(
-            Icons.emergency_outlined,
-            color: MatCareTheme.emergency,
-          ),
+          icon: Icon(Icons.emergency_outlined, color: MatCareTheme.emergency),
         ),
       ],
     ),
@@ -299,7 +296,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
             const Icon(
               Icons.location_searching,
               size: 42,
-              color: MatCareTheme.blushPink,
+              color: MatCareTheme.primaryPink,
             ),
             const SizedBox(height: 8),
             Text(
@@ -505,7 +502,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
         f.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: MatCareTheme.mainText),
       ),
       subtitle: Text(
         _route == null
@@ -550,11 +547,11 @@ class _FindCareScreenState extends State<FindCareScreen> {
         setState(() => _selected = f);
         _details(f);
       },
-      leading: Icon(_facilityIcon(f.type), color: MatCareTheme.blushPink),
+      leading: Icon(_facilityIcon(f.type), color: MatCareTheme.primaryPink),
       title: Text(
         f.name,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: MatCareTheme.mainText,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -605,7 +602,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
             const SizedBox(height: 6),
             Text(
               '${f.type.label} · ${_distance(f)}',
-              style: const TextStyle(color: MatCareTheme.blushPink),
+              style: TextStyle(color: MatCareTheme.accentHeadline),
             ),
             const SizedBox(height: 12),
             Text(f.address, style: MatCareTheme.bodyText),

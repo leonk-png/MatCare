@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
 import '../../widgets/matcare_widgets.dart';
@@ -9,11 +10,7 @@ class HeightStep extends StatefulWidget {
   final MaternalProfile profile;
   final ValueChanged<MaternalProfile> onChanged;
 
-  const HeightStep({
-    super.key,
-    required this.profile,
-    required this.onChanged,
-  });
+  const HeightStep({super.key, required this.profile, required this.onChanged});
 
   @override
   State<HeightStep> createState() => _HeightStepState();
@@ -157,7 +154,9 @@ class _HeightStepState extends State<HeightStep> {
               label: 'Height (cm)',
               hint: 'e.g. 165',
               controller: _cmController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,1}')),
               ],
@@ -188,10 +187,13 @@ class _HeightStepState extends State<HeightStep> {
                 Expanded(
                   child: TextFormField(
                     controller: _inchesController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,1}')),
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'^\d+\.?\d{0,1}'),
+                      ),
                     ],
                     style: MatCareTheme.inputText,
                     decoration: MatCareTheme.inputDecoration(
@@ -212,10 +214,7 @@ class _HeightStepState extends State<HeightStep> {
             const SizedBox(height: 10),
             Text(
               _errorText!,
-              style: TextStyle(
-                color: Colors.redAccent.shade100,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: MatCareTheme.errorText, fontSize: 13),
             ),
           ],
 

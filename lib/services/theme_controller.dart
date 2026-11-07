@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../theme/app_theme.dart';
 
 /// Stores the user's display preference locally and notifies the app shell.
@@ -11,18 +12,21 @@ class ThemeController extends ValueNotifier<ThemeMode> {
   Future<void> load() async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      value = preferences.getBool(_key) == true ? ThemeMode.light : ThemeMode.dark;
-      MatCareTheme.setLightMode(value == ThemeMode.light);
+      final mode = preferences.getBool(_key) == true
+          ? ThemeMode.light
+          : ThemeMode.dark;
+      MatCareTheme.setLightMode(mode == ThemeMode.light);
+      value = mode;
     } catch (_) {
       // Keep the safe default if local preferences cannot be read.
-      value = ThemeMode.dark;
       MatCareTheme.setLightMode(false);
+      value = ThemeMode.dark;
     }
   }
 
   Future<void> setLightMode(bool enabled) async {
-    value = enabled ? ThemeMode.light : ThemeMode.dark;
     MatCareTheme.setLightMode(enabled);
+    value = enabled ? ThemeMode.light : ThemeMode.dark;
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_key, enabled);
   }

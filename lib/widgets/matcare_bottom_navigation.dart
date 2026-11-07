@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 
 /// Specification of a single navigation destination item in MatCare.
@@ -78,15 +79,11 @@ class MatCareBottomNavigation extends StatelessWidget {
     final navItems = items ?? defaultDestinations;
     assert(navItems.length >= 2, 'MatCare requires at least two destinations.');
 
-    final light = Theme.of(context).brightness == Brightness.light;
     return Container(
       decoration: BoxDecoration(
-        color: light ? const Color(0xFFFFF8FB) : MatCareTheme.navBackground,
+        color: MatCareTheme.navBackground,
         border: Border(
-          top: BorderSide(
-            color: light ? const Color(0xFFE5CCD8) : MatCareTheme.navBorder,
-            width: 1.0,
-          ),
+          top: BorderSide(color: MatCareTheme.navBorder, width: 1.0),
         ),
       ),
       child: SafeArea(
@@ -127,12 +124,9 @@ class _NavBarItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = Theme.of(context).brightness == Brightness.light;
     final color = isSelected
         ? MatCareTheme.navSelected
-        : light
-            ? const Color(0xFF765568)
-            : MatCareTheme.navUnselected;
+        : MatCareTheme.navUnselected;
     final icon = isSelected ? item.selectedIcon : item.unselectedIcon;
 
     return Semantics(
@@ -161,11 +155,7 @@ class _NavBarItemWidget extends StatelessWidget {
                       scale: isSelected ? 1.08 : 1.0,
                       duration: const Duration(milliseconds: 180),
                       curve: Curves.easeOutCubic,
-                      child: Icon(
-                        icon,
-                        size: 23,
-                        color: color,
-                      ),
+                      child: Icon(icon, size: 23, color: color),
                     ),
 
                     // Notification Badge
@@ -222,7 +212,8 @@ class _NavBarItemWidget extends StatelessWidget {
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
-                  style: MatCareTheme.navLabel(isSelected: isSelected).copyWith(color: color),
+                  style: MatCareTheme.navLabel(isSelected: isSelected)
+                      .copyWith(color: color),
                   child: Text(
                     item.label,
                     maxLines: 1,

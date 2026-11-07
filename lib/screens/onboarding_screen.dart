@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 import '../widgets/onboarding_indicator.dart';
 import '../widgets/onboarding_page_content.dart';
-
 
 /// Full-screen MatCare onboarding experience.
 /// Three pages share a single background photograph + gradient overlay.
@@ -52,7 +52,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-
   // ─── Build ────────────────────────────────────────────────────────────────
 
   @override
@@ -68,9 +67,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
               semanticLabel: 'Pregnant woman at sunset',
-              errorBuilder: (context, error, stackTrace) => ColoredBox(
-                color: AppTheme.deepPlum,
-              ),
+              errorBuilder: (context, error, stackTrace) =>
+                  ColoredBox(color: AppTheme.deepPlum),
             ),
           ),
 
@@ -102,17 +100,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     // Header bar with Logo and quick Skip/Sign-in action
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20.0,
+                        vertical: 8.0,
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const SizedBox(width: 60), // Balance the row
                           _MatCareLogo(),
                           TextButton(
-                            onPressed: () => Navigator.of(context).pushNamed('/login'),
+                            onPressed: () =>
+                                Navigator.of(context).pushNamed('/login'),
                             style: TextButton.styleFrom(
-                              foregroundColor: AppTheme.blushPink,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              foregroundColor: MatCareTheme.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                             ),
                             child: const Text(
                               'Sign in',
@@ -160,7 +165,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               pageIndex: _currentPage,
                               totalPages: _pageCount,
                               onPrimaryAction: _onPrimaryAction,
-                              onSignIn: () => Navigator.of(context).pushNamed('/login'),
+                              onSignIn: () =>
+                                  Navigator.of(context).pushNamed('/login'),
                             ),
                           ),
                         ],
@@ -194,11 +200,8 @@ class _MatCareLogo extends StatelessWidget {
           height: 200,
           fit: BoxFit.contain,
           semanticLabel: 'MatCare logo',
-          errorBuilder: (context, error, stackTrace) => const Icon(
-            Icons.favorite_rounded,
-            size: 64,
-            color: Colors.white,
-          ),
+          errorBuilder: (context, error, stackTrace) =>
+              const Icon(Icons.favorite_rounded, size: 64, color: Colors.white),
         ),
       ],
     );

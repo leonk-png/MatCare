@@ -22,7 +22,8 @@ class AiCareScreen extends StatefulWidget {
 class _AiCareScreenState extends State<AiCareScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
-  late final AiAssistantService _service = widget.service ??
+  late final AiAssistantService _service =
+      widget.service ??
       (WorkerApiClient.canUseRemoteApi
           ? WorkerAiAssistantService.fromAppConfig()
           : const DemoAiAssistantService());
@@ -44,7 +45,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
     final profile = await OnboardingStorage.loadProfileDraft();
     final timeline = pregnancyTimelineFor(profile);
     if (!mounted || timeline == null) return;
-    setState(() => _pregnancyContext = 'week ${timeline.week}, day ${timeline.day}');
+    setState(
+      () => _pregnancyContext = 'week ${timeline.week}, day ${timeline.day}',
+    );
   }
 
   Future<void> _send([String? value]) async {
@@ -56,9 +59,14 @@ class _AiCareScreenState extends State<AiCareScreen> {
       if (!agreed || !mounted) return;
       _externalAiConsentGiven = true;
     }
-    final history = _messages.map((item) => AiChatTurn(
-      role: item.isUser ? 'user' : 'assistant', text: item.text,
-    )).toList();
+    final history = _messages
+        .map(
+          (item) => AiChatTurn(
+            role: item.isUser ? 'user' : 'assistant',
+            text: item.text,
+          ),
+        )
+        .toList();
     setState(() {
       _messages.add(_ChatMessage.user(message));
       _controller.clear();
@@ -77,7 +85,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _messages.add(_ChatMessage.assistant(reply.text, urgent: reply.needsUrgentCare));
+        _messages.add(
+          _ChatMessage.assistant(reply.text, urgent: reply.needsUrgentCare),
+        );
         _followUps = reply.followUps;
       });
     } catch (error) {
@@ -88,28 +98,49 @@ class _AiCareScreenState extends State<AiCareScreen> {
     }
   }
 
-  Future<bool> _confirmExternalAiUse() async => await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: MatCareTheme.inputSurface,
-      title: const Text('Use Gemini for this chat?'),
-      content: const SingleChildScrollView(child: Text('Your message and recent chat context will be sent to Google Gemini to generate a reply. MatCare does not save chat history. Avoid names, contact details, or private medical records. Google AI Studio free-tier content may be used to improve Google products. This assistant provides education, not medical care.')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Continue')),
-      ],
-    ),
-  ) ?? false;
+  Future<bool> _confirmExternalAiUse() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: MatCareTheme.inputSurface,
+          title: const Text('Use Gemini for this chat?'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Your message and recent chat context will be sent to Google Gemini to generate a reply. MatCare does not save chat history. Avoid names, contact details, or private medical records. Google AI Studio free-tier content may be used to improve Google products. This assistant provides education, not medical care.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   Future<void> _retry() async {
     if (_sending || _lastMessage == null) return;
     final service = _service;
     final history = _messages.length > 1
-        ? _messages.take(_messages.length - 1).map((item) => AiChatTurn(
-            role: item.isUser ? 'user' : 'assistant', text: item.text,
-          )).toList()
+        ? _messages
+              .take(_messages.length - 1)
+              .map(
+                (item) => AiChatTurn(
+                  role: item.isUser ? 'user' : 'assistant',
+                  text: item.text,
+                ),
+              )
+              .toList()
         : <AiChatTurn>[];
-    setState(() { _sending = true; _error = null; });
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
     try {
       final reply = await service.reply(
         message: _lastMessage!,
@@ -118,7 +149,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
       );
       if (mounted) {
         setState(() {
-          _messages.add(_ChatMessage.assistant(reply.text, urgent: reply.needsUrgentCare));
+          _messages.add(
+            _ChatMessage.assistant(reply.text, urgent: reply.needsUrgentCare),
+          );
           _followUps = reply.followUps;
         });
       }
@@ -177,17 +210,23 @@ class _AiCareScreenState extends State<AiCareScreen> {
     return Scaffold(
       backgroundColor: MatCareTheme.background,
       body: Container(
-        decoration: BoxDecoration(gradient: MatCareTheme.subtleBackgroundGradient),
+        decoration: BoxDecoration(
+          gradient: MatCareTheme.subtleBackgroundGradient,
+        ),
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: Column(children: [
-                _header(),
-                Divider(height: 1, color: MatCareTheme.border),
-                Expanded(child: _messages.isEmpty ? _welcome() : _conversation()),
-                _composer(),
-              ]),
+              child: Column(
+                children: [
+                  _header(),
+                  Divider(height: 1, color: MatCareTheme.border),
+                  Expanded(
+                    child: _messages.isEmpty ? _welcome() : _conversation(),
+                  ),
+                  _composer(),
+                ],
+              ),
             ),
           ),
         ),
@@ -197,57 +236,131 @@ class _AiCareScreenState extends State<AiCareScreen> {
 
   Widget _header() => Padding(
     padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
-    child: Row(children: [
-      Container(
-        padding: const EdgeInsets.all(9),
-        decoration: BoxDecoration(color: MatCareTheme.primaryPink.withValues(alpha: .16), borderRadius: BorderRadius.circular(14)),
-        child: const Icon(Icons.auto_awesome_rounded, color: MatCareTheme.primaryPink),
-      ),
-      const SizedBox(width: 11),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('MatCare AI', style: MatCareTheme.headlineWhite(fontSize: 22)),
-        Text('Pregnancy education assistant', style: MatCareTheme.captionText),
-      ])),
-      Semantics(
-        label: _service.sendsToExternalProvider ? 'Gemini API configured; connection is checked when you send.' : 'Local demo mode. A live AI service is not connected.',
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          decoration: BoxDecoration(color: MatCareTheme.inputSurface, borderRadius: BorderRadius.circular(10), border: Border.all(color: MatCareTheme.border)),
-          child: Text(_service.sendsToExternalProvider ? 'Gemini' : 'Demo', style: const TextStyle(color: MatCareTheme.blushPink, fontWeight: FontWeight.w700, fontSize: 11)),
+    child: Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: MatCareTheme.primaryPink.withValues(alpha: .16),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Icon(
+            Icons.auto_awesome_rounded,
+            color: MatCareTheme.primaryPink,
+          ),
         ),
-      ),
-      IconButton(tooltip: 'Clear conversation', onPressed: _messages.isEmpty || _sending ? null : _newChat, icon: Icon(Icons.edit_note_rounded, color: MatCareTheme.secondaryText)),
-    ]),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'MatCare AI',
+                style: MatCareTheme.headlineWhite(fontSize: 22),
+              ),
+              Text(
+                'Pregnancy education assistant',
+                style: MatCareTheme.captionText,
+              ),
+            ],
+          ),
+        ),
+        Semantics(
+          label: _service.sendsToExternalProvider
+              ? 'Gemini API configured; connection is checked when you send.'
+              : 'Local demo mode. A live AI service is not connected.',
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: MatCareTheme.inputSurface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: MatCareTheme.border),
+            ),
+            child: Text(
+              _service.sendsToExternalProvider ? 'Gemini' : 'Demo',
+              style: TextStyle(
+                color: MatCareTheme.accentHeadline,
+                fontWeight: FontWeight.w700,
+                fontSize: 11,
+              ),
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Clear conversation',
+          onPressed: _messages.isEmpty || _sending ? null : _newChat,
+          icon: Icon(
+            Icons.edit_note_rounded,
+            color: MatCareTheme.secondaryText,
+          ),
+        ),
+      ],
+    ),
   );
 
   Widget _welcome() => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: 10),
-      Text('How can I support you today?', style: MatCareTheme.headlineWhite(fontSize: 29)),
-      const SizedBox(height: 8),
-      Text('Ask questions about your pregnancy, prepare for your next appointment, or explore trusted maternal health information.', style: MatCareTheme.bodyText),
-      const SizedBox(height: 22),
-      ..._welcomePrompts.map((item) => _suggestionCard(item)),
-      const SizedBox(height: 20),
-      _safetyNotice(),
-    ]),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        Text(
+          'How can I support you today?',
+          style: MatCareTheme.headlineWhite(fontSize: 29),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Ask questions about your pregnancy, prepare for your next appointment, or explore trusted maternal health information.',
+          style: MatCareTheme.bodyText,
+        ),
+        const SizedBox(height: 22),
+        ..._welcomePrompts.map((item) => _suggestionCard(item)),
+        const SizedBox(height: 20),
+        _safetyNotice(),
+      ],
+    ),
   );
 
   Widget _suggestionCard(_Prompt prompt) => Container(
     margin: const EdgeInsets.only(bottom: 10),
-    decoration: BoxDecoration(color: MatCareTheme.inputSurface, borderRadius: BorderRadius.circular(16), border: Border.all(color: MatCareTheme.border)),
+    decoration: BoxDecoration(
+      color: MatCareTheme.inputSurface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: MatCareTheme.border),
+    ),
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: _sending ? null : () => _send(prompt.message),
       child: Padding(
         padding: const EdgeInsets.all(15),
-        child: Row(children: [
-          Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: MatCareTheme.primaryPink.withValues(alpha: .14), shape: BoxShape.circle), child: Icon(prompt.icon, color: MatCareTheme.blushPink)),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(prompt.title, style: MatCareTheme.chipLabel), const SizedBox(height: 3), Text(prompt.description, style: MatCareTheme.captionText)])),
-          Icon(Icons.arrow_forward_rounded, color: MatCareTheme.secondaryText, size: 18),
-        ]),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: MatCareTheme.lavenderAccent.withValues(alpha: .2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(prompt.icon, color: MatCareTheme.accentHeadline),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(prompt.title, style: MatCareTheme.chipLabel),
+                  const SizedBox(height: 3),
+                  Text(prompt.description, style: MatCareTheme.captionText),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_rounded,
+              color: MatCareTheme.secondaryText,
+              size: 18,
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -270,20 +383,67 @@ class _AiCareScreenState extends State<AiCareScreen> {
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Semantics(
-        label: isUser ? 'Your message' : message.urgent ? 'Urgent care notice' : 'MatCare AI educational response',
+        label: isUser
+            ? 'Your message'
+            : message.urgent
+            ? 'Urgent care notice'
+            : 'MatCare AI educational response',
         child: Container(
           constraints: const BoxConstraints(maxWidth: 520),
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: isUser ? MatCareTheme.primaryPink : message.urgent ? MatCareTheme.emergency.withValues(alpha: .16) : MatCareTheme.inputSurface,
-            borderRadius: BorderRadius.only(topLeft: const Radius.circular(16), topRight: const Radius.circular(16), bottomLeft: Radius.circular(isUser ? 16 : 4), bottomRight: Radius.circular(isUser ? 4 : 16)),
-            border: isUser ? null : Border.all(color: message.urgent ? MatCareTheme.emergency : MatCareTheme.border),
+            color: isUser
+                ? MatCareTheme.primaryPink
+                : message.urgent
+                ? MatCareTheme.emergency.withValues(alpha: .16)
+                : MatCareTheme.inputSurface,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16),
+              topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(isUser ? 16 : 4),
+              bottomRight: Radius.circular(isUser ? 4 : 16),
+            ),
+            border: isUser
+                ? null
+                : Border.all(
+                    color: message.urgent
+                        ? MatCareTheme.emergency
+                        : MatCareTheme.border,
+                  ),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (!isUser) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(message.urgent ? 'URGENT SUPPORT' : _service.sendsToExternalProvider ? 'MATCARE AI • EDUCATIONAL' : 'MATCARE AI • DEMO', style: TextStyle(color: message.urgent ? MatCareTheme.emergency : MatCareTheme.blushPink, fontWeight: FontWeight.w700, letterSpacing: .6, fontSize: 10))),
-            Text(message.text, style: const TextStyle(color: MatCareTheme.white, height: 1.45, fontSize: 14)),
-          ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!isUser)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    message.urgent
+                        ? 'URGENT SUPPORT'
+                        : _service.sendsToExternalProvider
+                        ? 'MATCARE AI • EDUCATIONAL'
+                        : 'MATCARE AI • DEMO',
+                    style: TextStyle(
+                      color: message.urgent
+                          ? MatCareTheme.emergency
+                          : MatCareTheme.accentHeadline,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .6,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+              Text(
+                message.text,
+                style: TextStyle(
+                  color: isUser ? MatCareTheme.white : MatCareTheme.mainText,
+                  height: 1.45,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -292,38 +452,133 @@ class _AiCareScreenState extends State<AiCareScreen> {
   Widget _errorCard() => Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: MatCareTheme.emergency.withValues(alpha: .12), borderRadius: BorderRadius.circular(12), border: Border.all(color: MatCareTheme.emergency)),
-    child: Row(children: [const Icon(Icons.error_outline_rounded, color: MatCareTheme.emergency), const SizedBox(width: 8), Expanded(child: Text(_error!, style: MatCareTheme.captionText)), TextButton(onPressed: _lastMessage == null ? null : _retry, child: const Text('Retry'))]),
+    decoration: BoxDecoration(
+      color: MatCareTheme.emergency.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: MatCareTheme.emergency),
+    ),
+    child: Row(
+      children: [
+        Icon(Icons.error_outline_rounded, color: MatCareTheme.emergency),
+        const SizedBox(width: 8),
+        Expanded(child: Text(_error!, style: MatCareTheme.captionText)),
+        TextButton(
+          onPressed: _lastMessage == null ? null : _retry,
+          child: const Text('Retry'),
+        ),
+      ],
+    ),
   );
 
   Widget _followUpChips() => Padding(
     padding: const EdgeInsets.only(bottom: 14),
-    child: Wrap(spacing: 8, runSpacing: 8, children: _followUps.map((text) => ActionChip(label: Text(text), onPressed: () => _send(text), backgroundColor: MatCareTheme.inputSurface, side: BorderSide(color: MatCareTheme.border), labelStyle: const TextStyle(color: MatCareTheme.blushPink, fontSize: 12))).toList()),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: _followUps
+          .map(
+            (text) => ActionChip(
+              label: Text(text),
+              onPressed: () => _send(text),
+              backgroundColor: MatCareTheme.inputSurface,
+              side: BorderSide(color: MatCareTheme.border),
+              labelStyle: TextStyle(
+                color: MatCareTheme.accentHeadline,
+                fontSize: 12,
+              ),
+            ),
+          )
+          .toList(),
+    ),
   );
 
   Widget _composer() => Container(
-    padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + MediaQuery.of(context).viewInsets.bottom),
-    decoration: BoxDecoration(color: MatCareTheme.background, border: Border(top: BorderSide(color: MatCareTheme.border))),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Expanded(child: TextField(
-        controller: _controller,
-        enabled: !_sending,
-        minLines: 1,
-        maxLines: 4,
-        textCapitalization: TextCapitalization.sentences,
-        style: MatCareTheme.inputText,
-        decoration: MatCareTheme.inputDecoration(hint: 'Ask MatCare anything about maternal health…', suffix: _controller.text.isEmpty ? null : IconButton(tooltip: 'Clear message', onPressed: _sending ? null : _controller.clear, icon: Icon(Icons.close_rounded, color: MatCareTheme.secondaryText))),
-        onChanged: (_) => setState(() {}),
-      )),
-      const SizedBox(width: 8),
-      Semantics(label: 'Send message', button: true, child: IconButton.filled(onPressed: _sending ? null : () => _send(), icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: MatCareTheme.white)) : const Icon(Icons.send_rounded), style: IconButton.styleFrom(backgroundColor: MatCareTheme.primaryPink, foregroundColor: MatCareTheme.white))),
-    ]),
+    padding: EdgeInsets.fromLTRB(
+      16,
+      10,
+      16,
+      12 + MediaQuery.of(context).viewInsets.bottom,
+    ),
+    decoration: BoxDecoration(
+      color: MatCareTheme.background,
+      border: Border(top: BorderSide(color: MatCareTheme.border)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _controller,
+            enabled: !_sending,
+            minLines: 1,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            style: MatCareTheme.inputText,
+            decoration: MatCareTheme.inputDecoration(
+              hint: 'Ask MatCare anything about maternal health…',
+              suffix: _controller.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear message',
+                      onPressed: _sending ? null : _controller.clear,
+                      icon: Icon(
+                        Icons.close_rounded,
+                        color: MatCareTheme.secondaryText,
+                      ),
+                    ),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Semantics(
+          label: 'Send message',
+          button: true,
+          child: IconButton.filled(
+            onPressed: _sending ? null : () => _send(),
+            icon: _sending
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: MatCareTheme.white,
+                    ),
+                  )
+                : const Icon(Icons.send_rounded),
+            style: IconButton.styleFrom(
+              backgroundColor: MatCareTheme.primaryPink,
+              foregroundColor: MatCareTheme.white,
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 
   Widget _safetyNotice({bool compact = false}) => Container(
     padding: EdgeInsets.all(compact ? 11 : 14),
-    decoration: BoxDecoration(color: MatCareTheme.primaryPink.withValues(alpha: .10), borderRadius: BorderRadius.circular(14)),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.info_outline_rounded, color: MatCareTheme.blushPink, size: 19), const SizedBox(width: 9), Expanded(child: Text('MatCare AI provides health education and general guidance. It does not replace professional medical care. For urgent or concerning symptoms, contact a qualified healthcare professional or local emergency service.', style: MatCareTheme.captionText))]),
+    decoration: BoxDecoration(
+      color: MatCareTheme.primaryPink.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.info_outline_rounded,
+          color: MatCareTheme.accentHeadline,
+          size: 19,
+        ),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            'MatCare AI provides health education and general guidance. It does not replace professional medical care. For urgent or concerning symptoms, contact a qualified healthcare professional or local emergency service.',
+            style: MatCareTheme.captionText,
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -332,8 +587,27 @@ class _TypingIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'MatCare AI is responding',
-    child: Align(alignment: Alignment.centerLeft, child: Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: MatCareTheme.inputSurface, borderRadius: BorderRadius.circular(14), border: Border.all(color: MatCareTheme.border)), child: const SizedBox(width: 24, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: MatCareTheme.blushPink))),
-  ));
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: MatCareTheme.inputSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: MatCareTheme.border),
+        ),
+        child: SizedBox(
+          width: 24,
+          height: 16,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: MatCareTheme.primaryPink,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _ChatMessage {
@@ -341,7 +615,8 @@ class _ChatMessage {
   final bool isUser;
   final bool urgent;
   const _ChatMessage.user(this.text) : isUser = true, urgent = false;
-  const _ChatMessage.assistant(this.text, {this.urgent = false}) : isUser = false;
+  const _ChatMessage.assistant(this.text, {this.urgent = false})
+    : isUser = false;
 }
 
 class _Prompt {
@@ -351,8 +626,28 @@ class _Prompt {
 }
 
 const _welcomePrompts = [
-  _Prompt(Icons.favorite_outline_rounded, 'Pregnancy stages', 'What happens during week 12 of pregnancy?', 'What happens during week 12 of pregnancy?'),
-  _Prompt(Icons.child_friendly_rounded, 'Baby development', 'How does a baby develop during pregnancy?', 'How does a baby develop during pregnancy?'),
-  _Prompt(Icons.spa_outlined, 'Antenatal care', 'What is antenatal care?', 'What is antenatal care?'),
-  _Prompt(Icons.event_note_rounded, 'Prepare for my visit', 'What should I discuss at my next prenatal appointment?', 'What should I discuss at my next prenatal appointment?'),
+  _Prompt(
+    Icons.favorite_outline_rounded,
+    'Pregnancy stages',
+    'What happens during week 12 of pregnancy?',
+    'What happens during week 12 of pregnancy?',
+  ),
+  _Prompt(
+    Icons.child_friendly_rounded,
+    'Baby development',
+    'How does a baby develop during pregnancy?',
+    'How does a baby develop during pregnancy?',
+  ),
+  _Prompt(
+    Icons.spa_outlined,
+    'Antenatal care',
+    'What is antenatal care?',
+    'What is antenatal care?',
+  ),
+  _Prompt(
+    Icons.event_note_rounded,
+    'Prepare for my visit',
+    'What should I discuss at my next prenatal appointment?',
+    'What should I discuss at my next prenatal appointment?',
+  ),
 ];

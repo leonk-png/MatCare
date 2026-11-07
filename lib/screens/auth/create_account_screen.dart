@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/neon_auth_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/matcare_widgets.dart' show GoogleBrandMark;
 
 class CreateAccountScreen extends StatefulWidget {
   const CreateAccountScreen({super.key});
@@ -30,8 +31,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   }
 
   Future<void> _signUp() async {
-    if (_busy || _socialBusyProvider != null ||
-        !(_formKey.currentState?.validate() ?? false)) return;
+    if (_busy ||
+        _socialBusyProvider != null ||
+        !(_formKey.currentState?.validate() ?? false))
+      return;
     setState(() {
       _busy = true;
       _error = null;
@@ -108,91 +111,269 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
-                child: Column(children: [
-                  Container(
-                    width: 64, height: 64,
-                    decoration: BoxDecoration(color: Colors.transparent, borderRadius: BorderRadius.circular(20),
-                      boxShadow: [BoxShadow(color: MatCareTheme.primaryPink.withValues(alpha: .3), blurRadius: 22, offset: const Offset(0, 8))]),
-                    clipBehavior: Clip.antiAlias,
-                    child: Image.asset('logo.png', fit: BoxFit.contain, semanticLabel: 'MatCare logo',
-                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.favorite_rounded, color: MatCareTheme.primaryPink, size: 32)),
-                  ),
-                  const SizedBox(height: 28),
-                  Text('A little care starts here', textAlign: TextAlign.center, style: MatCareTheme.headlineWhite(fontSize: 30)),
-                  const SizedBox(height: 8),
-                  Text('Create your account and make MatCare yours', textAlign: TextAlign.center, style: MatCareTheme.bodyText),
-                  const SizedBox(height: 28),
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(color: MatCareTheme.cardSurface, borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: MatCareTheme.border.withValues(alpha: .7)),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 30, offset: const Offset(0, 14))]),
-                    child: Form(
-                      key: _formKey,
-                      child: AutofillGroup(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        _RegisterSocialButton(label: 'Continue with Google', icon: Icons.g_mobiledata_rounded,
-                          loading: _socialBusyProvider == 'google', enabled: enabled && NeonAuthService.isGoogleEnabled && !_busy && _socialBusyProvider == null,
-                          onPressed: () => _signInSocial('google')),
-                        const SizedBox(height: 10),
-                        _RegisterSocialButton(label: 'Continue with Apple', icon: Icons.apple,
-                          loading: _socialBusyProvider == 'apple', enabled: enabled && NeonAuthService.isAppleEnabled && !_busy && _socialBusyProvider == null,
-                          onPressed: () => _signInSocial('apple')),
-                        const SizedBox(height: 20),
-                        _RegisterDivider(color: muted),
-                        const SizedBox(height: 20),
-                        Text('YOUR NAME', style: MatCareTheme.fieldLabel),
-                        const SizedBox(height: 8),
-                        TextFormField(controller: _nameController, textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.name],
-                          decoration: MatCareTheme.inputDecoration(hint: 'How should we call you?', prefix: Icon(Icons.person_outline, color: muted)),
-                          validator: (value) => value == null || value.trim().isEmpty ? 'Enter your name.' : null),
-                        const SizedBox(height: 16),
-                        Text('EMAIL ADDRESS', style: MatCareTheme.fieldLabel),
-                        const SizedBox(height: 8),
-                        TextFormField(controller: _emailController, keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.email],
-                          decoration: MatCareTheme.inputDecoration(hint: 'you@example.com', prefix: Icon(Icons.mail_outline, color: muted)),
-                          validator: (value) {
-                            final email = value?.trim() ?? '';
-                            return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)
-                                ? null
-                                : 'Enter a valid email address.';
-                          }),
-                        const SizedBox(height: 16),
-                        Text('PASSWORD', style: MatCareTheme.fieldLabel),
-                        const SizedBox(height: 8),
-                        TextFormField(controller: _passwordController, obscureText: !_passwordVisible,
-                          textInputAction: TextInputAction.done, autofillHints: const [AutofillHints.newPassword], onFieldSubmitted: (_) => _signUp(),
-                          decoration: MatCareTheme.inputDecoration(hint: 'At least 8 characters', prefix: Icon(Icons.lock_outline, color: muted),
-                            suffix: IconButton(tooltip: _passwordVisible ? 'Hide password' : 'Show password',
-                              onPressed: () => setState(() => _passwordVisible = !_passwordVisible),
-                              icon: Icon(_passwordVisible ? Icons.visibility_off : Icons.visibility, color: muted))).copyWith(helperText: 'Use at least 8 characters.'),
-                          validator: (value) => (value?.length ?? 0) < 8 ? 'Use at least 8 characters.' : null),
-                        if (_error != null) ...[const SizedBox(height: 16), _RegisterError(message: _error!)],
-                        if (!enabled) ...[
-                          const SizedBox(height: 14),
-                          Text(!NeonAuthService.isSupported ? 'Account creation is available in the Flutter web app.' : 'Account creation is not configured for this build.',
-                            textAlign: TextAlign.center, style: MatCareTheme.captionText),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: MatCareTheme.primaryPink.withValues(
+                              alpha: .3,
+                            ),
+                            blurRadius: 22,
+                            offset: const Offset(0, 8),
+                          ),
                         ],
-                        const SizedBox(height: 22),
-                        SizedBox(height: 54, child: FilledButton(
-                          onPressed: _busy || _socialBusyProvider != null || !enabled ? null : _signUp,
-                          style: FilledButton.styleFrom(backgroundColor: MatCareTheme.primaryPink, foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                          child: _busy ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Text('Create account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)))),
-                        const SizedBox(height: 12),
-                        Text('By continuing, you agree to keep your account information accurate.', textAlign: TextAlign.center, style: MatCareTheme.captionText),
-                      ])),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset(
+                        'logo.png',
+                        fit: BoxFit.contain,
+                        semanticLabel: 'MatCare logo',
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
+                              Icons.favorite_rounded,
+                              color: MatCareTheme.primaryPink,
+                              size: 32,
+                            ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    Text('Already have an account? ', style: MatCareTheme.footerText),
-                    TextButton(onPressed: _busy || _socialBusyProvider != null ? null : () => Navigator.of(context).pushReplacementNamed('/login'),
-                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)), child: Text('Sign in', style: MatCareTheme.footerLink)),
-                  ]),
-                ]),
+                    const SizedBox(height: 28),
+                    Text(
+                      'A little care starts here',
+                      textAlign: TextAlign.center,
+                      style: MatCareTheme.headlineWhite(fontSize: 30),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Create your account and make MatCare yours',
+                      textAlign: TextAlign.center,
+                      style: MatCareTheme.bodyText,
+                    ),
+                    const SizedBox(height: 28),
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.cardSurface,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: MatCareTheme.border.withValues(alpha: .7),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: .12),
+                            blurRadius: 30,
+                            offset: const Offset(0, 14),
+                          ),
+                        ],
+                      ),
+                      child: Form(
+                        key: _formKey,
+                        child: AutofillGroup(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _RegisterSocialButton(
+                                label: 'Continue with Google',
+                                icon: Icons.g_mobiledata_rounded,
+                                loading: _socialBusyProvider == 'google',
+                                enabled:
+                                    enabled &&
+                                    NeonAuthService.isGoogleEnabled &&
+                                    !_busy &&
+                                    _socialBusyProvider == null,
+                                onPressed: () => _signInSocial('google'),
+                              ),
+                              const SizedBox(height: 10),
+                              _RegisterSocialButton(
+                                label: 'Continue with Apple',
+                                icon: Icons.apple,
+                                loading: _socialBusyProvider == 'apple',
+                                enabled:
+                                    enabled &&
+                                    NeonAuthService.isAppleEnabled &&
+                                    !_busy &&
+                                    _socialBusyProvider == null,
+                                onPressed: () => _signInSocial('apple'),
+                              ),
+                              const SizedBox(height: 20),
+                              _RegisterDivider(color: muted),
+                              const SizedBox(height: 20),
+                              Text('YOUR NAME', style: MatCareTheme.fieldLabel),
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _nameController,
+                                textCapitalization: TextCapitalization.words,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const [AutofillHints.name],
+                                decoration: MatCareTheme.inputDecoration(
+                                  hint: 'How should we call you?',
+                                  prefix: Icon(
+                                    Icons.person_outline,
+                                    color: muted,
+                                  ),
+                                ),
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
+                                    ? 'Enter your name.'
+                                    : null,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'EMAIL ADDRESS',
+                                style: MatCareTheme.fieldLabel,
+                              ),
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const [AutofillHints.email],
+                                decoration: MatCareTheme.inputDecoration(
+                                  hint: 'you@example.com',
+                                  prefix: Icon(
+                                    Icons.mail_outline,
+                                    color: muted,
+                                  ),
+                                ),
+                                validator: (value) {
+                                  final email = value?.trim() ?? '';
+                                  return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                                          .hasMatch(email)
+                                      ? null
+                                      : 'Enter a valid email address.';
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              Text('PASSWORD', style: MatCareTheme.fieldLabel),
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _passwordController,
+                                obscureText: !_passwordVisible,
+                                textInputAction: TextInputAction.done,
+                                autofillHints: const [
+                                  AutofillHints.newPassword,
+                                ],
+                                onFieldSubmitted: (_) => _signUp(),
+                                decoration:
+                                    MatCareTheme.inputDecoration(
+                                      hint: 'At least 8 characters',
+                                      prefix: Icon(
+                                        Icons.lock_outline,
+                                        color: muted,
+                                      ),
+                                      suffix: IconButton(
+                                        tooltip: _passwordVisible
+                                            ? 'Hide password'
+                                            : 'Show password',
+                                        onPressed: () => setState(
+                                          () => _passwordVisible =
+                                              !_passwordVisible,
+                                        ),
+                                        icon: Icon(
+                                          _passwordVisible
+                                              ? Icons.visibility_off
+                                              : Icons.visibility,
+                                          color: muted,
+                                        ),
+                                      ),
+                                    ).copyWith(
+                                      helperText: 'Use at least 8 characters.',
+                                    ),
+                                validator: (value) => (value?.length ?? 0) < 8
+                                    ? 'Use at least 8 characters.'
+                                    : null,
+                              ),
+                              if (_error != null) ...[
+                                const SizedBox(height: 16),
+                                _RegisterError(message: _error!),
+                              ],
+                              if (!enabled) ...[
+                                const SizedBox(height: 14),
+                                Text(
+                                  !NeonAuthService.isSupported
+                                      ? 'Account creation is available in the Flutter web app.'
+                                      : 'Account creation is not configured for this build.',
+                                  textAlign: TextAlign.center,
+                                  style: MatCareTheme.captionText,
+                                ),
+                              ],
+                              const SizedBox(height: 22),
+                              SizedBox(
+                                height: 54,
+                                child: FilledButton(
+                                  onPressed:
+                                      _busy ||
+                                          _socialBusyProvider != null ||
+                                          !enabled
+                                      ? null
+                                      : _signUp,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: MatCareTheme.primaryPink,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  child: _busy
+                                      ? const SizedBox.square(
+                                          dimension: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Text(
+                                          'Create account',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'By continuing, you agree to keep your account information accurate.',
+                                textAlign: TextAlign.center,
+                                style: MatCareTheme.captionText,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Already have an account? ',
+                          style: MatCareTheme.footerText,
+                        ),
+                        TextButton(
+                          onPressed: _busy || _socialBusyProvider != null
+                              ? null
+                              : () =>
+                                    Navigator.of(context)
+                                        .pushReplacementNamed('/login'),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                          ),
+                          child: Text(
+                            'Sign in',
+                            style: MatCareTheme.footerLink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -203,28 +384,107 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 }
 
 class _RegisterSocialButton extends StatelessWidget {
-  const _RegisterSocialButton({required this.label, required this.icon, required this.loading, required this.enabled, required this.onPressed});
-  final String label; final IconData icon; final bool loading; final bool enabled; final VoidCallback onPressed;
+  const _RegisterSocialButton({
+    required this.label,
+    required this.icon,
+    required this.loading,
+    required this.enabled,
+    required this.onPressed,
+  });
+  final String label;
+  final IconData icon;
+  final bool loading;
+  final bool enabled;
+  final VoidCallback onPressed;
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(onPressed: enabled ? onPressed : null,
-    icon: loading ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(icon, size: 22), label: Text(label),
-    style: OutlinedButton.styleFrom(foregroundColor: MatCareTheme.mainText, minimumSize: const Size.fromHeight(50), side: BorderSide(color: MatCareTheme.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), textStyle: const TextStyle(fontWeight: FontWeight.w600)));
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final isGoogle = label.toLowerCase().contains('google');
+    final background = isGoogle
+        ? (dark ? const Color(0xFF131314) : Colors.white)
+        : (dark ? Colors.white : Colors.black);
+    final foreground = isGoogle
+        ? (dark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F))
+        : (dark ? Colors.black : Colors.white);
+    final border = isGoogle
+        ? (dark ? const Color(0xFF8E918F) : const Color(0xFF747775))
+        : background;
+    return OutlinedButton.icon(
+      onPressed: enabled ? onPressed : null,
+      icon: loading
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : isGoogle
+          ? const GoogleBrandMark(size: 22)
+          : Icon(icon, size: 22, color: foreground),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: foreground,
+        backgroundColor: background,
+        minimumSize: const Size.fromHeight(50),
+        side: BorderSide(color: border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
 }
 
 class _RegisterDivider extends StatelessWidget {
-  const _RegisterDivider({required this.color}); final Color color;
+  const _RegisterDivider({required this.color});
+  final Color color;
   @override
-  Widget build(BuildContext context) => Row(children: [Expanded(child: Divider(color: color.withValues(alpha: .35))),
-    Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('OR SIGN UP WITH EMAIL', style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: .8))),
-    Expanded(child: Divider(color: color.withValues(alpha: .35)))]);
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Divider(color: color.withValues(alpha: .35))),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Text(
+          'OR SIGN UP WITH EMAIL',
+          style: TextStyle(
+            color: color,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: .8,
+          ),
+        ),
+      ),
+      Expanded(child: Divider(color: color.withValues(alpha: .35))),
+    ],
+  );
 }
 
 class _RegisterError extends StatelessWidget {
-  const _RegisterError({required this.message}); final String message;
+  const _RegisterError({required this.message});
+  final String message;
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(color: Theme.of(context).colorScheme.error.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.error_outline, size: 18, color: Theme.of(context).colorScheme.error), const SizedBox(width: 8),
-      Expanded(child: Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13)))]));
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.error.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.error_outline,
+          size: 18,
+          color: Theme.of(context).colorScheme.error,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            message,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.error,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

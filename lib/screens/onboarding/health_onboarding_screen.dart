@@ -131,7 +131,7 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to save profile: $e'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: MatCareTheme.emergency,
         ),
       );
     } finally {
@@ -170,8 +170,10 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
             children: [
               // ── Header (Sticky) ──
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20.0,
+                  vertical: 8.0,
+                ),
                 child: OnboardingHeader(
                   currentStep: _currentStepIndex + 1,
                   totalSteps: _totalSteps,
@@ -219,14 +221,8 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
                       profile: _profile,
                       onChanged: _onProfileUpdated,
                     ),
-                    HeightStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
-                    ),
-                    WeightStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
-                    ),
+                    HeightStep(profile: _profile, onChanged: _onProfileUpdated),
+                    WeightStep(profile: _profile, onChanged: _onProfileUpdated),
                     BloodTypeStep(
                       profile: _profile,
                       onChanged: _onProfileUpdated,

@@ -50,10 +50,10 @@ class _SplashScreenState extends State<SplashScreen> {
                 width: 300,
                 height: 300,
                 semanticLabel: 'MatCare',
-                errorBuilder: (context, error, stackTrace) => const Icon(
+                errorBuilder: (context, error, stackTrace) => Icon(
                   Icons.favorite_rounded,
                   size: 72,
-                  color: Colors.white,
+                  color: MatCareTheme.accentHeadline,
                 ),
               )
             : Padding(
@@ -61,16 +61,16 @@ class _SplashScreenState extends State<SplashScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline_rounded,
                       size: 48,
-                      color: Colors.white,
+                      color: MatCareTheme.emergency,
                     ),
                     const SizedBox(height: 16),
                     Text(
                       _error!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white),
+                      style: MatCareTheme.bodyText,
                     ),
                     const SizedBox(height: 20),
                     FilledButton(

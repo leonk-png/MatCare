@@ -30,8 +30,6 @@ import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../utils/pregnancy_timeline.dart';
 
-
-
 /// MatCare Tracker screen starter.
 /// Connect the callbacks and replace demo pregnancy content with your saved data.
 class TrackerScreen extends StatefulWidget {
@@ -53,13 +51,13 @@ class TrackerScreen extends StatefulWidget {
 }
 
 class _TrackerScreenState extends State<TrackerScreen> {
-  static const pink = Color(0xFFEC005B);
-  static const blush = Color(0xFF321C29);
-  static const ivory = Color(0xFF1D0713);
-  static const teal = Color(0xFF45C49A);
-  static const lavender = Color(0xFF3A293D);
-  static const ink = Color(0xFFFFF7FB);
-  static const muted = Color(0xFFC7B5C0);
+  static Color get pink => MatCareTheme.primaryPink;
+  static Color get blush => MatCareTheme.tintedSurface;
+  static Color get ivory => MatCareTheme.background;
+  static Color get teal => MatCareTheme.success;
+  static Color get lavender => MatCareTheme.lavenderAccent;
+  static Color get ink => MatCareTheme.mainText;
+  static Color get muted => MatCareTheme.secondaryText;
 
   int selectedWeek = 24;
   int selectedTab = 0;
@@ -79,13 +77,14 @@ class _TrackerScreenState extends State<TrackerScreen> {
         .inDays;
   }
 
-  double get progress => (((selectedWeek - 1) * 7) / 280).clamp(0.0, 1.0).toDouble();
+  double get progress =>
+      (((selectedWeek - 1) * 7) / 280).clamp(0.0, 1.0).toDouble();
 
   String get trimester => selectedWeek <= 13
       ? 'First trimester'
       : selectedWeek <= 27
-          ? 'Second trimester'
-          : 'Third trimester';
+      ? 'Second trimester'
+      : 'Third trimester';
 
   String get babySize {
     // Illustrative placeholder only. Replace with reviewed week-by-week content.
@@ -99,7 +98,8 @@ class _TrackerScreenState extends State<TrackerScreen> {
     return 'small pumpkin';
   }
 
-  void changeWeek(int value) => setState(() => selectedWeek = value.clamp(4, 40).toInt());
+  void changeWeek(int value) =>
+      setState(() => selectedWeek = value.clamp(4, 40).toInt());
 
   @override
   Widget build(BuildContext context) {
@@ -130,13 +130,31 @@ class _TrackerScreenState extends State<TrackerScreen> {
               const SizedBox(height: 28),
               _sectionTitle('Helpful Resources', 'Guidance for your journey'),
               const SizedBox(height: 13),
-              _resource('Preparing for your antenatal visit', 'CARE GUIDE · 4 MIN READ', Icons.event_note_rounded, blush, pink),
-              _resource('Everyday nutrition and hydration', 'WELLNESS · 3 MIN READ', Icons.local_dining_rounded, const Color(0xFF203B32), teal),
-              _resource('Getting ready for birth', 'PREPARATION · 5 MIN READ', Icons.child_friendly_rounded, lavender, const Color(0xFFC5A0EE)),
+              _resource(
+                'Preparing for your antenatal visit',
+                'CARE GUIDE · 4 MIN READ',
+                Icons.event_note_rounded,
+                blush,
+                pink,
+              ),
+              _resource(
+                'Everyday nutrition and hydration',
+                'WELLNESS · 3 MIN READ',
+                Icons.local_dining_rounded,
+                MatCareTheme.tintedSurface,
+                teal,
+              ),
+              _resource(
+                'Getting ready for birth',
+                'PREPARATION · 5 MIN READ',
+                Icons.child_friendly_rounded,
+                lavender,
+                MatCareTheme.lavenderAccent,
+              ),
               const SizedBox(height: 12),
               _urgentCare(),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'MatCare shares general educational information and does not replace advice from your healthcare provider.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: muted, fontSize: 11, height: 1.45),
@@ -149,325 +167,743 @@ class _TrackerScreenState extends State<TrackerScreen> {
   }
 
   Widget _header() => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('My Pregnancy Journey', style: TextStyle(color: ink, fontSize: 25, height: 1.18, fontWeight: FontWeight.w800, letterSpacing: -0.7)),
-                SizedBox(height: 7),
-                Text('Every week brings something beautiful.', style: TextStyle(color: muted, fontSize: 13.5)),
-              ],
-            ),
-          ),
-          IconButton.filled(
-            tooltip: 'Pregnancy calendar',
-            onPressed: () => changeWeek(currentWeek),
-            style: IconButton.styleFrom(backgroundColor: blush, foregroundColor: pink),
-            icon: const Icon(Icons.calendar_month_rounded),
-          ),
-        ],
-      );
-
-  Widget _progressCard() => Container(
-        padding: const EdgeInsets.all(19),
-        decoration: BoxDecoration(
-          color: const Color(0xFF321C29),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [BoxShadow(color: pink.withValues(alpha: .055), blurRadius: 22, offset: const Offset(0, 7))],
-        ),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Container(width: 48, height: 48, decoration: const BoxDecoration(color: blush, shape: BoxShape.circle), child: const Icon(Icons.favorite_rounded, color: pink, size: 24)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('YOUR PREGNANCY', style: TextStyle(color: pink, fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text('Week $selectedWeek · $trimester', style: const TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w700)),
-              ])),
-              Text('${(progress * 100).round()}%', style: const TextStyle(color: pink, fontSize: 22, fontWeight: FontWeight.w800)),
-            ]),
-            const SizedBox(height: 19),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: blush, valueColor: const AlwaysStoppedAnimation(pink)),
+            Text(
+              'My Pregnancy Journey',
+              style: TextStyle(
+                color: ink,
+                fontSize: 25,
+                height: 1.18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.7,
+              ),
             ),
-            const SizedBox(height: 8),
-            const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('First trimester', style: TextStyle(color: muted, fontSize: 10)),
-              Text('Second', style: TextStyle(color: muted, fontSize: 10)),
-              Text('Third', style: TextStyle(color: muted, fontSize: 10)),
-            ]),
-            const SizedBox(height: 17),
-            Row(children: [
-              Expanded(child: _stat(Icons.calendar_today_rounded, 'Due date', widget.dueDate == null ? 'Add due date' : MaterialLocalizations.of(context).formatMediumDate(widget.dueDate!), lavender)),
-              const SizedBox(width: 10),
-              Expanded(child: _stat(Icons.hourglass_bottom_rounded, 'Time to go', daysRemaining < 0 ? 'Past due date' : '$daysRemaining days', const Color(0xFF203B32))),
-            ]),
+            SizedBox(height: 7),
+            Text(
+              'Every week brings something beautiful.',
+              style: TextStyle(color: muted, fontSize: 13.5),
+            ),
+          ],
+        ),
+      ),
+      IconButton.filled(
+        tooltip: 'Pregnancy calendar',
+        onPressed: () => changeWeek(currentWeek),
+        style: IconButton.styleFrom(
+          backgroundColor: blush,
+          foregroundColor: pink,
+        ),
+        icon: Icon(Icons.calendar_month_rounded),
+      ),
+    ],
+  );
+
+  Widget _progressCard() => Container(
+    padding: const EdgeInsets.all(19),
+    decoration: BoxDecoration(
+      color: MatCareTheme.tintedSurface,
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: pink.withValues(alpha: .055),
+          blurRadius: 22,
+          offset: const Offset(0, 7),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: blush, shape: BoxShape.circle),
+              child: Icon(Icons.favorite_rounded, color: pink, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'YOUR PREGNANCY',
+                    style: TextStyle(
+                      color: pink,
+                      fontSize: 10,
+                      letterSpacing: 1.1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Week $selectedWeek · $trimester',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${(progress * 100).round()}%',
+              style: TextStyle(
+                color: pink,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 19),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 9,
+            backgroundColor: blush,
+            valueColor: AlwaysStoppedAnimation(pink),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'First trimester',
+              style: TextStyle(color: muted, fontSize: 10),
+            ),
+            Text('Second', style: TextStyle(color: muted, fontSize: 10)),
+            Text('Third', style: TextStyle(color: muted, fontSize: 10)),
+          ],
+        ),
+        const SizedBox(height: 17),
+        Row(
+          children: [
+            Expanded(
+              child: _stat(
+                Icons.calendar_today_rounded,
+                'Due date',
+                widget.dueDate == null
+                    ? 'Add due date'
+                    : MaterialLocalizations.of(context)
+                          .formatMediumDate(widget.dueDate!),
+                lavender,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _stat(
+                Icons.hourglass_bottom_rounded,
+                'Time to go',
+                daysRemaining < 0 ? 'Past due date' : '$daysRemaining days',
+                MatCareTheme.tintedSurface,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _stat(IconData icon, String label, String value, Color background) =>
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: pink, size: 17),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: TextStyle(color: muted, fontSize: 10)),
+                  const SizedBox(height: 3),
+                  Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       );
 
-  Widget _stat(IconData icon, String label, String value, Color background) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(15)),
-        child: Row(children: [
-          Icon(icon, color: pink, size: 17),
-          const SizedBox(width: 8),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(color: muted, fontSize: 10)),
-            const SizedBox(height: 3),
-            Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ink, fontSize: 11.5, fontWeight: FontWeight.w700)),
-          ])),
-        ]),
-      );
-
-  Widget _weekSelector() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Expanded(child: Text('Explore each week', style: TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w800))),
+  Widget _weekSelector() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Explore each week',
+              style: TextStyle(
+                color: ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
           if (selectedWeek != currentWeek.clamp(4, 40))
-            TextButton(onPressed: () => changeWeek(currentWeek), child: const Text('This week', style: TextStyle(color: pink))),
-        ]),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 54,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: 37,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final week = index + 4;
-              final active = week == selectedWeek;
-              final isCurrent = week == currentWeek;
-              return Semantics(
-                button: true,
-                selected: active,
-                label: 'Week $week${isCurrent ? ', current week' : ''}',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => changeWeek(week),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 49,
-                    decoration: BoxDecoration(
-                      color: active ? pink : week < currentWeek ? blush : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: active ? pink : isCurrent ? pink.withValues(alpha: .45) : const Color(0xFF573647)),
+            TextButton(
+              onPressed: () => changeWeek(currentWeek),
+              child: Text('This week', style: TextStyle(color: pink)),
+            ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      SizedBox(
+        height: 54,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: 37,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final week = index + 4;
+            final active = week == selectedWeek;
+            final isCurrent = week == currentWeek;
+            return Semantics(
+              button: true,
+              selected: active,
+              label: 'Week $week${isCurrent ? ', current week' : ''}',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => changeWeek(week),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 49,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? pink
+                        : week < currentWeek
+                        ? blush
+                        : MatCareTheme.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: active
+                          ? pink
+                          : isCurrent
+                          ? pink.withValues(alpha: .45)
+                          : MatCareTheme.border,
                     ),
-                    child: Center(child: Text('$week', style: TextStyle(color: active ? Colors.white : ink, fontWeight: FontWeight.w800, fontSize: 15))),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '$week',
+                      style: TextStyle(
+                        color: active ? MatCareTheme.white : ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
-      ]);
+      ),
+    ],
+  );
 
   Widget _babyCard() => GestureDetector(
-        onHorizontalDragEnd: (details) {
-          final velocity = details.primaryVelocity ?? 0;
-          if (velocity < -80 && selectedWeek < 40) changeWeek(selectedWeek + 1);
-          if (velocity > 80 && selectedWeek > 4) changeWeek(selectedWeek - 1);
-        },
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: Container(
-            key: ValueKey(selectedWeek),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: const Color(0xFF321C29), borderRadius: BorderRadius.circular(25)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text("YOUR BABY'S GROWTH", style: TextStyle(color: pink, fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  Text('Week $selectedWeek', style: const TextStyle(color: ink, fontSize: 25, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 5),
-                  Text('Around the size of a $babySize', style: const TextStyle(color: muted, fontSize: 13)),
-                ])),
-                Container(width: 94, height: 94, decoration: const BoxDecoration(color: Color(0xFFFFDCE7), shape: BoxShape.circle), child: Center(child: Text(_fruitEmoji(babySize), style: const TextStyle(fontSize: 48)))),
-              ]),
-              const SizedBox(height: 15),
-              Text(
-                selectedWeek < 14
-                    ? 'Your baby is developing rapidly. Each week brings new changes.'
-                    : selectedWeek < 28
-                        ? 'Your baby continues to grow as you move through this stage.'
-                        : 'You are getting closer to meeting your little one. Keep attending your antenatal visits.',
-                style: const TextStyle(color: ink, fontSize: 13.5, height: 1.5),
-              ),
-              const SizedBox(height: 7),
-              const Text('Illustrative size comparison only. Development varies between pregnancies.', style: TextStyle(color: muted, fontSize: 10.5, height: 1.4)),
-              const SizedBox(height: 14),
-              Row(children: [
-                Expanded(child: OutlinedButton(onPressed: selectedWeek > 4 ? () => changeWeek(selectedWeek - 1) : null, style: _outlineButton(), child: const Text('Previous'))),
-                const SizedBox(width: 8),
-                Expanded(child: OutlinedButton(onPressed: selectedWeek < 40 ? () => changeWeek(selectedWeek + 1) : null, style: _outlineButton(), child: const Text('Next'))),
-              ]),
-            ]),
-          ),
+    onHorizontalDragEnd: (details) {
+      final velocity = details.primaryVelocity ?? 0;
+      if (velocity < -80 && selectedWeek < 40) changeWeek(selectedWeek + 1);
+      if (velocity > 80 && selectedWeek > 4) changeWeek(selectedWeek - 1);
+    },
+    child: AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: Container(
+        key: ValueKey(selectedWeek),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: MatCareTheme.tintedSurface,
+          borderRadius: BorderRadius.circular(25),
         ),
-      );
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "YOUR BABY'S GROWTH",
+                        style: TextStyle(
+                          color: pink,
+                          fontSize: 10,
+                          letterSpacing: 1.1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Week $selectedWeek',
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Around the size of a $babySize',
+                        style: TextStyle(color: muted, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 94,
+                  height: 94,
+                  decoration: BoxDecoration(
+                    color: MatCareTheme.blushPink,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      _fruitEmoji(babySize),
+                      style: TextStyle(fontSize: 48),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 15),
+            Text(
+              selectedWeek < 14
+                  ? 'Your baby is developing rapidly. Each week brings new changes.'
+                  : selectedWeek < 28
+                  ? 'Your baby continues to grow as you move through this stage.'
+                  : 'You are getting closer to meeting your little one. Keep attending your antenatal visits.',
+              style: TextStyle(color: ink, fontSize: 13.5, height: 1.5),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              'Illustrative size comparison only. Development varies between pregnancies.',
+              style: TextStyle(color: muted, fontSize: 10.5, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: selectedWeek > 4
+                        ? () => changeWeek(selectedWeek - 1)
+                        : null,
+                    style: _outlineButton(),
+                    child: Text('Previous'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: selectedWeek < 40
+                        ? () => changeWeek(selectedWeek + 1)
+                        : null,
+                    style: _outlineButton(),
+                    child: Text('Next'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   ButtonStyle _outlineButton() => OutlinedButton.styleFrom(
-        foregroundColor: pink,
-        side: BorderSide(color: pink.withValues(alpha: .25)),
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      );
+    foregroundColor: pink,
+    side: BorderSide(color: pink.withValues(alpha: .25)),
+    minimumSize: const Size(0, 44),
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+  );
 
   Widget _educationSection() {
-    const names = ["Baby's Growth", "Mom's Body", "Nutrition & Care", "Weekly Insights"];
-    const icons = [Icons.child_friendly_rounded, Icons.favorite_border_rounded, Icons.spa_outlined, Icons.lightbulb_outline_rounded];
+    const names = [
+      "Baby's Growth",
+      "Mom's Body",
+      "Nutrition & Care",
+      "Weekly Insights",
+    ];
+    const icons = [
+      Icons.child_friendly_rounded,
+      Icons.favorite_border_rounded,
+      Icons.spa_outlined,
+      Icons.lightbulb_outline_rounded,
+    ];
     const info = [
       'Your baby’s brain, organs, bones and senses develop in stages. The size comparison is only illustrative; your antenatal team can explain how your pregnancy is progressing.',
       'Your body may change week to week, including energy, sleep, appetite and movement. Gentle activity, rest and routine antenatal checks can support your wellbeing; ask your clinician about symptoms that concern you.',
       'Aim for varied meals, safe drinking water and regular fluids. Follow your clinician’s advice on supplements and food safety, and ask for local options if nausea or appetite makes eating difficult.',
       'See this week’s practical reminders, topics to raise at your next visit and signs that need prompt medical advice. These notes are general and do not replace care from your maternity team.',
     ];
-    const colors = [pink, Color(0xFF8060A8), teal, Color(0xFFAD7800)];
-    const backgrounds = [blush, lavender, Color(0xFF203B32), Color(0xFF3D3020)];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('This week, together', style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 12),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: List.generate(names.length, (i) => Padding(
-          padding: EdgeInsets.only(right: i == names.length - 1 ? 0 : 8),
-          child: ChoiceChip(
-            selected: selectedTab == i,
-            label: Text(names[i]),
-            avatar: Icon(icons[i], size: 15, color: selectedTab == i ? Colors.white : muted),
-            labelStyle: TextStyle(color: selectedTab == i ? Colors.white : muted, fontSize: 11.5, fontWeight: FontWeight.w600),
-            selectedColor: pink,
-            backgroundColor: const Color(0xFF321C29),
-            side: BorderSide(color: selectedTab == i ? pink : const Color(0xFF573647)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-            onSelected: (_) => setState(() => selectedTab = i),
+    final colors = [pink, lavender, teal, MatCareTheme.warning];
+    final backgrounds = [
+      blush,
+      lavender,
+      MatCareTheme.tintedSurface,
+      MatCareTheme.tintedSurface,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'This week, together',
+          style: TextStyle(
+            color: ink,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
           ),
-        ))),
-      ),
-      const SizedBox(height: 12),
-      AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        child: Container(
-          key: ValueKey(selectedTab),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: const Color(0xFF321C29), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xFF573647))),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 43, height: 43, decoration: BoxDecoration(color: backgrounds[selectedTab], borderRadius: BorderRadius.circular(13)), child: Icon(icons[selectedTab], color: colors[selectedTab])),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(names[selectedTab], style: const TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 5),
-              Text(info[selectedTab], style: const TextStyle(color: muted, fontSize: 12.5, height: 1.5)),
-            ])),
-          ]),
         ),
-      ),
-    ]);
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: List.generate(
+              names.length,
+              (i) => Padding(
+                padding: EdgeInsets.only(right: i == names.length - 1 ? 0 : 8),
+                child: ChoiceChip(
+                  selected: selectedTab == i,
+                  label: Text(names[i]),
+                  avatar: Icon(
+                    icons[i],
+                    size: 15,
+                    color: selectedTab == i ? MatCareTheme.white : muted,
+                  ),
+                  labelStyle: TextStyle(
+                    color: selectedTab == i ? MatCareTheme.white : muted,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  selectedColor: pink,
+                  backgroundColor: MatCareTheme.tintedSurface,
+                  side: BorderSide(
+                    color: selectedTab == i ? pink : MatCareTheme.border,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  onSelected: (_) => setState(() => selectedTab = i),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: Container(
+            key: ValueKey(selectedTab),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: MatCareTheme.tintedSurface,
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: MatCareTheme.border),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 43,
+                  height: 43,
+                  decoration: BoxDecoration(
+                    color: backgrounds[selectedTab],
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icons[selectedTab], color: colors[selectedTab]),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        names[selectedTab],
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        info[selectedTab],
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 12.5,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
-  Widget _sectionTitle(String title, String subtitle) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(color: ink, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -.3)),
-        const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(color: muted, fontSize: 12.5)),
-      ]);
+  Widget _sectionTitle(String title, String subtitle) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: TextStyle(
+          color: ink,
+          fontSize: 19,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -.3,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(subtitle, style: TextStyle(color: muted, fontSize: 12.5)),
+    ],
+  );
 
   Widget _careTools(double screenWidth, double padding) {
-    const tools = [
-      _Tool('Symptoms & Mood', 'Check in with yourself', Icons.spa_rounded, Color(0xFF8060A8), lavender),
-      _Tool('My Health ID', 'Keep details close', Icons.badge_rounded, teal, Color(0xFF203B32)),
-      _Tool('Birth Checklist', 'Prepare for delivery', Icons.checklist_rounded, Color(0xFFAD7800), Color(0xFF3D3020)),
+    final tools = [
+      _Tool(
+        'Symptoms & Mood',
+        'Check in with yourself',
+        Icons.spa_rounded,
+        MatCareTheme.lavenderAccent,
+        lavender,
+      ),
+      _Tool(
+        'My Health ID',
+        'Keep details close',
+        Icons.badge_rounded,
+        teal,
+        MatCareTheme.tintedSurface,
+      ),
+      _Tool(
+        'Birth Checklist',
+        'Prepare for delivery',
+        Icons.checklist_rounded,
+        MatCareTheme.warning,
+        MatCareTheme.tintedSurface,
+      ),
     ];
     final gap = 12.0;
     final tileWidth = (screenWidth - (padding * 2) - gap) / 2;
-    return Wrap(spacing: gap, runSpacing: gap, children: tools.map((tool) => SizedBox(
-      width: tileWidth,
-      child: Semantics(
-        button: true,
-        label: '${tool.title}. ${tool.description}',
-        child: InkWell(
-          onTap: () {
-            if (widget.onOpenCareTool != null) {
-              widget.onOpenCareTool!(tool.title);
-              } else {
-              _message('Open Health to use ${tool.title}.');
-            }
-          },
-          borderRadius: BorderRadius.circular(19),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 137),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: const Color(0xFF321C29), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xFF573647))),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 42, height: 42, decoration: BoxDecoration(color: tool.background, borderRadius: BorderRadius.circular(13)), child: Icon(tool.icon, color: tool.color, size: 21)),
-              const SizedBox(height: 13),
-              Text(tool.title, style: const TextStyle(color: ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 5),
-              Text(tool.description, style: const TextStyle(color: muted, fontSize: 11, height: 1.35)),
-            ]),
-          ),
-        ),
-      ),
-    )).toList());
+    return Wrap(
+      spacing: gap,
+      runSpacing: gap,
+      children: tools
+          .map(
+            (tool) => SizedBox(
+              width: tileWidth,
+              child: Semantics(
+                button: true,
+                label: '${tool.title}. ${tool.description}',
+                child: InkWell(
+                  onTap: () {
+                    if (widget.onOpenCareTool != null) {
+                      widget.onOpenCareTool!(tool.title);
+                    } else {
+                      _message('Open Health to use ${tool.title}.');
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(19),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 137),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: MatCareTheme.tintedSurface,
+                      borderRadius: BorderRadius.circular(19),
+                      border: Border.all(color: MatCareTheme.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: tool.background,
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Icon(tool.icon, color: tool.color, size: 21),
+                        ),
+                        const SizedBox(height: 13),
+                        Text(
+                          tool.title,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          tool.description,
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+          .toList(),
+    );
   }
 
-  Widget _resource(String title, String meta, IconData icon, Color background, Color iconColor) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: InkWell(
-          onTap: () => _showResource(title),
+  Widget _resource(
+    String title,
+    String meta,
+    IconData icon,
+    Color background,
+    Color iconColor,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: InkWell(
+      onTap: () => _showResource(title),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: MatCareTheme.tintedSurface,
           borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(color: const Color(0xFF321C29), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF573647))),
-            child: Row(children: [
-              Container(width: 47, height: 47, decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: iconColor)),
-              const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(meta, style: const TextStyle(color: muted, fontSize: 9, letterSpacing: .7, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 5),
-                Text(title, style: const TextStyle(color: ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
-              ])),
-              const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: muted),
-            ]),
-          ),
+          border: Border.all(color: MatCareTheme.border),
         ),
-      );
+        child: Row(
+          children: [
+            Container(
+              width: 47,
+              height: 47,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: iconColor),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    meta,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 9,
+                      letterSpacing: .7,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 14, color: muted),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _urgentCare() => Container(
-        padding: const EdgeInsets.all(17),
-        decoration: BoxDecoration(color: const Color(0xFF35221F), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF684238))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
-            Icon(Icons.health_and_safety_outlined, color: Color(0xFF9A4A26), size: 22),
-            SizedBox(width: 9),
-            Expanded(child: Text('When to seek urgent care', style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w800))),
-          ]),
-          const SizedBox(height: 9),
-          const Text(
-            'Seek prompt medical attention for warning signs such as heavy bleeding, severe headache or blurred vision, severe abdominal pain, fever, leaking fluid, convulsions, or reduced or absent baby movement.',
-            style: TextStyle(color: ink, fontSize: 12, height: 1.55),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: OutlinedButton.icon(
-            onPressed: _openFindCare,
-            icon: const Icon(Icons.location_on_outlined, size: 18),
-            label: const Text('Find care near me'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFFFFB69A),
-              side: const BorderSide(color: Color(0xFFDCA58D)),
-              minimumSize: const Size(0, 46),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    padding: const EdgeInsets.all(17),
+    decoration: BoxDecoration(
+      color: MatCareTheme.emergency.withValues(alpha: .10),
+      borderRadius: BorderRadius.circular(21),
+      border: Border.all(color: MatCareTheme.emergency.withValues(alpha: .35)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.health_and_safety_outlined,
+              color: MatCareTheme.emergency,
+              size: 22,
             ),
-          )),
-        ]),
-      );
+            SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                'When to seek urgent care',
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 9),
+        Text(
+          'Seek prompt medical attention for warning signs such as heavy bleeding, severe headache or blurred vision, severe abdominal pain, fever, leaking fluid, convulsions, or reduced or absent baby movement.',
+          style: TextStyle(color: ink, fontSize: 12, height: 1.55),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _openFindCare,
+            icon: Icon(Icons.location_on_outlined, size: 18),
+            label: Text('Find care near me'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: MatCareTheme.emergency,
+              side: BorderSide(
+                color: MatCareTheme.emergency.withValues(alpha: .4),
+              ),
+              minimumSize: const Size(0, 46),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
-  void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _message(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   void _openFindCare() {
     final callback = widget.onOpenFindCare;
@@ -479,20 +915,20 @@ class _TrackerScreenState extends State<TrackerScreen> {
   }
 
   void _showResource(String title) => showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: const Text(
-            'This guide is available as a starting point for your next care step. Write down questions and discuss any personal concerns with your maternity team.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
-            ),
-          ],
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(
+        'This guide is available as a starting point for your next care step. Write down questions and discuss any personal concerns with your maternity team.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Close'),
         ),
-      );
+      ],
+    ),
+  );
 
   String _fruitEmoji(String fruit) => switch (fruit) {
     'lime' => '🍋',
@@ -507,7 +943,13 @@ class _TrackerScreenState extends State<TrackerScreen> {
 }
 
 class _Tool {
-  const _Tool(this.title, this.description, this.icon, this.color, this.background);
+  const _Tool(
+    this.title,
+    this.description,
+    this.icon,
+    this.color,
+    this.background,
+  );
   final String title;
   final String description;
   final IconData icon;

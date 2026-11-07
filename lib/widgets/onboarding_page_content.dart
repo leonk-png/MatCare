@@ -97,7 +97,7 @@ class OnboardingPageContent extends StatelessWidget {
                     TextSpan(
                       text: 'Sign in',
                       style: TextStyle(
-                        color: AppTheme.blushPink,
+                        color: MatCareTheme.lavenderAccent,
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
                         decoration: TextDecoration.underline,

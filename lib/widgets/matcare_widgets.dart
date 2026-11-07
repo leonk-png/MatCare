@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../theme/app_theme.dart';
 
 /// Labelled form input field with MatCare styling.
@@ -96,7 +99,7 @@ class SegmentedUnitSelector extends StatelessWidget {
     return Container(
       height: 44,
       decoration: BoxDecoration(
-        color: MatCareTheme.inputSurface,
+        color: MatCareTheme.tintedSurface,
         borderRadius: MatCareTheme.chipRadius,
       ),
       child: Row(
@@ -121,9 +124,7 @@ class SegmentedUnitSelector extends StatelessWidget {
                     color: isSelected
                         ? MatCareTheme.white
                         : MatCareTheme.secondaryText,
-                    fontWeight: isSelected
-                        ? FontWeight.w600
-                        : FontWeight.w400,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     fontSize: 14,
                   ),
                 ),
@@ -157,22 +158,19 @@ class MatCareChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color:
-              selected ? MatCareTheme.primaryPink : MatCareTheme.inputSurface,
+          color: selected
+              ? MatCareTheme.primaryPink
+              : MatCareTheme.tintedSurface,
           borderRadius: MatCareTheme.chipRadius,
           border: Border.all(
-            color: selected
-                ? MatCareTheme.primaryPink
-                : MatCareTheme.border,
+            color: selected ? MatCareTheme.primaryPink : MatCareTheme.border,
             width: 1.2,
           ),
         ),
         child: Text(
           label,
           style: MatCareTheme.chipLabel.copyWith(
-            color: selected
-                ? MatCareTheme.white
-                : MatCareTheme.mainText,
+            color: selected ? MatCareTheme.white : MatCareTheme.mainText,
           ),
         ),
       ),
@@ -229,11 +227,7 @@ class SocialAuthButton extends StatefulWidget {
   final SocialProvider provider;
   final VoidCallback? onTap;
 
-  const SocialAuthButton({
-    super.key,
-    required this.provider,
-    this.onTap,
-  });
+  const SocialAuthButton({super.key, required this.provider, this.onTap});
 
   @override
   State<SocialAuthButton> createState() => _SocialAuthButtonState();
@@ -247,16 +241,25 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
   @override
   Widget build(BuildContext context) {
     // ── Brand tokens ──────────────────────────────────────────────────
-    const Color googleBg   = Color(0xFFFFFFFF);
-    const Color googleBorder = Color(0xFFF1D4E3);
-    const Color googleText = Color(0xFF4A0E4E);
-    const Color appleBg   = Color(0xFF4A0E4E);
-    const Color appleText = Color(0xFFFFFFFF);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color googleBg = isDark
+        ? const Color(0xFF131314)
+        : const Color(0xFFFFFFFF);
+    final Color googleBorder = isDark
+        ? const Color(0xFF8E918F)
+        : const Color(0xFF747775);
+    final Color googleText = isDark
+        ? const Color(0xFFE3E3E3)
+        : const Color(0xFF1F1F1F);
+    final Color appleBg = isDark ? Colors.white : Colors.black;
+    final Color appleText = isDark ? Colors.black : Colors.white;
 
-    final Color bg     = _isGoogle ? googleBg   : appleBg;
+    final Color bg = _isGoogle ? googleBg : appleBg;
     final Color border = _isGoogle ? googleBorder : appleBg;
-    final Color fg     = _isGoogle ? googleText  : appleText;
-    final String label = _isGoogle ? 'Continue with Google' : 'Continue with Apple';
+    final Color fg = _isGoogle ? googleText : appleText;
+    final String label = _isGoogle
+        ? 'Continue with Google'
+        : 'Continue with Apple';
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -285,17 +288,17 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
                 boxShadow: _isGoogle
                     ? [
                         BoxShadow(
-                          color: const Color(0xFFF1D4E3).withValues(alpha: 0.5),
+                          color: Colors.black.withValues(alpha: 0.12),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
-                        )
+                        ),
                       ]
                     : [
                         BoxShadow(
-                          color: const Color(0xFF4A0E4E).withValues(alpha: 0.3),
+                          color: Colors.black.withValues(alpha: 0.12),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
-                        )
+                        ),
                       ],
               ),
               child: Row(
@@ -303,13 +306,9 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
                 children: [
                   // Icon
                   if (_isGoogle)
-                    const _GoogleGLogo(size: 22)
+                    const GoogleBrandMark(size: 22)
                   else
-                    const Icon(
-                      Icons.apple,
-                      size: 24,
-                      color: appleText,
-                    ),
+                    Icon(Icons.apple, size: 24, color: appleText),
                   const SizedBox(width: 10),
                   // Label
                   Text(
@@ -331,10 +330,10 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
   }
 }
 
-/// Paints the official multicolor Google G logo using canvas paths.
-class _GoogleGLogo extends StatelessWidget {
+/// Paints Google's original four-color G mark.
+class GoogleBrandMark extends StatelessWidget {
   final double size;
-  const _GoogleGLogo({this.size = 22});
+  const GoogleBrandMark({super.key, this.size = 22});
 
   @override
   Widget build(BuildContext context) {
@@ -349,50 +348,41 @@ class _GoogleGLogo extends StatelessWidget {
 class _GoogleGPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final double cx = size.width / 2;
-    final double cy = size.height / 2;
-    final double r  = size.width / 2;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide / 2;
+    final ringRadius = radius * .79;
+    final strokeWidth = radius * .34;
+    final ringBounds = Rect.fromCircle(center: center, radius: ringRadius);
 
-    // ── Clip to a circle ──────────────────────────────────────────────
-    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r)));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height),
-        Paint()..color = const Color(0xFFFFFFFF));
-
-    // ── Quadrant arcs (Blue=top-right, Red=top-left,
-    //                   Yellow=bottom-left, Green=bottom-right) ─────
-    final Rect arcRect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
-
-    void drawSector(double startAngle, double sweepAngle, Color color) {
-      final paint = Paint()..color = color;
-      final path = Path()
-        ..moveTo(cx, cy)
-        ..arcTo(arcRect, startAngle, sweepAngle, false)
-        ..close();
-      canvas.drawPath(path, paint);
+    void drawArc(double start, double sweep, Color color) {
+      canvas.drawArc(
+        ringBounds,
+        start,
+        sweep,
+        false,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.butt,
+      );
     }
 
-    // Angles in radians, measured clockwise from 3-o'clock
-    drawSector(-1.5708, 1.5708, const Color(0xFF4285F4)); // top-right – Blue
-    drawSector(-3.1416, 1.5708, const Color(0xFFEA4335)); // top-left  – Red
-    drawSector(1.5708,  1.5708, const Color(0xFFFBBC05)); // bot-left  – Yellow
-    drawSector(0,       1.5708, const Color(0xFF34A853)); // bot-right – Green
+    // Canvas angles increase clockwise: green lower-right, yellow lower-left,
+    // red upper-left, and blue upper-right. The missing right-side arc forms
+    // the opening of the G, while the blue crossbar completes its letterform.
+    drawArc(0, math.pi / 2, const Color(0xFF34A853));
+    drawArc(math.pi / 2, math.pi / 2, const Color(0xFFFBBC05));
+    drawArc(math.pi, math.pi / 2, const Color(0xFFEA4335));
+    drawArc(3 * math.pi / 2, math.pi / 2, const Color(0xFF4285F4));
 
-    // ── White centre circle (creates the "G" ring appearance) ────────
-    canvas.drawCircle(
-      Offset(cx, cy),
-      r * 0.62,
-      Paint()..color = const Color(0xFFFFFFFF),
+    final bar = Rect.fromLTRB(
+      center.dx - radius * .02,
+      center.dy - strokeWidth / 2,
+      size.width,
+      center.dy + strokeWidth / 2,
     );
-
-    // ── Blue right bar of the G ───────────────────────────────────────
-    final barLeft   = cx;
-    final barTop    = cy - r * 0.13;
-    final barRight  = cx + r;
-    final barBottom = cy + r * 0.13;
-    canvas.drawRect(
-      Rect.fromLTRB(barLeft, barTop, barRight, barBottom),
-      Paint()..color = const Color(0xFF4285F4),
-    );
+    canvas.drawRect(bar, Paint()..color = const Color(0xFF4285F4));
   }
 
   @override
@@ -425,7 +415,6 @@ class AuthSocialButton extends StatelessWidget {
   }
 }
 
-
 /// Notification preference tile with pink animated selection indicator.
 class NotificationPreferenceTile extends StatelessWidget {
   final String label;
@@ -447,29 +436,23 @@ class NotificationPreferenceTile extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: MatCareTheme.inputSurface,
+          color: MatCareTheme.tintedSurface,
           borderRadius: MatCareTheme.tileRadius,
           border: Border.all(
-            color: selected
-                ? MatCareTheme.primaryPink
-                : MatCareTheme.border,
+            color: selected ? MatCareTheme.primaryPink : MatCareTheme.border,
             width: 1.2,
           ),
         ),
         child: Row(
           children: [
-            Expanded(
-              child: Text(label, style: MatCareTheme.tileLabel),
-            ),
+            Expanded(child: Text(label, style: MatCareTheme.tileLabel)),
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: 24,
               height: 24,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected
-                    ? MatCareTheme.primaryPink
-                    : Colors.transparent,
+                color: selected ? MatCareTheme.primaryPink : Colors.transparent,
                 border: Border.all(
                   color: selected
                       ? MatCareTheme.primaryPink
@@ -478,8 +461,11 @@ class NotificationPreferenceTile extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const Icon(Icons.check_rounded,
-                      size: 14, color: MatCareTheme.white)
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: MatCareTheme.white,
+                    )
                   : null,
             ),
           ],
@@ -495,9 +481,15 @@ class BloodTypeGrid extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   static const List<String> types = [
-    'A+', 'A−', 'B+',
-    'B−', 'AB+', 'AB−',
-    'O+', 'O−', 'Unknown',
+    'A+',
+    'A−',
+    'B+',
+    'B−',
+    'AB+',
+    'AB−',
+    'O+',
+    'O−',
+    'Unknown',
   ];
 
   const BloodTypeGrid({
@@ -542,8 +534,7 @@ class BloodTypeGrid extends StatelessWidget {
               t,
               style: TextStyle(
                 color: MatCareTheme.white,
-                fontWeight:
-                    selected ? FontWeight.w700 : FontWeight.w400,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                 fontSize: 14,
               ),
             ),

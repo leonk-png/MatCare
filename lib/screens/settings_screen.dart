@@ -450,12 +450,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) => ListTile(
     leading: Icon(
       icon,
-      color: destructive ? Colors.redAccent.shade100 : MatCareTheme.primaryPink,
+      color: destructive ? MatCareTheme.emergency : MatCareTheme.primaryPink,
     ),
     title: Text(
       title,
       style: TextStyle(
-        color: destructive ? Colors.redAccent.shade100 : MatCareTheme.white,
+        color: destructive ? MatCareTheme.emergency : MatCareTheme.white,
         fontWeight: FontWeight.w600,
         fontSize: 14,
       ),

@@ -438,12 +438,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) => ListTile(
     leading: Icon(
       icon,
-      color: destructive ? Colors.redAccent.shade100 : MatCareTheme.primaryPink,
+      color: destructive ? MatCareTheme.emergency : MatCareTheme.primaryPink,
     ),
     title: Text(
       title,
       style: TextStyle(
-        color: destructive ? Colors.redAccent.shade100 : MatCareTheme.mainText,
+        color: destructive ? MatCareTheme.emergency : MatCareTheme.mainText,
         fontWeight: FontWeight.w600,
         fontSize: 14,
       ),

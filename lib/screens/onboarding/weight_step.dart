@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
 import '../../widgets/matcare_widgets.dart';
@@ -9,11 +10,7 @@ class WeightStep extends StatefulWidget {
   final MaternalProfile profile;
   final ValueChanged<MaternalProfile> onChanged;
 
-  const WeightStep({
-    super.key,
-    required this.profile,
-    required this.onChanged,
-  });
+  const WeightStep({super.key, required this.profile, required this.onChanged});
 
   @override
   State<WeightStep> createState() => _WeightStepState();
@@ -37,8 +34,9 @@ class _WeightStepState extends State<WeightStep> {
         final lbs = initialKg / _lbToKg;
         _weightController = TextEditingController(text: lbs.toStringAsFixed(1));
       } else {
-        _weightController =
-            TextEditingController(text: initialKg.toStringAsFixed(1));
+        _weightController = TextEditingController(
+          text: initialKg.toStringAsFixed(1),
+        );
       }
     } else {
       _weightController = TextEditingController();
@@ -152,10 +150,7 @@ class _WeightStepState extends State<WeightStep> {
             const SizedBox(height: 10),
             Text(
               _errorText!,
-              style: TextStyle(
-                color: Colors.redAccent.shade100,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: MatCareTheme.errorText, fontSize: 13),
             ),
           ],
 
