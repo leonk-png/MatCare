@@ -1,6 +1,6 @@
 # MatCare Cloudflare Worker API
 
-This folder contains the Phase 3 API. It runs on Cloudflare Workers, uses Hono
+This folder contains the Cloudflare Worker API. It runs on Cloudflare Workers, uses Hono
 for routing, and connects to the existing Neon PostgreSQL schema with Neon’s
 serverless driver. The current Neon Function under the repository root remains
 separate and unchanged.
@@ -59,6 +59,7 @@ All responses use `{ success, data, message }` for success and
 | GET | `/api/health-records/:id` | Authenticated | Owner-only metadata |
 | GET | `/api/health-records/:id/download` | Authenticated | Streams the private file after ownership verification |
 | DELETE | `/api/health-records/:id` | Authenticated | Soft-hides metadata, then permanently deletes the R2 object |
+| POST | `/api/ai/chat` | Authenticated | Educational Gemini response; bounded input/context and per-user rate limit |
 
 POST/PUT bodies are JSON. Appointment dates and pregnancy dates use
 `YYYY-MM-DD`; time uses `HH:mm:ss`. JSON bodies are limited to 64 KB. SQL uses
@@ -83,6 +84,12 @@ web clients you actually host. Native Flutter requests do not rely on CORS.
 The identity provider secret key is not used for verifying JWTs and is deliberately not a
 required Phase 3 binding. If a later server-side identity provider API integration needs it,
 store it as a Worker secret, never as a variable or Flutter define.
+
+Gemini uses a `GEMINI_API_KEY` Worker secret and a non-secret `GEMINI_MODEL`
+variable. Set the local key in ignored `backend/.dev.vars` and set the
+production key with `npx wrangler secret put GEMINI_API_KEY --env production`.
+Do not add this key to Flutter or `wrangler.jsonc`. Gemini quotas depend on the
+model and AI Studio project; see [Phase 5 setup and limits](../docs/PHASE_5_PROGRESS.md).
 
 The R2 binding is `MATCARE_FILES`. `wrangler dev` uses local R2 emulation and
 does not write to the real bucket unless remote bindings are explicitly

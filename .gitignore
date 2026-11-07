@@ -53,7 +53,10 @@ app.*.map.json
 !.env.example
 config/flutter_auth_defines.json
 .dev.vars*
+!.dev.vars.example
 .wrangler/
 backend/worker-configuration.d.ts
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
 .neon
 node_modules/

@@ -1,12 +1,23 @@
-/// Boundary for a future authenticated, server-side AI integration.
-///
-/// The current implementation is intentionally a local demo. It does not send
-/// data anywhere, diagnose conditions, or use a provider key in the client.
+import 'neon_auth_service.dart';
+import 'worker_api_client.dart';
+
+/// Boundary for the local demo and authenticated server-side AI implementation.
+/// The demo never sends messages anywhere; the Worker implementation sends
+/// bounded chat text only after the screen obtains the user's disclosure consent.
 abstract class AiAssistantService {
   Future<AiAssistantReply> reply({
     required String message,
     String? pregnancyContext,
+    List<AiChatTurn> history = const [],
   });
+
+  bool get sendsToExternalProvider => false;
+}
+
+class AiChatTurn {
+  const AiChatTurn({required this.role, required this.text});
+  final String role;
+  final String text;
 }
 
 class AiAssistantReply {
@@ -24,6 +35,9 @@ class AiAssistantReply {
 class DemoAiAssistantService implements AiAssistantService {
   const DemoAiAssistantService();
 
+  @override
+  bool get sendsToExternalProvider => false;
+
   static const _urgentTerms = [
     'bleeding', 'severe pain', 'chest pain', 'trouble breathing',
     'faint', 'seizure', 'reduced movement', 'not moving',
@@ -33,6 +47,7 @@ class DemoAiAssistantService implements AiAssistantService {
   Future<AiAssistantReply> reply({
     required String message,
     String? pregnancyContext,
+    List<AiChatTurn> history = const [],
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 700));
     final input = message.toLowerCase();
@@ -60,4 +75,58 @@ class DemoAiAssistantService implements AiAssistantService {
       followUps: const ['Can you explain that more simply?', 'What should I ask my care team?'],
     );
   }
+}
+
+class WorkerAiAssistantService implements AiAssistantService {
+  WorkerAiAssistantService({required this.client});
+  final WorkerApiClient client;
+
+  @override
+  bool get sendsToExternalProvider => true;
+
+  @override
+  Future<AiAssistantReply> reply({
+    required String message,
+    String? pregnancyContext,
+    List<AiChatTurn> history = const [],
+  }) async {
+    final data = await client.post<Map<String, dynamic>>(
+      '/api/ai/chat',
+      {
+        'message': message,
+        'history': _recentContext(history).map((turn) => {
+          'role': turn.role,
+          'text': turn.text,
+        }).toList(),
+      },
+      (value) {
+        if (value is! Map<String, dynamic> || value['reply'] is! String) {
+          throw const FormatException('MatCare AI returned an invalid reply.');
+        }
+        return value;
+      },
+    );
+    return AiAssistantReply(
+      text: data['reply'] as String,
+      needsUrgentCare: data['urgent'] == true,
+    );
+  }
+
+  List<AiChatTurn> _recentContext(List<AiChatTurn> history) {
+    final selected = <AiChatTurn>[];
+    var characters = 0;
+    for (final turn in history.reversed) {
+      if (selected.length == 10 || characters + turn.text.length > 6000) break;
+      selected.add(turn);
+      characters += turn.text.length;
+    }
+    return selected.reversed.toList();
+  }
+
+  factory WorkerAiAssistantService.fromAppConfig() => WorkerAiAssistantService(
+    client: WorkerApiClient(
+      baseUrl: const String.fromEnvironment('MATCARE_API_BASE_URL'),
+      accessToken: NeonAuthService().accessToken,
+    ),
+  );
 }

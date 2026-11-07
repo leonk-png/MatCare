@@ -132,6 +132,27 @@ class AppointmentItem {
       );
 }
 
+class MedicationItem {
+  final String id;
+  final String name;
+  final String dose;
+  final String schedule;
+  final bool takenToday;
+
+  const MedicationItem({required this.id, required this.name, required this.dose, required this.schedule, this.takenToday = false});
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'dose': dose, 'schedule': schedule, 'takenToday': takenToday};
+  factory MedicationItem.fromJson(Map<String, dynamic> json) => MedicationItem(
+    id: json['id'] as String, name: json['name'] as String,
+    dose: json['dose'] as String, schedule: json['schedule'] as String,
+    takenToday: json['takenToday'] as bool? ?? false,
+  );
+  MedicationItem copyWith({String? name, String? dose, String? schedule, bool? takenToday}) => MedicationItem(
+    id: id, name: name ?? this.name, dose: dose ?? this.dose,
+    schedule: schedule ?? this.schedule, takenToday: takenToday ?? this.takenToday,
+  );
+}
+
 /// Storage service for maternal health measurements, mood, symptoms, and appointments.
 class MaternalHealthStorage {
   MaternalHealthStorage._();
@@ -143,6 +164,34 @@ class MaternalHealthStorage {
   static const String _kKeyAppointment = 'matcare_health_next_appointment';
   static const String _kKeyAppointments = 'matcare_health_appointments';
   static const String _kKeyBpHistory = 'matcare_health_bp_history';
+  static const String _kKeyMedications = 'matcare_health_medications';
+  static const String _kKeyKickCount = 'matcare_health_kick_count';
+
+  static Future<int> getKickCount() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_storageKey(_kKeyKickCount)) ?? 0;
+  }
+
+  static Future<void> saveKickCount(int count) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_storageKey(_kKeyKickCount), count.clamp(0, 9999).toInt());
+  }
+
+  static Future<List<MedicationItem>> getMedications() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_storageKey(_kKeyMedications));
+    if (raw == null) return const [
+      MedicationItem(id: 'ifas', name: 'Iron + folic acid (IFAS)', dose: '1 tablet', schedule: 'After breakfast'),
+      MedicationItem(id: 'prenatal', name: 'Prenatal supplement', dose: 'As prescribed', schedule: '8:00 PM'),
+    ];
+    try { return (jsonDecode(raw) as List).map((item) => MedicationItem.fromJson(item as Map<String, dynamic>)).toList(); }
+    catch (_) { return const []; }
+  }
+
+  static Future<void> saveMedications(List<MedicationItem> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey(_kKeyMedications), jsonEncode(items.map((item) => item.toJson()).toList()));
+  }
 
   static String _storageKey(String key) => key;
 

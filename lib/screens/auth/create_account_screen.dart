@@ -77,10 +77,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       if (!mounted) return;
       setState(() {
         _socialBusyProvider = null;
-        final message = _friendlyError(error);
-        _error = message.toLowerCase().contains('provider')
-            ? 'This social sign-in provider is not configured in Neon Auth yet.'
-            : message;
+        _error = _friendlyError(error);
       });
     }
   }
@@ -112,7 +109,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Column(children: [
-                  Image.asset('logo.png', width: 104, height: 104, fit: BoxFit.contain),
+                  Container(
+                    width: 64, height: 64,
+                    decoration: BoxDecoration(color: Colors.transparent, borderRadius: BorderRadius.circular(20),
+                      boxShadow: [BoxShadow(color: MatCareTheme.primaryPink.withValues(alpha: .3), blurRadius: 22, offset: const Offset(0, 8))]),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset('logo.png', fit: BoxFit.contain, semanticLabel: 'MatCare logo',
+                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.favorite_rounded, color: MatCareTheme.primaryPink, size: 32)),
+                  ),
                   const SizedBox(height: 28),
                   Text('A little care starts here', textAlign: TextAlign.center, style: MatCareTheme.headlineWhite(fontSize: 30)),
                   const SizedBox(height: 8),
@@ -133,17 +137,6 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                         _RegisterSocialButton(label: 'Continue with Apple', icon: Icons.apple,
                           loading: _socialBusyProvider == 'apple', enabled: enabled && NeonAuthService.isAppleEnabled && !_busy && _socialBusyProvider == null,
                           onPressed: () => _signInSocial('apple')),
-                        if (!NeonAuthService.isGoogleEnabled || !NeonAuthService.isAppleEnabled) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            '${[
-                              if (!NeonAuthService.isGoogleEnabled) 'Google',
-                              if (!NeonAuthService.isAppleEnabled) 'Apple',
-                            ].join(' and ')} sign-in is disabled until the provider is configured in Neon Auth and enabled for this build.',
-                            textAlign: TextAlign.center,
-                            style: MatCareTheme.captionText,
-                          ),
-                        ],
                         const SizedBox(height: 20),
                         _RegisterDivider(color: muted),
                         const SizedBox(height: 20),
@@ -161,8 +154,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                           decoration: MatCareTheme.inputDecoration(hint: 'you@example.com', prefix: Icon(Icons.mail_outline, color: muted)),
                           validator: (value) {
                             final email = value?.trim() ?? '';
-                            return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                    .hasMatch(email)
+                            return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)
                                 ? null
                                 : 'Enter a valid email address.';
                           }),

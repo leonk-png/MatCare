@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
-import '../models/maternal_profile.dart';
-import '../services/onboarding_storage.dart';
+
 import '../services/theme_controller.dart';
 import '../theme/app_theme.dart';
 
-/// Non-clinical settings backed by the same local profile store used during
-/// onboarding. Notification preferences are saved on this device.
+import 'package:app_settings/app_settings.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+import '../services/matcare_notification_service.dart';
+import '../services/worker_api_client.dart';
+
+/// App preferences and account-backed notification controls.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -14,65 +18,144 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  MaternalProfile? _profile;
-  bool _loading = true;
   bool _saving = false;
+  bool _preferencesLoading = true;
+  String? _preferencesError;
+  AuthorizationStatus _permissionStatus = AuthorizationStatus.notDetermined;
+  Map<String, dynamic> _notificationPreferences = {
+    'pushNotificationsEnabled': false,
+    'pregnancyEducationEnabled': false,
+    'appointmentRemindersEnabled': false,
+    'milestoneNotificationsEnabled': false,
+    'generalUpdatesEnabled': false,
+  };
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _loadNotificationPreferences();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadNotificationPreferences() async {
     try {
-      final profile = await OnboardingStorage.loadProfileDraft();
-      if (mounted) {
-        setState(() {
-          _profile = profile;
-          _loading = false;
-        });
-      }
+      final service = MatCareNotificationService.instance;
+      final preferences = await service.loadPreferences();
+      final status = await service.permissionStatus();
+      if (!mounted) return;
+      setState(() {
+        _notificationPreferences = preferences;
+        _permissionStatus = status;
+        _preferencesLoading = false;
+      });
     } catch (_) {
       if (mounted) {
-        setState(() => _loading = false);
-        _message('We could not load your settings. Please try again.');
+        setState(() {
+          _preferencesLoading = false;
+          _preferencesError = 'Could not load account notification preferences. Sign in and check your connection.';
+        });
       }
     }
   }
 
-  Future<void> _setNotification(
-    NotificationPreference preference,
-    bool enabled,
-  ) async {
-    final current = _profile;
-    if (current == null || _saving) return;
-    final updated = Set<NotificationPreference>.from(
-      current.enabledNotifications,
-    );
-    enabled ? updated.add(preference) : updated.remove(preference);
-
+  Future<void> _setRemotePreference(String key, bool enabled) async {
+    if (_saving || _preferencesLoading) return;
+    if (key == 'pushNotificationsEnabled' && enabled) {
+      final explain = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Turn on MatCare notifications?'),
+          content: const Text(
+            'MatCare can send gentle pregnancy education and appointment reminders. Messages stay general and will not include private health details.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Not now'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      );
+      if (explain != true) return;
+      try {
+        final status = await MatCareNotificationService.instance
+            .requestPermission();
+        if (status != AuthorizationStatus.authorized &&
+            status != AuthorizationStatus.provisional) {
+          if (mounted) {
+            setState(() => _permissionStatus = status);
+            _message(
+              status == AuthorizationStatus.deniedPermanently
+                  ? 'Notifications are blocked. Enable them in device settings.'
+                  : 'Notifications are disabled in your device settings.',
+            );
+          }
+          return;
+        }
+        if (mounted) setState(() => _permissionStatus = status);
+      } catch (_) {
+        _message(
+          'Push notifications are not configured for this app build yet.',
+        );
+        return;
+      }
+    }
     setState(() => _saving = true);
     try {
-      final next = current.copyWith(
-        enabledNotifications: updated,
-        notificationProvenance: DataProvenance.provided,
+      final next = Map<String, dynamic>.from(_notificationPreferences)
+        ..[key] = enabled;
+      final saved = await MatCareNotificationService.instance.savePreferences(
+        next.map((key, value) => MapEntry(key, value as Object?)),
       );
-      await OnboardingStorage.saveProfileDraft(next);
-      if (mounted) {
-        setState(() => _profile = next);
-        _message(
-          enabled
-              ? 'Reminder preference enabled.'
-              : 'Reminder preference turned off.',
-        );
+      var message = enabled
+          ? 'Notification preference saved.'
+          : 'Notification preference turned off.';
+      if (key == 'pushNotificationsEnabled' && !enabled) {
+        try {
+          await MatCareNotificationService.instance.unregisterCurrentDevice();
+        } catch (_) {}
       }
-    } catch (_) {
+      if (enabled && key == 'pushNotificationsEnabled') {
+        try {
+          await MatCareNotificationService.instance.syncDeviceToken();
+        } catch (_) {
+          message = 'Preference saved, but this device could not register for push yet.';
+        }
+      }
       if (mounted) {
-        _message('We could not save that preference. Please try again.');
+        setState(() => _notificationPreferences = saved);
+        _message(message);
+      }
+    } catch (error) {
+      if (mounted) {
+        _message(
+          error is WorkerApiException
+              ? error.message
+              : 'We could not save that preference. Please try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _sendTestNotification() async {
+    try {
+      await MatCareNotificationService.instance.sendTest();
+      if (mounted) {
+        _message('Test notification sent to your registered devices.');
+      }
+    } catch (error) {
+      if (mounted) {
+        _message(
+          error is WorkerApiException
+              ? error.message
+              : 'Could not send a test notification.',
+        );
+      }
     }
   }
 
@@ -95,10 +178,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
+    if (_preferencesLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final profile = _profile ?? MaternalProfile.initial();
     return Scaffold(
       backgroundColor: MatCareTheme.background,
       body: Container(
@@ -179,43 +261,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ]),
                   const SizedBox(height: 22),
                   _section('NOTIFICATIONS', [
-                    _notification(
-                      profile,
-                      NotificationPreference.appointmentReminders,
-                      'Antenatal appointment reminders',
-                      'Reminders for appointments you add in MatCare.',
-                    ),
-                    _notification(
-                      profile,
-                      NotificationPreference.dailyCheckin,
-                      'Pregnancy journey reminders',
-                      'Gentle reminders for your pregnancy and postpartum journey.',
-                    ),
-                    _notification(
-                      profile,
-                      NotificationPreference.medicationReminders,
-                      'Medication reminders',
-                      'Only for medication reminders you choose to create.',
-                    ),
-                    _notification(
-                      profile,
-                      NotificationPreference.weeklyBabyUpdates,
-                      'Health education and wellness',
-                      'Pregnancy education and wellbeing updates.',
-                    ),
-                    _notification(
-                      profile,
-                      NotificationPreference.communityActivity,
-                      'Promotional notifications',
-                      'Optional MatCare news and offers.',
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-                      child: Text(
-                        'This build saves your choices locally. It does not request device notification permission because push notifications are not connected.',
-                        style: MatCareTheme.captionText,
+                    if (_preferencesLoading)
+                      const Padding(
+                        padding: EdgeInsets.all(18),
+                        child: LinearProgressIndicator(),
+                      )
+                    else ...[
+                      if (_preferencesError != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+                          child: Text(
+                            _preferencesError!,
+                            style: MatCareTheme.captionText,
+                          ),
+                        ),
+                      _remoteNotification(
+                        'pushNotificationsEnabled',
+                        'Push notifications',
+                        'Enable MatCare notifications on this device.',
                       ),
-                    ),
+                      _remoteNotification(
+                        'pregnancyEducationEnabled',
+                        'Pregnancy education',
+                        'Occasional general learning and wellbeing updates.',
+                      ),
+                      _remoteNotification(
+                        'appointmentRemindersEnabled',
+                        'Antenatal appointment reminders',
+                        'A general reminder before a scheduled appointment.',
+                      ),
+                      _remoteNotification(
+                        'milestoneNotificationsEnabled',
+                        'Pregnancy milestones',
+                        'General pregnancy journey milestones.',
+                      ),
+                      _remoteNotification(
+                        'generalUpdatesEnabled',
+                        'MatCare updates',
+                        'Occasional service updates and a test notification.',
+                      ),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.verified_user_outlined,
+                          color: MatCareTheme.primaryPink,
+                        ),
+                        title: Text(
+                          'Device permission',
+                          style: MatCareTheme.tileLabel,
+                        ),
+                        subtitle: Text(
+                          _permissionLabel,
+                          style: MatCareTheme.captionText,
+                        ),
+                        trailing: TextButton(
+                          onPressed: () => AppSettings.openAppSettings(
+                            type: AppSettingsType.notification,
+                          ),
+                          child: const Text('Settings'),
+                        ),
+                      ),
+                      ListTile(
+                        leading: const Icon(
+                          Icons.notifications_active_outlined,
+                          color: MatCareTheme.primaryPink,
+                        ),
+                        title: Text(
+                          'Send test notification',
+                          style: MatCareTheme.tileLabel,
+                        ),
+                        subtitle: Text(
+                          'Sends only to this account’s registered devices.',
+                          style: MatCareTheme.captionText,
+                        ),
+                        onTap: _saving ? null : _sendTestNotification,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+                        child: Text(
+                          'Preferences are stored in your MatCare account. A signed-in session, API configuration, Firebase setup, and device permission are required for delivery.',
+                          style: MatCareTheme.captionText,
+                        ),
+                      ),
+                    ],
                   ]),
                   const SizedBox(height: 22),
                   _section('PRIVACY & DATA', [
@@ -284,17 +411,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ],
   );
 
-  Widget _notification(
-    MaternalProfile profile,
-    NotificationPreference preference,
-    String title,
-    String subtitle,
-  ) {
-    final enabled = profile.enabledNotifications.contains(preference);
-    return Semantics(
-      label: title,
-      value: enabled ? 'Enabled' : 'Disabled',
-      child: SwitchListTile.adaptive(
+  String get _permissionLabel => switch (_permissionStatus) {
+    AuthorizationStatus.authorized => 'Allowed',
+    AuthorizationStatus.provisional => 'Quiet notifications allowed',
+    AuthorizationStatus.denied => 'Blocked; change this in device settings',
+    AuthorizationStatus.deniedPermanently =>
+      'Blocked; change this in device settings',
+    AuthorizationStatus.notDetermined => 'Not requested yet',
+  };
+
+  Widget _remoteNotification(String key, String title, String subtitle) =>
+      SwitchListTile.adaptive(
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
         secondary: const Icon(
           Icons.notifications_outlined,
@@ -302,13 +429,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         title: Text(title, style: MatCareTheme.tileLabel),
         subtitle: Text(subtitle, style: MatCareTheme.captionText),
-        value: enabled,
+        value: _notificationPreferences[key] == true,
         onChanged: _saving
             ? null
-            : (value) => _setNotification(preference, value),
-      ),
-    );
-  }
+            : (enabled) => _setRemotePreference(key, enabled),
+      );
 
   Widget _staticTile(IconData icon, String title, String subtitle) => ListTile(
     leading: Icon(icon, color: MatCareTheme.primaryPink),

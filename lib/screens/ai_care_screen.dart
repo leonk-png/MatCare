@@ -7,11 +7,13 @@ import '../services/ai_assistant_service.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../utils/pregnancy_timeline.dart';
+import '../services/worker_api_client.dart';
 
-/// MatCare's chat interface. Replies are explicitly local demo content until
-/// an authenticated backend implementation replaces [DemoAiAssistantService].
+/// MatCare's educational chat interface. Uses Gemini when the authenticated
+/// Worker is configured; otherwise the screen clearly labels the local demo.
 class AiCareScreen extends StatefulWidget {
-  const AiCareScreen({super.key});
+  const AiCareScreen({super.key, this.service});
+  final AiAssistantService? service;
 
   @override
   State<AiCareScreen> createState() => _AiCareScreenState();
@@ -20,13 +22,17 @@ class AiCareScreen extends StatefulWidget {
 class _AiCareScreenState extends State<AiCareScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
-  final AiAssistantService _service = const DemoAiAssistantService();
+  late final AiAssistantService _service = widget.service ??
+      (WorkerApiClient.canUseRemoteApi
+          ? WorkerAiAssistantService.fromAppConfig()
+          : const DemoAiAssistantService());
   final List<_ChatMessage> _messages = [];
   bool _sending = false;
   String? _error;
   String? _lastMessage;
   String? _pregnancyContext;
   List<String> _followUps = [];
+  bool _externalAiConsentGiven = false;
 
   @override
   void initState() {
@@ -44,6 +50,15 @@ class _AiCareScreenState extends State<AiCareScreen> {
   Future<void> _send([String? value]) async {
     final message = (value ?? _controller.text).trim();
     if (message.isEmpty || _sending) return;
+    final service = _service;
+    if (service.sendsToExternalProvider && !_externalAiConsentGiven) {
+      final agreed = await _confirmExternalAiUse();
+      if (!agreed || !mounted) return;
+      _externalAiConsentGiven = true;
+    }
+    final history = _messages.map((item) => AiChatTurn(
+      role: item.isUser ? 'user' : 'assistant', text: item.text,
+    )).toList();
     setState(() {
       _messages.add(_ChatMessage.user(message));
       _controller.clear();
@@ -55,22 +70,69 @@ class _AiCareScreenState extends State<AiCareScreen> {
     _scrollToEnd();
     unawaited(_capturePostHogEvent('ai_assistant_message_sent'));
     try {
-      final reply = await _service.reply(
+      final reply = await service.reply(
         message: message,
         pregnancyContext: _pregnancyContext,
+        history: history,
       );
       if (!mounted) return;
       setState(() {
         _messages.add(_ChatMessage.assistant(reply.text, urgent: reply.needsUrgentCare));
         _followUps = reply.followUps;
       });
-    } catch (_) {
-      if (mounted) setState(() => _error = 'MatCare AI could not respond. Please try again.');
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
     } finally {
       if (mounted) setState(() => _sending = false);
       _scrollToEnd();
     }
   }
+
+  Future<bool> _confirmExternalAiUse() async => await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: MatCareTheme.inputSurface,
+      title: const Text('Use Gemini for this chat?'),
+      content: const SingleChildScrollView(child: Text('Your message and recent chat context will be sent to Google Gemini to generate a reply. MatCare does not save chat history. Avoid names, contact details, or private medical records. Google AI Studio free-tier content may be used to improve Google products. This assistant provides education, not medical care.')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Continue')),
+      ],
+    ),
+  ) ?? false;
+
+  Future<void> _retry() async {
+    if (_sending || _lastMessage == null) return;
+    final service = _service;
+    final history = _messages.length > 1
+        ? _messages.take(_messages.length - 1).map((item) => AiChatTurn(
+            role: item.isUser ? 'user' : 'assistant', text: item.text,
+          )).toList()
+        : <AiChatTurn>[];
+    setState(() { _sending = true; _error = null; });
+    try {
+      final reply = await service.reply(
+        message: _lastMessage!,
+        pregnancyContext: _pregnancyContext,
+        history: history,
+      );
+      if (mounted) {
+        setState(() {
+          _messages.add(_ChatMessage.assistant(reply.text, urgent: reply.needsUrgentCare));
+          _followUps = reply.followUps;
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+      _scrollToEnd();
+    }
+  }
+
+  String _friendlyError(Object error) => error is WorkerApiException
+      ? error.message
+      : 'MatCare AI could not respond. Check your connection or try again.';
 
   Future<void> _capturePostHogEvent(String event) async {
     try {
@@ -144,17 +206,17 @@ class _AiCareScreenState extends State<AiCareScreen> {
       const SizedBox(width: 11),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('MatCare AI', style: MatCareTheme.headlineWhite(fontSize: 22)),
-        Text('Your maternal health companion', style: MatCareTheme.captionText),
+        Text('Pregnancy education assistant', style: MatCareTheme.captionText),
       ])),
       Semantics(
-        label: 'Local demo mode. A live AI service is not connected.',
+        label: _service.sendsToExternalProvider ? 'Gemini API configured; connection is checked when you send.' : 'Local demo mode. A live AI service is not connected.',
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(color: MatCareTheme.inputSurface, borderRadius: BorderRadius.circular(10), border: Border.all(color: MatCareTheme.border)),
-          child: const Text('Demo', style: TextStyle(color: MatCareTheme.blushPink, fontWeight: FontWeight.w700, fontSize: 11)),
+          child: Text(_service.sendsToExternalProvider ? 'Gemini' : 'Demo', style: const TextStyle(color: MatCareTheme.blushPink, fontWeight: FontWeight.w700, fontSize: 11)),
         ),
       ),
-      IconButton(tooltip: 'Start a new chat', onPressed: _messages.isEmpty ? null : _newChat, icon: Icon(Icons.edit_note_rounded, color: MatCareTheme.secondaryText)),
+      IconButton(tooltip: 'Clear conversation', onPressed: _messages.isEmpty || _sending ? null : _newChat, icon: Icon(Icons.edit_note_rounded, color: MatCareTheme.secondaryText)),
     ]),
   );
 
@@ -208,7 +270,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Semantics(
-        label: isUser ? 'Your message' : message.urgent ? 'Urgent care notice' : 'MatCare AI demo response',
+        label: isUser ? 'Your message' : message.urgent ? 'Urgent care notice' : 'MatCare AI educational response',
         child: Container(
           constraints: const BoxConstraints(maxWidth: 520),
           margin: const EdgeInsets.only(bottom: 12),
@@ -219,7 +281,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
             border: isUser ? null : Border.all(color: message.urgent ? MatCareTheme.emergency : MatCareTheme.border),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (!isUser) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(message.urgent ? 'URGENT SUPPORT' : 'MATCARE AI • DEMO', style: TextStyle(color: message.urgent ? MatCareTheme.emergency : MatCareTheme.blushPink, fontWeight: FontWeight.w700, letterSpacing: .6, fontSize: 10))),
+            if (!isUser) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(message.urgent ? 'URGENT SUPPORT' : _service.sendsToExternalProvider ? 'MATCARE AI • EDUCATIONAL' : 'MATCARE AI • DEMO', style: TextStyle(color: message.urgent ? MatCareTheme.emergency : MatCareTheme.blushPink, fontWeight: FontWeight.w700, letterSpacing: .6, fontSize: 10))),
             Text(message.text, style: const TextStyle(color: MatCareTheme.white, height: 1.45, fontSize: 14)),
           ]),
         ),
@@ -231,7 +293,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(color: MatCareTheme.emergency.withValues(alpha: .12), borderRadius: BorderRadius.circular(12), border: Border.all(color: MatCareTheme.emergency)),
-    child: Row(children: [const Icon(Icons.error_outline_rounded, color: MatCareTheme.emergency), const SizedBox(width: 8), Expanded(child: Text(_error!, style: MatCareTheme.captionText)), TextButton(onPressed: _lastMessage == null ? null : () => _send(_lastMessage), child: const Text('Retry'))]),
+    child: Row(children: [const Icon(Icons.error_outline_rounded, color: MatCareTheme.emergency), const SizedBox(width: 8), Expanded(child: Text(_error!, style: MatCareTheme.captionText)), TextButton(onPressed: _lastMessage == null ? null : _retry, child: const Text('Retry'))]),
   );
 
   Widget _followUpChips() => Padding(
@@ -289,8 +351,8 @@ class _Prompt {
 }
 
 const _welcomePrompts = [
-  _Prompt(Icons.favorite_outline_rounded, 'My Pregnancy', 'What should I know about my pregnancy stage?', 'What should I know about my pregnancy stage?'),
-  _Prompt(Icons.spa_outlined, 'Nutrition & Wellness', 'How can I maintain healthy habits during pregnancy?', 'How can I maintain healthy habits during pregnancy?'),
-  _Prompt(Icons.health_and_safety_outlined, 'Symptoms & Health', 'Help me understand a symptom and when to seek care.', 'Help me understand a symptom and when to seek care.'),
-  _Prompt(Icons.event_note_rounded, 'Prepare for My Visit', 'What questions should I ask at my next antenatal appointment?', 'What questions should I ask at my next antenatal appointment?'),
+  _Prompt(Icons.favorite_outline_rounded, 'Pregnancy stages', 'What happens during week 12 of pregnancy?', 'What happens during week 12 of pregnancy?'),
+  _Prompt(Icons.child_friendly_rounded, 'Baby development', 'How does a baby develop during pregnancy?', 'How does a baby develop during pregnancy?'),
+  _Prompt(Icons.spa_outlined, 'Antenatal care', 'What is antenatal care?', 'What is antenatal care?'),
+  _Prompt(Icons.event_note_rounded, 'Prepare for my visit', 'What should I discuss at my next prenatal appointment?', 'What should I discuss at my next prenatal appointment?'),
 ];
