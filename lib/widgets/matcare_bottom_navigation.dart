@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
 /// Specification of a single navigation destination item in MatCare.
@@ -76,7 +77,40 @@ class MatCareBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final navItems = items ?? defaultDestinations;
+    final l10n = AppLocalizations.of(context);
+    final localizedDefaults = [
+      MatCareNavItem(
+        label: l10n.navHome,
+        unselectedIcon: Icons.home_outlined,
+        selectedIcon: Icons.home_rounded,
+        semanticsLabel: 'Home tab, maternal health dashboard',
+      ),
+      MatCareNavItem(
+        label: l10n.navJourney,
+        unselectedIcon: Icons.favorite_outline_rounded,
+        selectedIcon: Icons.favorite_rounded,
+        semanticsLabel: 'Journey tab, pregnancy timeline and milestones',
+      ),
+      MatCareNavItem(
+        label: l10n.navFindCare,
+        unselectedIcon: Icons.location_on_outlined,
+        selectedIcon: Icons.location_on_rounded,
+        semanticsLabel: 'Find Care tab, discover nearby maternal healthcare',
+      ),
+      MatCareNavItem(
+        label: l10n.navHealth,
+        unselectedIcon: Icons.health_and_safety_outlined,
+        selectedIcon: Icons.health_and_safety_rounded,
+        semanticsLabel: 'Health tab, personal wellbeing and health information',
+      ),
+      MatCareNavItem(
+        label: l10n.navAiCare,
+        unselectedIcon: Icons.chat_bubble_outline_rounded,
+        selectedIcon: Icons.chat_bubble_rounded,
+        semanticsLabel: 'AI Care tab, AI pregnancy assistant',
+      ),
+    ];
+    final navItems = items ?? localizedDefaults;
     assert(navItems.length >= 2, 'MatCare requires at least two destinations.');
 
     return Container(

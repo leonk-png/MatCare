@@ -46,7 +46,7 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
   // static const Color _surfaceAlt = Color(0xFF3A2332);
   static Color get _border => MatCareTheme.border;
   static Color get _pink => MatCareTheme.primaryPink;
-  static Color get _softPink => MatCareTheme.lavenderAccent;
+  static Color get _softPink => MatCareTheme.blushPink;
   static Color get _muted => MatCareTheme.secondaryText;
   static Color get _green => MatCareTheme.successText;
   static Color get _orange => MatCareTheme.warning;

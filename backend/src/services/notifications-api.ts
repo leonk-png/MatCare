@@ -154,3 +154,97 @@ export async function sendScheduledAppointmentReminders(db: Database, env: Bindi
     await db.query("UPDATE notification_deliveries SET status=$1, updated_at=NOW() WHERE id=$2", [anySent ? "sent" : "failed", claim.rows[0].id]);
   }
 }
+
+/** Sends one weekly educational or milestone push update per eligible user. */
+export async function sendScheduledEducationAndMilestoneNotifications(
+  db: Database,
+  env: Bindings["Bindings"],
+  sender: PushSender = sendFcm,
+): Promise<void> {
+  const activeProfiles = await db.query<{
+    pregnancy_id: string;
+    user_id: string;
+    token: string;
+    pregnancy_start_date: string | null;
+    estimated_due_date: string | null;
+  }>(
+    `SELECT pp.id AS pregnancy_id, pp.user_id, d.token,
+            pp.pregnancy_start_date, pp.estimated_due_date
+     FROM pregnancy_profiles pp
+     JOIN notification_preferences p ON p.user_id = pp.user_id
+          AND p.push_notifications_enabled
+          AND (p.pregnancy_education_enabled OR p.milestone_notifications_enabled)
+     JOIN device_tokens d ON d.user_id = pp.user_id AND d.is_active
+     WHERE pp.pregnancy_status = 'active'
+     ORDER BY pp.user_id, pp.id`,
+  );
+
+  const userTokens = new Map<string, {
+    userId: string;
+    tokens: string[];
+    startDate: string | null;
+    dueDate: string | null;
+  }>();
+
+  for (const row of activeProfiles.rows) {
+    const existing = userTokens.get(row.user_id) ?? {
+      userId: row.user_id,
+      tokens: [],
+      startDate: row.pregnancy_start_date,
+      dueDate: row.estimated_due_date,
+    };
+    if (!existing.tokens.includes(row.token)) {
+      existing.tokens.push(row.token);
+    }
+    userTokens.set(row.user_id, existing);
+  }
+
+  const nowMs = Date.now();
+  for (const group of userTokens.values()) {
+    let week: number | null = null;
+    if (group.startDate) {
+      const days = Math.floor((nowMs - new Date(group.startDate).getTime()) / (24 * 3600 * 1000));
+      week = Math.floor(days / 7) + 1;
+    } else if (group.dueDate) {
+      const daysRemaining = Math.floor((new Date(group.dueDate).getTime() - nowMs) / (24 * 3600 * 1000));
+      week = 40 - Math.floor(daysRemaining / 7);
+    }
+
+    if (!week || week < 1 || week > 45) continue;
+
+    const dedupeKey = `education:${group.userId}:week-${week}`;
+    const claim = await db.query<{ id: string }>(
+      `INSERT INTO notification_deliveries (user_id, dedupe_key, category, status)
+       VALUES ($1, $2, 'pregnancy_education', 'pending')
+       ON CONFLICT (dedupe_key) DO UPDATE SET status='pending', attempts=notification_deliveries.attempts+1, updated_at=NOW()
+       WHERE notification_deliveries.status='failed' RETURNING id`,
+      [group.userId, dedupeKey],
+    );
+    if (!claim.rows[0]) continue;
+
+    const tip = await db.query<{ title: string }>(
+      "SELECT title FROM pregnancy_education WHERE pregnancy_week = $1 ORDER BY id LIMIT 1",
+      [week],
+    );
+    const title = tip.rows[0]?.title ?? `Week ${week} updates`;
+
+    let anySent = false;
+    for (const token of group.tokens) {
+      try {
+        const outcome = await sender(env, token, {
+          title: `Week ${week} Milestone`,
+          body: title,
+          category: "pregnancy_education",
+          type: "milestone_update",
+          destination: "journey",
+        });
+        if (outcome === "sent") anySent = true;
+        else await db.query("UPDATE device_tokens SET is_active=FALSE, updated_at=NOW() WHERE token=$1 AND user_id=$2", [token, group.userId]);
+      } catch {
+        // Continue other devices
+      }
+    }
+    await db.query("UPDATE notification_deliveries SET status=$1, updated_at=NOW() WHERE id=$2", [anySent ? "sent" : "failed", claim.rows[0].id]);
+  }
+}
+

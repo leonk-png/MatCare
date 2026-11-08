@@ -180,10 +180,12 @@ class MaternalHealthStorage {
   static Future<List<MedicationItem>> getMedications() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey(_kKeyMedications));
-    if (raw == null) return const [
-      MedicationItem(id: 'ifas', name: 'Iron + folic acid (IFAS)', dose: '1 tablet', schedule: 'After breakfast'),
-      MedicationItem(id: 'prenatal', name: 'Prenatal supplement', dose: 'As prescribed', schedule: '8:00 PM'),
-    ];
+    if (raw == null) {
+      return const [
+        MedicationItem(id: 'ifas', name: 'Iron + folic acid (IFAS)', dose: '1 tablet', schedule: 'After breakfast'),
+        MedicationItem(id: 'prenatal', name: 'Prenatal supplement', dose: 'As prescribed', schedule: '8:00 PM'),
+      ];
+    }
     try { return (jsonDecode(raw) as List).map((item) => MedicationItem.fromJson(item as Map<String, dynamic>)).toList(); }
     catch (_) { return const []; }
   }

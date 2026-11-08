@@ -98,36 +98,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               builder: (context, constraints) {
                 return Column(
                   children: [
-                    // Header bar with Logo and quick Skip/Sign-in action
+                    // Header bar with Logo
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20.0,
                         vertical: 8.0,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const SizedBox(width: 60), // Balance the row
-                          _MatCareLogo(),
-                          TextButton(
-                            onPressed: () =>
-                                Navigator.of(context).pushNamed('/login'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: MatCareTheme.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                            ),
-                            child: const Text(
-                              'Sign in',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+                      child: Center(
+                        child: _MatCareLogo(),
                       ),
                     ),
 

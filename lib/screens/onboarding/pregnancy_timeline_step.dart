@@ -295,7 +295,7 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
                   Icon(
                     Icons.info_outline_rounded,
                     size: 16,
-                    color: MatCareTheme.lavenderAccent,
+                    color: MatCareTheme.blushPink,
                   ),
                   const SizedBox(width: 8),
                   Expanded(

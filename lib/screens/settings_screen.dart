@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../services/theme_controller.dart';
+import '../l10n/app_localizations.dart';
+import '../services/locale_controller.dart';
 import '../theme/app_theme.dart';
 
 import 'package:app_settings/app_settings.dart';
@@ -216,47 +217,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   const SizedBox(height: 26),
-                  _section('PREFERENCES', [
-                    ValueListenableBuilder<ThemeMode>(
-                      valueListenable: matCareThemeController,
-                      builder: (context, mode, _) => SwitchListTile.adaptive(
-                        secondary: Icon(
-                          mode == ThemeMode.light
-                              ? Icons.light_mode_rounded
-                              : Icons.dark_mode_rounded,
-                          color: MatCareTheme.primaryPink,
-                        ),
-                        title: Text(
-                          'Light mode',
-                          style: MatCareTheme.tileLabel,
-                        ),
-                        subtitle: Text(
-                          'Use a brighter colour scheme throughout MatCare.',
-                          style: MatCareTheme.captionText,
-                        ),
-                        value: mode == ThemeMode.light,
-                        onChanged: (enabled) async {
-                          try {
-                            await matCareThemeController.setLightMode(enabled);
-                          } catch (_) {
-                            if (context.mounted) {
-                              _message(
-                                'We could not save your display preference.',
-                              );
-                            }
-                          }
-                        },
-                      ),
-                    ),
-                    _staticTile(
-                      Icons.language_rounded,
-                      'Language',
-                      'English is currently the only language supported in this build.',
+                  _section(context.l10n.preferencesSection, [
+                    ValueListenableBuilder<Locale>(
+                      valueListenable: matCareLocaleController,
+                      builder: (context, locale, _) {
+                        final l10n = context.l10n;
+                        final isSw = locale.languageCode == 'sw';
+                        return ListTile(
+                          leading: const Icon(
+                            Icons.language_rounded,
+                            color: MatCareTheme.primaryPink,
+                          ),
+                          title: Text(
+                            l10n.languageTitle,
+                            style: MatCareTheme.tileLabel,
+                          ),
+                          subtitle: Text(
+                            isSw ? 'Kiswahili' : 'English',
+                            style: MatCareTheme.captionText,
+                          ),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: MatCareTheme.tintedSurface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: MatCareTheme.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  isSw ? 'SW' : 'EN',
+                                  style: MatCareTheme.captionText.copyWith(
+                                    color: MatCareTheme.primaryPink,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.unfold_more_rounded,
+                                  size: 16,
+                                  color: MatCareTheme.primaryPink,
+                                ),
+                              ],
+                            ),
+                          ),
+                          onTap: () => _showLanguageDialog(context),
+                        );
+                      },
                     ),
                     _staticTile(
                       Icons.accessibility_new_rounded,
-                      'Accessibility',
-                      'MatCare follows your device text size and accessibility settings.',
+                      context.l10n.accessibilityTitle,
+                      context.l10n.accessibilitySubtitle,
                     ),
                   ]),
                   const SizedBox(height: 22),
@@ -467,6 +483,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
     onTap: onTap,
   );
+
+  void _showLanguageDialog(BuildContext context) {
+    final l10n = context.l10n;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: MatCareTheme.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    l10n.selectLanguage,
+                    style: MatCareTheme.headlineAccent(fontSize: 18),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: const Icon(
+                    Icons.check_circle_rounded,
+                    color: MatCareTheme.primaryPink,
+                  ),
+                  title: Text('English', style: MatCareTheme.bodyText),
+                  subtitle: Text(
+                    'English (Default)',
+                    style: MatCareTheme.captionText,
+                  ),
+                  trailing: matCareLocaleController.value.languageCode == 'en'
+                      ? const Icon(
+                          Icons.done_rounded,
+                          color: MatCareTheme.primaryPink,
+                        )
+                      : null,
+                  onTap: () async {
+                    await matCareLocaleController.setLanguageCode('en');
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+                const Divider(color: MatCareTheme.border, height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.translate_rounded,
+                    color: MatCareTheme.primaryPink,
+                  ),
+                  title: Text('Kiswahili', style: MatCareTheme.bodyText),
+                  subtitle: Text(
+                    'Kiswahili (Afrika Mashariki)',
+                    style: MatCareTheme.captionText,
+                  ),
+                  trailing: matCareLocaleController.value.languageCode == 'sw'
+                      ? const Icon(
+                          Icons.done_rounded,
+                          color: MatCareTheme.primaryPink,
+                        )
+                      : null,
+                  onTap: () async {
+                    await matCareLocaleController.setLanguageCode('sw');
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   BoxDecoration _card() => BoxDecoration(
     color: MatCareTheme.inputSurface,

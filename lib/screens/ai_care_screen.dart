@@ -338,7 +338,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: MatCareTheme.lavenderAccent.withValues(alpha: .2),
+                color: MatCareTheme.blushPink.withValues(alpha: .2),
                 shape: BoxShape.circle,
               ),
               child: Icon(prompt.icon, color: MatCareTheme.accentHeadline),

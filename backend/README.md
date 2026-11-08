@@ -60,6 +60,19 @@ All responses use `{ success, data, message }` for success and
 | GET | `/api/health-records/:id/download` | Authenticated | Streams the private file after ownership verification |
 | DELETE | `/api/health-records/:id` | Authenticated | Soft-hides metadata, then permanently deletes the R2 object |
 | POST | `/api/ai/chat` | Authenticated | Educational Gemini response; bounded input/context and per-user rate limit |
+| GET, PUT | `/api/health/profile-details` | Authenticated | Blood type, height, allergies, pre-existing conditions, emergency contacts |
+| GET | `/api/health/vitals` | Authenticated | Recent summary of BP, weight, mood, symptoms, and kicks |
+| GET, POST | `/api/health/blood-pressure` | Authenticated | Owner-scoped blood pressure log entries |
+| GET, POST | `/api/health/weight` | Authenticated | Owner-scoped maternal weight logs |
+| GET, POST | `/api/health/mood` | Authenticated | Owner-scoped mood entries |
+| GET, POST | `/api/health/symptoms` | Authenticated | Owner-scoped symptom logs |
+| GET, POST | `/api/health/kicks` | Authenticated | Owner-scoped kick counter logs |
+| GET, POST | `/api/health/contractions` | Authenticated | Owner-scoped contraction timer logs |
+| GET | `/api/subscription` | Authenticated | Current active/trialing user subscription status |
+| POST | `/api/subscription/checkout` | Authenticated | Initiate subscription checkout session |
+| POST | `/api/subscription/cancel` | Authenticated | Cancel active user subscription |
+| POST | `/api/subscription/webhook` | Public | Provider webhook ingestion for subscription status |
+
 
 POST/PUT bodies are JSON. Appointment dates and pregnancy dates use
 `YYYY-MM-DD`; time uses `HH:mm:ss`. JSON bodies are limited to 64 KB. SQL uses

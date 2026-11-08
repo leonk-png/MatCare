@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'l10n/app_localizations.dart';
+import 'services/locale_controller.dart';
 import 'theme/app_theme.dart';
-import 'services/theme_controller.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth/sign_in_screen.dart';
 import 'screens/auth/create_account_screen.dart';
@@ -22,7 +24,7 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
-  await matCareThemeController.load();
+  await matCareLocaleController.load();
   await MatCareNotificationService.instance.initialize();
 
   runApp(const MatCareApp());
@@ -33,15 +35,23 @@ class MatCareApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: matCareThemeController,
-      builder: (context, mode, _) => MaterialApp(
+    return ValueListenableBuilder<Locale>(
+      valueListenable: matCareLocaleController,
+      builder: (context, locale, _) => MaterialApp(
         navigatorKey: matCareNavigatorKey,
         title: 'MatCare',
         debugShowCheckedModeBanner: false,
-        theme: MatCareTheme.lightTheme,
+        theme: MatCareTheme.themeData,
         darkTheme: MatCareTheme.themeData,
-        themeMode: mode,
+        themeMode: ThemeMode.dark,
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
 
         // Named route table
         initialRoute: '/',

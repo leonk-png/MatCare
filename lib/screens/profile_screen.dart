@@ -454,11 +454,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     ],
   );
-  BoxDecoration _card() => BoxDecoration(
-    color: MatCareTheme.inputSurface,
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: MatCareTheme.border),
-  );
   Widget _row(
     IconData icon,
     String title,

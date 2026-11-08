@@ -6,11 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 class MatCareTheme {
   MatCareTheme._();
 
-  static bool _lightMode = false;
-
-  /// Called by the app-level theme controller before rebuilding the widget tree.
-  static void setLightMode(bool enabled) => _lightMode = enabled;
-
   // ──────────────────────────── Colors ──────────────────────────────
 
   static const Color primaryPink = Color(0xFFE50063);
@@ -18,89 +13,66 @@ class MatCareTheme {
   static const Color accentBlush = blushPink;
 
   /// Deep plum — used as primary background.
-  static Color get background =>
-      _lightMode ? const Color(0xFFF8F5FC) : const Color(0xFF1D0714);
+  static const Color background = Color(0xFF1D0714);
 
   /// Slightly darker variant for gradients.
-  static Color get backgroundDark =>
-      _lightMode ? const Color(0xFFEFEAF7) : const Color(0xFF160610);
+  static const Color backgroundDark = Color(0xFF160610);
 
   /// Input / chip surface.
-  static Color get inputSurface =>
-      _lightMode ? const Color(0xFFFFFFFF) : const Color(0xFF321C29);
-  static Color get cardSurface => inputSurface;
-  static Color get tintedSurface =>
-      _lightMode ? const Color(0xFFF0E8FA) : const Color(0xFF3A2030);
-  static Color get lavenderAccent =>
-      _lightMode ? const Color(0xFFD9C8F0) : const Color(0xFF3B2A52);
+  static const Color inputSurface = Color(0xFF321C29);
+  static const Color cardSurface = inputSurface;
+  static const Color tintedSurface = Color(0xFF3A2030);
+  static const Color lavenderAccent = blushPink;
 
   /// Border on inputs and chips.
-  static Color get border =>
-      _lightMode ? const Color(0xFFDED4EA) : const Color(0xFF5B394A);
+  static const Color border = Color(0xFF5B394A);
 
   /// Status accents
-  static Color get success =>
-      _lightMode ? const Color(0xFF2B8F6B) : const Color(0xFF4EBA87);
-  static Color get successText =>
-      _lightMode ? const Color(0xFF1F6F4D) : success;
-  static Color get warning =>
-      _lightMode ? const Color(0xFFB5700F) : const Color(0xFFE29547);
-  static Color get emergency =>
-      _lightMode ? const Color(0xFFD0303C) : const Color(0xFFFF4F5B);
-  static Color get inputError =>
-      _lightMode ? const Color(0xFFD0305A) : const Color(0xFFFF4F7B);
-  static Color get errorText =>
-      _lightMode ? const Color(0xFFD0305A) : const Color(0xFFFF6E8E);
+  static const Color success = Color(0xFF4EBA87);
+  static const Color successText = success;
+  static const Color warning = Color(0xFFE29547);
+  static const Color emergency = Color(0xFFFF4F5B);
+  static const Color inputError = Color(0xFFFF4F7B);
+  static const Color errorText = Color(0xFFFF6E8E);
 
   /// Selected / active border.
   static const Color selectedBorder = primaryPink;
 
   static const Color white = Color(0xFFFFFFFF);
-  static Color get mainText =>
-      _lightMode ? const Color(0xFF1E1330) : const Color(0xFFFFFFFF);
-  static Color get secondaryText =>
-      _lightMode ? const Color(0xFF5E5373) : const Color(0xFFC9B4C0);
-  static Color get hintColor =>
-      _lightMode ? const Color(0xFF9A90AB) : const Color(0xFF7A5A68);
-  static Color get accentHeadline =>
-      _lightMode ? const Color(0xFF6E2A86) : blushPink;
-  static Color get labelText => primaryPink;
+  static const Color mainText = Color(0xFFFFFFFF);
+  static const Color secondaryText = Color(0xFFC9B4C0);
+  static const Color hintColor = Color(0xFF7A5A68);
+  static const Color accentHeadline = blushPink;
+  static const Color labelText = primaryPink;
 
   /// Muted disabled button background.
-  static Color get buttonDisabled =>
-      _lightMode ? const Color(0xFFE4DCEF) : const Color(0xFF6B1A42);
-  static Color get disabledText =>
-      _lightMode ? const Color(0xFFA99FBA) : const Color(0xFFB06080);
+  static const Color buttonDisabled = Color(0xFF6B1A42);
+  static const Color disabledText = Color(0xFFB06080);
 
   /// Progress track (unfilled).
-  static Color get progressTrack =>
-      _lightMode ? const Color(0xFFE6DDF2) : const Color(0xFF3D1F2F);
+  static const Color progressTrack = Color(0xFF3D1F2F);
 
   static const Color transparent = Color(0x00000000);
 
   // Bottom navigation tokens
-  static Color get navBackground => background;
-  static Color get navBackgroundDark => backgroundDark;
+  static const Color navBackground = background;
+  static const Color navBackgroundDark = backgroundDark;
   static const Color navSelected = primaryPink; // #E50063
-  static Color get navUnselected => secondaryText;
-  static Color get navBorder =>
-      _lightMode ? const Color(0xFFE4DBEF) : const Color(0xFF3C2230);
+  static const Color navUnselected = secondaryText;
+  static const Color navBorder = Color(0xFF3C2230);
 
   // Onboarding splash indicators (keep compatible with OnboardingScreen).
-  static Color get indicatorInactive =>
-      _lightMode ? const Color(0x336E2A86) : const Color(0x66FFFFFF);
+  static const Color indicatorInactive = Color(0x66FFFFFF);
   static const Color indicatorActive = primaryPink;
 
   // ──────────────────────────── Gradients ──────────────────────────────
 
   /// Background gradient used on all onboarding and auth screens.
-  static LinearGradient get screenGradient => LinearGradient(
+  static const LinearGradient screenGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: _lightMode
-        ? const [Color(0xFFF8F5FC), Color(0xFFF1EAF8)]
-        : const [Color(0xFF2A0D1E), Color(0xFF1D0714)],
-    stops: const [0.0, 0.45],
+    colors: [Color(0xFF2A0D1E), Color(0xFF1D0714)],
+    stops: [0.0, 0.45],
   );
 
   static LinearGradient get subtleBackgroundGradient => screenGradient;
@@ -175,7 +147,7 @@ class MatCareTheme {
   static TextStyle get hintText => GoogleFonts.inter(
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    color: hintColor,
+    color: const Color.fromARGB(255, 220, 13, 103),
   );
 
   /// Button label.
@@ -289,33 +261,23 @@ class MatCareTheme {
 
   // ──────────────────────────── MaterialTheme ──────────────────────────────
 
-  static ThemeData buildTheme(Brightness brightness) {
-    final light = brightness == Brightness.light;
-    final previousLightMode = _lightMode;
-    _lightMode = light;
-    final base = light ? ThemeData.light() : ThemeData.dark();
+  static ThemeData buildTheme([Brightness brightness = Brightness.dark]) {
+    final base = ThemeData.dark();
     final error = OutlineInputBorder(
       borderRadius: inputRadius,
-      borderSide: BorderSide(color: inputError),
+      borderSide: const BorderSide(color: inputError),
     );
-    final result = ThemeData(
+    return ThemeData(
       useMaterial3: true,
-      brightness: brightness,
+      brightness: Brightness.dark,
       scaffoldBackgroundColor: background,
-      colorScheme: light
-          ? ColorScheme.light(
-              primary: primaryPink,
-              surface: inputSurface,
-              onSurface: mainText,
-              error: inputError,
-            )
-          : ColorScheme.dark(
-              primary: primaryPink,
-              surface: background,
-              onSurface: mainText,
-              error: inputError,
-            ),
-      appBarTheme: AppBarTheme(
+      colorScheme: const ColorScheme.dark(
+        primary: primaryPink,
+        surface: background,
+        onSurface: mainText,
+        error: inputError,
+      ),
+      appBarTheme: const AppBarTheme(
         backgroundColor: background,
         foregroundColor: mainText,
       ),
@@ -330,11 +292,11 @@ class MatCareTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: BorderSide(color: border),
+          borderSide: const BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: BorderSide(color: border),
+          borderSide: const BorderSide(color: border),
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: inputRadius,
@@ -343,7 +305,7 @@ class MatCareTheme {
         errorBorder: error,
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: BorderSide(color: inputError, width: 1.5),
+          borderSide: const BorderSide(color: inputError, width: 1.5),
         ),
         errorStyle: GoogleFonts.inter(
           fontSize: 12,
@@ -364,13 +326,11 @@ class MatCareTheme {
         ),
       ),
     );
-    _lightMode = previousLightMode;
-    return result;
   }
 
   static ThemeData get theme => buildTheme(Brightness.dark);
   static ThemeData get themeData => theme;
-  static ThemeData get lightTheme => buildTheme(Brightness.light);
+  static ThemeData get lightTheme => theme;
 }
 
 /// Keep backward-compatible alias used by existing files.

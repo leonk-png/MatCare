@@ -60,4 +60,44 @@ describe("notification API", () => {
     expect(response.status).toBe(200);
     expect(db.calls.find((call) => call.sql.includes("SELECT token FROM device_tokens"))?.params).toEqual(["account-a"]);
   });
+
+  it("sends scheduled education notifications idempotently", async () => {
+    const sentMessages: unknown[] = [];
+    class ScheduledFakeDb implements Database {
+      calls: Array<{ sql: string; params: unknown[] }> = [];
+      async query<Row>(sql: string, params: unknown[] = []): Promise<{ rows: Row[] }> {
+        this.calls.push({ sql, params });
+        let rows: unknown[] = [];
+        if (sql.includes("FROM pregnancy_profiles pp")) {
+          rows = [{
+            pregnancy_id: "preg-1",
+            user_id: "user-1",
+            token: "fcm-token-1",
+            pregnancy_start_date: "2026-06-01",
+            estimated_due_date: null,
+          }];
+        } else if (sql.includes("INSERT INTO notification_deliveries")) {
+          rows = [{ id: "delivery-1" }];
+        } else if (sql.includes("SELECT title FROM pregnancy_education")) {
+          rows = [{ title: "Your baby is the size of a mango" }];
+        }
+        return { rows: rows as Row[] };
+      }
+    }
+    const db = new ScheduledFakeDb();
+    const { sendScheduledEducationAndMilestoneNotifications } = await import("../src/services/notifications-api.js");
+    await sendScheduledEducationAndMilestoneNotifications(
+      db,
+      env,
+      async (_e, _t, msg) => {
+        sentMessages.push(msg);
+        return "sent";
+      },
+    );
+    expect(sentMessages.length).toBe(1);
+    expect((sentMessages[0] as { title: string }).title).toContain("Week");
+    expect((sentMessages[0] as { body: string }).body).toBe("Your baby is the size of a mango");
+    expect(db.calls.some((c) => c.sql.includes("UPDATE notification_deliveries SET status=$1"))).toBe(true);
+  });
 });
+

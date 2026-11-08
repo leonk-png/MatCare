@@ -33,8 +33,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   Future<void> _signUp() async {
     if (_busy ||
         _socialBusyProvider != null ||
-        !(_formKey.currentState?.validate() ?? false))
+        !(_formKey.currentState?.validate() ?? false)) {
       return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -411,33 +412,6 @@ class _RegisterSocialButton extends StatelessWidget {
         : background;
     return OutlinedButton(
       onPressed: enabled ? onPressed : null,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (loading)
-            SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: foreground,
-              ),
-            )
-          else if (isGoogle)
-            const GoogleBrandMark(size: 20)
-          else
-            Icon(icon, size: 22, color: foreground),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ],
-      ),
       style: OutlinedButton.styleFrom(
         foregroundColor: foreground,
         backgroundColor: background,
@@ -473,6 +447,33 @@ class _RegisterSocialButton extends StatelessWidget {
           }
           return BorderSide(color: border, width: 1);
         }),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (loading)
+            SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: foreground,
+              ),
+            )
+          else if (isGoogle)
+            const GoogleBrandMark(size: 20)
+          else
+            Icon(icon, size: 22, color: foreground),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
     );
   }

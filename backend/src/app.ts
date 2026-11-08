@@ -7,6 +7,8 @@ import { createHealthRecordRoutes } from "./services/health-records-api.js";
 import { createHealthcareRoutes } from "./services/healthcare-api.js";
 import { createAiRoutes } from "./services/ai-api.js";
 import { createNotificationRoutes, sendFcm, type PushSender } from "./services/notifications-api.js";
+import { createMaternalHealthRoutes } from "./services/maternal-health-api.js";
+import { createSubscriptionRoutes, createSubscriptionWebhookRoute } from "./services/subscription-api.js";
 import type { StorageService } from "./services/storage.js";
 import type { Database, Variables } from "./types/context.js";
 import { failure, HttpError, success } from "./utils/responses.js";
@@ -34,37 +36,33 @@ export function createApp(options: AppOptions = {}) {
 
   app.get("/api/health", (c) => success(c, { status: "ok", environment: c.env.APP_ENV ?? "development", version: c.env.API_VERSION ?? "1" }));
 
-  // Facility discovery is public and carries only a coarse map center, never a user identity.
+  // Facility discovery and subscription webhooks are public
   app.route("/api", createHealthcareRoutes(options));
+  app.route("/api", createSubscriptionWebhookRoute((c) => c.env.DATABASE_URL ? (options.databaseFactory ?? createDatabase)(c.env.DATABASE_URL) : null));
 
   const auth = authentication(options.verifyToken);
   app.use("/api/*", auth);
-  const privateRoutes = createPrivateRoutes(async (c) => {
+
+  const resolvePrivateContext = async (c: RequestContext) => {
     const connectionString = c.env.DATABASE_URL;
     if (!connectionString) throw new HttpError(503, "DATABASE_NOT_CONFIGURED", "The database service is not configured.");
     return {
       db: (options.databaseFactory ?? createDatabase)(connectionString),
       identity: c.get("identity"),
     };
-  });
-  app.route("/api", privateRoutes);
-  app.route("/api", createAiRoutes(options));
-  const resolveRecordContext = async (c: RequestContext) => {
-    if (!c.env.DATABASE_URL) throw new HttpError(503, "DATABASE_NOT_CONFIGURED", "The database service is not configured.");
-    return {
-      db: (options.databaseFactory ?? createDatabase)(c.env.DATABASE_URL),
-      identity: c.get("identity"),
-    };
   };
+
+  app.route("/api", createPrivateRoutes(resolvePrivateContext));
+  app.route("/api", createMaternalHealthRoutes(resolvePrivateContext));
+  app.route("/api", createSubscriptionRoutes(resolvePrivateContext));
+  app.route("/api", createAiRoutes(options));
+
   const storageFactory = options.storageFactory
     ? (c: RequestContext) => options.storageFactory!(c.env)
     : undefined;
-  app.route("/api", createHealthRecordRoutes(resolveRecordContext, storageFactory));
+  app.route("/api", createHealthRecordRoutes(resolvePrivateContext, storageFactory));
   app.route("/api", createNotificationRoutes({
-    resolve: async (c) => {
-      if (!c.env.DATABASE_URL) throw new HttpError(503, "DATABASE_NOT_CONFIGURED", "The database service is not configured.");
-      return { db: (options.databaseFactory ?? createDatabase)(c.env.DATABASE_URL), identity: c.get("identity") };
-    },
+    resolve: resolvePrivateContext,
     sender: options.notificationSender ?? ((env, token, message) => sendFcm(env, token, message, options.fetcher ?? fetch)),
     rateLimiter: options.notificationRateLimiter,
   }));
@@ -79,3 +77,4 @@ export function createApp(options: AppOptions = {}) {
 }
 
 export const app = createApp();
+

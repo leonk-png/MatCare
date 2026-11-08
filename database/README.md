@@ -19,6 +19,7 @@ psql $env:DATABASE_URL -f database/migrations/007_create_realtime_smoke_events.s
 psql $env:DATABASE_URL -f database/migrations/008_extend_health_records_for_private_files.sql
 psql $env:DATABASE_URL -f database/migrations/009_create_healthcare_facilities.sql
 psql $env:DATABASE_URL -f database/migrations/010_create_notifications.sql
+psql $env:DATABASE_URL -f database/migrations/011_create_maternal_health_tracking.sql
 ```
 
 4. For development only, run `psql $env:DATABASE_URL -f database/seeds/development_seed.sql`.
