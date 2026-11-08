@@ -401,32 +401,78 @@ class _RegisterSocialButton extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final isGoogle = label.toLowerCase().contains('google');
     final background = isGoogle
-        ? (dark ? const Color(0xFF131314) : Colors.white)
+        ? const Color(0xFFFFFFFF)
         : (dark ? Colors.white : Colors.black);
     final foreground = isGoogle
-        ? (dark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F))
+        ? const Color(0xFF000000)
         : (dark ? Colors.black : Colors.white);
     final border = isGoogle
-        ? (dark ? const Color(0xFF8E918F) : const Color(0xFF747775))
+        ? const Color(0xFFDADCE0)
         : background;
-    return OutlinedButton.icon(
+    return OutlinedButton(
       onPressed: enabled ? onPressed : null,
-      icon: loading
-          ? const SizedBox.square(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (loading)
+            SizedBox.square(
               dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: foreground,
+              ),
             )
-          : isGoogle
-          ? const GoogleBrandMark(size: 22)
-          : Icon(icon, size: 22, color: foreground),
-      label: Text(label),
+          else if (isGoogle)
+            const GoogleBrandMark(size: 20)
+          else
+            Icon(icon, size: 22, color: foreground),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
       style: OutlinedButton.styleFrom(
         foregroundColor: foreground,
         backgroundColor: background,
-        minimumSize: const Size.fromHeight(50),
-        side: BorderSide(color: border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        minimumSize: const Size.fromHeight(52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        side: BorderSide(color: border, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(
+          fontSize: 14,
+          height: 1.4,
+          fontWeight: FontWeight.w600,
+        ),
+        overlayColor: isGoogle
+            ? const Color(0xFFF8F9FA)
+            : foreground.withValues(alpha: .08),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ).copyWith(
+        backgroundColor: isGoogle
+            ? WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.pressed)) {
+                  return const Color(0xFFF8F9FA);
+                }
+                return const Color(0xFFFFFFFF);
+              })
+            : null,
+        side: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.focused)) {
+            return const BorderSide(color: Color(0xFF4285F4), width: 2);
+          }
+          if (states.contains(WidgetState.disabled)) {
+            return BorderSide(color: border.withValues(alpha: .45));
+          }
+          return BorderSide(color: border, width: 1);
+        }),
       ),
     );
   }

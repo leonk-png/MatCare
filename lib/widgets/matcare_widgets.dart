@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -330,63 +328,22 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
   }
 }
 
-/// Paints Google's original four-color G mark.
+/// Google's official sign-in mark from the Google Identity asset set.
 class GoogleBrandMark extends StatelessWidget {
   final double size;
   const GoogleBrandMark({super.key, this.size = 22});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Image.asset(
+      'assets/google_g_logo.png',
       width: size,
       height: size,
-      child: CustomPaint(painter: _GoogleGPainter()),
+      fit: BoxFit.contain,
+      semanticLabel: 'Google',
+      excludeFromSemantics: true,
     );
   }
-}
-
-class _GoogleGPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.shortestSide / 2;
-    final ringRadius = radius * .79;
-    final strokeWidth = radius * .34;
-    final ringBounds = Rect.fromCircle(center: center, radius: ringRadius);
-
-    void drawArc(double start, double sweep, Color color) {
-      canvas.drawArc(
-        ringBounds,
-        start,
-        sweep,
-        false,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth
-          ..strokeCap = StrokeCap.butt,
-      );
-    }
-
-    // Canvas angles increase clockwise: green lower-right, yellow lower-left,
-    // red upper-left, and blue upper-right. The missing right-side arc forms
-    // the opening of the G, while the blue crossbar completes its letterform.
-    drawArc(0, math.pi / 2, const Color(0xFF34A853));
-    drawArc(math.pi / 2, math.pi / 2, const Color(0xFFFBBC05));
-    drawArc(math.pi, math.pi / 2, const Color(0xFFEA4335));
-    drawArc(3 * math.pi / 2, math.pi / 2, const Color(0xFF4285F4));
-
-    final bar = Rect.fromLTRB(
-      center.dx - radius * .02,
-      center.dy - strokeWidth / 2,
-      size.width,
-      center.dy + strokeWidth / 2,
-    );
-    canvas.drawRect(bar, Paint()..color = const Color(0xFF4285F4));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Legacy wrapper — kept for backward compatibility.
