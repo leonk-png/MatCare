@@ -173,7 +173,6 @@ class MatCareNotificationService {
       _api().post<Object?>('/api/notifications/test', const {}, (data) => data);
 
   WorkerApiClient _api() => WorkerApiClient(
-    baseUrl: const String.fromEnvironment('MATCARE_API_BASE_URL'),
     accessToken: NeonAuthService().accessToken,
   );
 

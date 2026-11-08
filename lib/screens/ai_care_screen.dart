@@ -22,11 +22,7 @@ class AiCareScreen extends StatefulWidget {
 class _AiCareScreenState extends State<AiCareScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
-  late final AiAssistantService _service =
-      widget.service ??
-      (WorkerApiClient.canUseRemoteApi
-          ? WorkerAiAssistantService.fromAppConfig()
-          : const DemoAiAssistantService());
+  late AiAssistantService _service;
   final List<_ChatMessage> _messages = [];
   bool _sending = false;
   String? _error;
@@ -38,6 +34,11 @@ class _AiCareScreenState extends State<AiCareScreen> {
   @override
   void initState() {
     super.initState();
+    _service =
+        widget.service ??
+        (WorkerApiClient.canUseRemoteApi
+            ? WorkerAiAssistantService.fromAppConfig()
+            : const DemoAiAssistantService());
     _loadContext();
   }
 
@@ -163,9 +164,15 @@ class _AiCareScreenState extends State<AiCareScreen> {
     }
   }
 
-  String _friendlyError(Object error) => error is WorkerApiException
-      ? error.message
-      : 'MatCare AI could not respond. Check your connection or try again.';
+  String _friendlyError(Object error) {
+    if (error is WorkerApiException) {
+      if (error.code == 'API_URL_NOT_CONFIGURED') {
+        return 'MatCare API URL is not configured. Switch to Demo mode or set MATCARE_API_BASE_URL.';
+      }
+      return error.message;
+    }
+    return 'MatCare AI could not respond. Check your connection or try again.';
+  }
 
   Future<void> _capturePostHogEvent(String event) async {
     try {
@@ -267,21 +274,34 @@ class _AiCareScreenState extends State<AiCareScreen> {
         ),
         Semantics(
           label: _service.sendsToExternalProvider
-              ? 'Gemini API configured; connection is checked when you send.'
-              : 'Local demo mode. A live AI service is not connected.',
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: MatCareTheme.inputSurface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: MatCareTheme.border),
-            ),
-            child: Text(
-              _service.sendsToExternalProvider ? 'Gemini' : 'Demo',
-              style: TextStyle(
-                color: MatCareTheme.accentHeadline,
-                fontWeight: FontWeight.w700,
-                fontSize: 11,
+              ? 'Gemini API configured; tap to switch to local demo mode.'
+              : 'Local demo mode. Tap to switch to Gemini mode.',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              setState(() {
+                _service = _service.sendsToExternalProvider
+                    ? const DemoAiAssistantService()
+                    : (WorkerApiClient.canUseRemoteApi
+                        ? WorkerAiAssistantService.fromAppConfig()
+                        : const DemoAiAssistantService());
+                _error = null;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: MatCareTheme.inputSurface,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: MatCareTheme.border),
+              ),
+              child: Text(
+                _service.sendsToExternalProvider ? 'Gemini' : 'Demo',
+                style: TextStyle(
+                  color: MatCareTheme.accentHeadline,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                ),
               ),
             ),
           ),
@@ -462,6 +482,17 @@ class _AiCareScreenState extends State<AiCareScreen> {
         Icon(Icons.error_outline_rounded, color: MatCareTheme.emergency),
         const SizedBox(width: 8),
         Expanded(child: Text(_error!, style: MatCareTheme.captionText)),
+        if (_service.sendsToExternalProvider)
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _service = const DemoAiAssistantService();
+                _error = null;
+              });
+              _retry();
+            },
+            child: const Text('Use Demo'),
+          ),
         TextButton(
           onPressed: _lastMessage == null ? null : _retry,
           child: const Text('Retry'),

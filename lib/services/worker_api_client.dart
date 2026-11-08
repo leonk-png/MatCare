@@ -6,10 +6,7 @@ import 'package:http/http.dart' as http;
 import 'neon_auth_service.dart';
 
 typedef AccessTokenProvider = Future<String?> Function();
-const _apiBaseUrl = String.fromEnvironment(
-  'MATCARE_API_BASE_URL',
-  defaultValue: 'http://localhost:8787',
-);
+const _apiBaseUrl = String.fromEnvironment('MATCARE_API_BASE_URL');
 
 class WorkerApiException implements Exception {
   const WorkerApiException(this.statusCode, this.code, this.message);

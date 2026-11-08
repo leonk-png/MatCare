@@ -125,7 +125,6 @@ class WorkerAiAssistantService implements AiAssistantService {
 
   factory WorkerAiAssistantService.fromAppConfig() => WorkerAiAssistantService(
     client: WorkerApiClient(
-      baseUrl: const String.fromEnvironment('MATCARE_API_BASE_URL'),
       accessToken: NeonAuthService().accessToken,
     ),
   );
