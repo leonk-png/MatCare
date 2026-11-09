@@ -24,11 +24,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../data/weekly_milestones.dart';
+import '../screens/companion_view_screen.dart';
 import '../services/ai_assistant_service.dart';
+import '../services/companion_share_service.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../utils/pregnancy_timeline.dart';
+import '../widgets/baby_milestone_card.dart';
 
 /// MatCare Tracker screen starter.
 /// Connect the callbacks and replace demo pregnancy content with your saved data.
@@ -252,6 +257,16 @@ class _TrackerScreenState extends State<TrackerScreen> {
         ),
       ),
       IconButton.filled(
+        tooltip: 'Share with partner',
+        onPressed: _showShareSheet,
+        style: IconButton.styleFrom(
+          backgroundColor: blush,
+          foregroundColor: pink,
+        ),
+        icon: Icon(Icons.share_rounded),
+      ),
+      const SizedBox(width: 8),
+      IconButton.filled(
         tooltip: 'Pregnancy calendar',
         onPressed: () => changeWeek(currentWeek),
         style: IconButton.styleFrom(
@@ -262,6 +277,216 @@ class _TrackerScreenState extends State<TrackerScreen> {
       ),
     ],
   );
+
+  Future<void> _showShareSheet() async {
+    final nameController = TextEditingController();
+    bool generating = false;
+    String? generatedUrl;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: MatCareTheme.inputSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: MediaQuery.viewInsetsOf(ctx).bottom + 32,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Handle
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: MatCareTheme.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Title
+              Row(children: [
+                Icon(Icons.people_alt_rounded, color: pink, size: 22),
+                const SizedBox(width: 10),
+                Text(
+                  'Share with Partner / Family',
+                  style: TextStyle(
+                    color: MatCareTheme.mainText,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                'Generate a read-only link so your partner or support person can follow your journey.',
+                style: TextStyle(
+                  color: MatCareTheme.secondaryText,
+                  fontSize: 13,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Name field
+              TextField(
+                controller: nameController,
+                style: TextStyle(color: MatCareTheme.mainText),
+                decoration: InputDecoration(
+                  hintText: "Companion's name (optional)",
+                  hintStyle: TextStyle(color: MatCareTheme.secondaryText),
+                  filled: true,
+                  fillColor: MatCareTheme.tintedSurface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  prefixIcon: Icon(Icons.person_outline, color: MatCareTheme.secondaryText),
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (generatedUrl != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: MatCareTheme.tintedSurface,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                        generatedUrl!,
+                        style: TextStyle(
+                          color: MatCareTheme.secondaryText,
+                          fontSize: 11,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.copy_rounded, color: pink, size: 20),
+                      tooltip: 'Copy link',
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(text: generatedUrl!),
+                        );
+                        if (ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(content: Text('Link copied!')),
+                          );
+                        }
+                      },
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                // Preview in app
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    final snap = CompanionShareService.decode(
+                      generatedUrl!.replaceFirst('matcare://companion?token=', ''),
+                    );
+                    if (snap != null && context.mounted) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => CompanionViewScreen(snapshot: snap),
+                        ),
+                      );
+                    }
+                  },
+                  icon: Icon(Icons.visibility_rounded),
+                  label: const Text('Preview companion view'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: pink,
+                    side: BorderSide(color: pink.withValues(alpha: .3)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    minimumSize: const Size(double.infinity, 48),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              // Generate / Copy button
+              FilledButton.icon(
+                onPressed: generating
+                    ? null
+                    : () async {
+                        setSheet(() => generating = true);
+                        final dueDateStr = activeDueDate == null
+                            ? ''
+                            : '${activeDueDate!.day} ${_monthName(activeDueDate!.month)} ${activeDueDate!.year}';
+                        final token = await CompanionShareService.generateToken(
+                          week: selectedWeek,
+                          dueDate: dueDateStr,
+                          bagItems: const [
+                            'Clinic card / records',
+                            'Baby clothes and blanket',
+                            'Mum\'s comfortable clothes',
+                          ],
+                          packedItems: const {'Clinic card / records'},
+                          appointments: const [],
+                          companionName: nameController.text.trim(),
+                        );
+                        final url = CompanionShareService.shareUrl(token);
+                        await Clipboard.setData(ClipboardData(text: url));
+                        setSheet(() {
+                          generating = false;
+                          generatedUrl = url;
+                        });
+                      },
+                icon: generating
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: MatCareTheme.mainText,
+                        ),
+                      )
+                    : Icon(generatedUrl == null
+                        ? Icons.link_rounded
+                        : Icons.refresh_rounded),
+                label: Text(
+                  generating
+                      ? 'Generating...'
+                      : generatedUrl == null
+                          ? 'Generate & Copy Link'
+                          : 'Regenerate Link',
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: pink,
+                  foregroundColor: MatCareTheme.mainText,
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _monthName(int month) => const [
+        '',
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      ][month];
 
   Widget _progressCard() {
     final tri1Progress = (selectedWeek / 13).clamp(0.0, 1.0);
@@ -687,116 +912,20 @@ class _TrackerScreenState extends State<TrackerScreen> {
       if (velocity > 80 && selectedWeek > 4) changeWeek(selectedWeek - 1);
     },
     child: AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      child: Container(
+      duration: const Duration(milliseconds: 320),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: child,
+      ),
+      child: BabyMilestoneCard(
         key: ValueKey(selectedWeek),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: MatCareTheme.tintedSurface,
-          borderRadius: BorderRadius.circular(25),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "YOUR BABY'S GROWTH",
-                        style: TextStyle(
-                          color: pink,
-                          fontSize: 10,
-                          letterSpacing: 1.1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Week $selectedWeek',
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'Around the size of a $babySize',
-                        style: TextStyle(color: muted, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 94,
-                  height: 94,
-                  decoration: BoxDecoration(
-                    color: MatCareTheme.blushPink,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      _fruitEmoji(babySize),
-                      style: TextStyle(fontSize: 48),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 15),
-            Text(
-              selectedWeek < 14
-                  ? 'Your baby is developing rapidly. Each week brings new changes.'
-                  : selectedWeek < 28
-                  ? 'Your baby continues to grow as you move through this stage.'
-                  : 'You are getting closer to meeting your little one. Keep attending your antenatal visits.',
-              style: TextStyle(color: ink, fontSize: 13.5, height: 1.5),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              'Illustrative size comparison only. Development varies between pregnancies.',
-              style: TextStyle(color: muted, fontSize: 10.5, height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: selectedWeek > 4
-                        ? () => changeWeek(selectedWeek - 1)
-                        : null,
-                    style: _outlineButton(),
-                    child: Text('Previous'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: selectedWeek < 40
-                        ? () => changeWeek(selectedWeek + 1)
-                        : null,
-                    style: _outlineButton(),
-                    child: Text('Next'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        week: selectedWeek,
+        onPrevious: selectedWeek > 4 ? () => changeWeek(selectedWeek - 1) : null,
+        onNext: selectedWeek < 40 ? () => changeWeek(selectedWeek + 1) : null,
       ),
     ),
   );
 
-  ButtonStyle _outlineButton() => OutlinedButton.styleFrom(
-    foregroundColor: pink,
-    side: BorderSide(color: pink.withValues(alpha: .25)),
-    minimumSize: const Size(0, 44),
-    padding: const EdgeInsets.symmetric(horizontal: 5),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-  );
 
   Widget _educationSection() {
     const names = [
@@ -1185,16 +1314,6 @@ class _TrackerScreenState extends State<TrackerScreen> {
     ),
   );
 
-  String _fruitEmoji(String fruit) => switch (fruit) {
-    'lime' => '🍋',
-    'avocado' => '🥑',
-    'banana' => '🍌',
-    'corn' => '🌽',
-    'papaya' => '🍈',
-    'coconut' => '🥥',
-    'pineapple' => '🍍',
-    _ => '🎃',
-  };
 }
 
 class _Tool {

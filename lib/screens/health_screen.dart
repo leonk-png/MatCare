@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models/health_record.dart';
@@ -56,6 +57,13 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
   List<AppointmentItem> _savedAppointments = [];
   List<HealthRecord> _healthRecords = [];
   BloodPressureReading? _latestBp;
+  WeightReading? _latestWeight;
+  MoodReading? _latestMood;
+  SymptomLog? _latestSymptoms;
+  WellnessLog _wellness = WellnessLog(date: DateTime.now());
+  List<ContractionLog> _contractions = [];
+  int _pendingSyncCount = 0;
+  bool _isSyncing = false;
   bool _loading = true;
   List<MedicationItem> _medications = const [];
   final List<String> _bagItems = <String>[
@@ -111,6 +119,13 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
         appointments = await MaternalHealthStorage.getAppointments();
       }
       final bp = await MaternalHealthStorage.getLatestBloodPressure();
+      final weight = await MaternalHealthStorage.getLatestWeight();
+      final mood = await MaternalHealthStorage.getLatestMood();
+      final symptoms = await MaternalHealthStorage.getTodaySymptoms();
+      final wellness = await MaternalHealthStorage.getTodayWellnessLog();
+      final kickCount = await MaternalHealthStorage.getKickCount();
+      final contractions = await MaternalHealthStorage.getContractionHistory();
+      final pendingCount = (await MaternalHealthStorage.getPendingSyncActions()).length;
       final medications = await MaternalHealthStorage.getMedications();
 
       List<HealthRecord> records = [];
@@ -127,13 +142,45 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
         setState(() {
           _savedAppointments = appointments;
           _latestBp = bp;
+          _latestWeight = weight;
+          _latestMood = mood;
+          _latestSymptoms = symptoms;
+          _wellness = wellness;
+          _kickCount = kickCount;
+          _contractions = contractions;
+          _pendingSyncCount = pendingCount;
           _medications = medications;
           _healthRecords = records;
           _loading = false;
         });
       }
+
+      if (WorkerApiClient.canUseRemoteApi) {
+        _syncPendingRecords();
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _syncPendingRecords() async {
+    if (_isSyncing || !WorkerApiClient.canUseRemoteApi) return;
+    _isSyncing = true;
+    try {
+      final client = WorkerApiClient(accessToken: () => NeonAuthService().accessToken());
+      final synced = await MaternalHealthStorage.syncAllPending(client);
+      final remaining = (await MaternalHealthStorage.getPendingSyncActions()).length;
+      if (mounted) {
+        setState(() {
+          _pendingSyncCount = remaining;
+          _isSyncing = false;
+        });
+        if (synced > 0) {
+          _message('$synced health record${synced > 1 ? 's' : ''} synced to MatCare cloud.');
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isSyncing = false);
     }
   }
 
@@ -272,7 +319,7 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
       Row(children: [
         Expanded(child: _miniStat(Icons.calendar_month_rounded, 'Next appointment', '20 Oct · 9:30 AM', _softPink)),
         const SizedBox(width: 10),
-        Expanded(child: _miniStat(Icons.medication_rounded, 'Medicine due', _medications.isNotEmpty && _medications.every((m) => m.takenToday) ? 'All checked' : '${_medications.where((m) => !m.takenToday).length} dose(s) due', _orange)),
+        Expanded(child: _miniStat(Icons.directions_run_rounded, 'Kicks today', _kickCount == 0 ? 'None yet' : '$_kickCount kicks', _softPink)),
       ]),
       const SizedBox(height: 15),
       Container(height: 1, color: _border),
@@ -442,7 +489,16 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
   }
 
   Widget _trackerCard() => _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _cardTitle(Icons.monitor_heart_outlined, 'Health tracker', 'Log readings and notice changes over time.'),
+    Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: _cardTitle(Icons.monitor_heart_outlined, 'Health tracker', 'Log readings and notice changes over time.'),
+        ),
+        const SizedBox(width: 8),
+        _syncBadge(),
+      ],
+    ),
     const SizedBox(height: 12),
     TabBar(
       controller: _trackerTabs, isScrollable: true, tabAlignment: TabAlignment.start,
@@ -451,21 +507,19 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
       tabs: _trackerLabels.map((label) => Tab(text: label)).toList(),
     ),
     SizedBox(height: 130, child: TabBarView(controller: _trackerTabs, children: [
-      _trackerEmpty(Icons.spa_outlined, 'No wellness logs yet', 'Add how you feel, water and sleep.'),
-      _trackerEmpty(Icons.monitor_weight_outlined, 'Weight not recorded', 'Log a reading to start your trend.'),
-      _latestBp == null
-          ? _trackerEmpty(Icons.favorite_outline, 'No BP readings yet', 'Record your blood pressure below.')
-          : _trackerEmpty(Icons.favorite_outline, _latestBp!.display, 'Last recorded ${DateFormat('d MMM, h:mm a').format(_latestBp!.recordedAt)}'),
-      _trackerEmpty(Icons.mood_outlined, 'Mood check-in', 'Your feelings matter. Log a mood today.'),
-      _trackerEmpty(Icons.healing_outlined, 'No symptoms logged', 'Record symptoms so you can discuss them at your visit.'),
+      _wellnessTab(),
+      _weightTab(),
+      _bpTab(),
+      _moodTab(),
+      _symptomsTab(),
     ])),
-    const SizedBox(height: 8),
+    const SizedBox(height: 10),
     Wrap(spacing: 8, runSpacing: 8, children: [
-      _outlineAction(Icons.favorite_border, 'Log BP', () => _showBpDialog()),
+      _outlineAction(Icons.favorite_border, 'Log BP', _showBpDialog),
+      _outlineAction(Icons.monitor_weight_outlined, 'Log weight', _showWeightDialog),
       _outlineAction(Icons.mood, 'Log mood', _openMoodLog),
-      _outlineAction(Icons.water_drop_outlined, 'Water', () => _message('Water intake logged.')),
-      _outlineAction(Icons.bedtime_outlined, 'Sleep', () => _message('Sleep log opened.')),
-      _outlineAction(Icons.add_chart, 'Symptoms', () => _message('Symptom log opened.')),
+      _outlineAction(Icons.add_chart, 'Log symptoms', _openSymptomDialog),
+      _outlineAction(Icons.bedtime_outlined, 'Log sleep', _showSleepDialog),
     ]),
     const SizedBox(height: 12),
     Container(height: 1, color: _border),
@@ -477,6 +531,220 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
     ),
     if (_showDanger) _dangerAlert(),
   ]));
+
+  Widget _syncBadge() {
+    final isOnline = WorkerApiClient.canUseRemoteApi;
+    return InkWell(
+      onTap: _pendingSyncCount > 0 && isOnline ? _syncPendingRecords : null,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: _pendingSyncCount > 0
+              ? MatCareTheme.warning.withValues(alpha: 0.15)
+              : _green.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: _pendingSyncCount > 0 ? MatCareTheme.warning : _green,
+            width: 0.8,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _pendingSyncCount > 0
+                  ? Icons.cloud_queue_rounded
+                  : Icons.cloud_done_rounded,
+              size: 13,
+              color: _pendingSyncCount > 0 ? MatCareTheme.warning : _green,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              _pendingSyncCount > 0
+                  ? '$_pendingSyncCount unsynced'
+                  : (isOnline ? 'Cloud synced' : 'Saved locally'),
+              style: TextStyle(
+                color: _pendingSyncCount > 0 ? MatCareTheme.warning : _green,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _wellnessTab() => Center(
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.remove_circle_outline, size: 18),
+                  onPressed: _wellness.waterGlasses > 0 ? () => _quickWater(-1) : null,
+                  color: _softPink,
+                ),
+                Text(
+                  '${_wellness.waterGlasses}/8',
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_circle_outline, size: 18),
+                  onPressed: () => _quickWater(1),
+                  color: _softPink,
+                ),
+              ],
+            ),
+            const Text('Water glasses today', style: TextStyle(fontSize: 10.5, color: MatCareTheme.secondaryText)),
+          ],
+        ),
+        Container(width: 1, height: 50, color: _border),
+        InkWell(
+          onTap: _showSleepDialog,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _wellness.sleepHours > 0 ? '${_wellness.sleepHours.toStringAsFixed(1)} hrs' : 'Log sleep',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: _wellness.sleepHours > 0 ? MatCareTheme.white : _softPink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text('Sleep recorded', style: TextStyle(fontSize: 10.5, color: MatCareTheme.secondaryText)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _weightTab() => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (_latestWeight == null)
+          _trackerEmpty(Icons.monitor_weight_outlined, 'No weight logged yet', 'Log a reading to track your maternal weight.')
+        else ...[
+          Text(
+            _latestWeight!.display,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Recorded ${DateFormat('d MMM yyyy, h:mm a').format(_latestWeight!.recordedAt)}',
+            style: const TextStyle(fontSize: 10.5, color: MatCareTheme.secondaryText),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _bpTab() => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (_latestBp == null)
+          _trackerEmpty(Icons.favorite_outline, 'No BP readings yet', 'Record your blood pressure to monitor cardiovascular health.')
+        else ...[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _latestBp!.display,
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(width: 8),
+              _bpBadge(_latestBp!.systolic, _latestBp!.diastolic),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Recorded ${DateFormat('d MMM, h:mm a').format(_latestBp!.recordedAt)}',
+            style: const TextStyle(fontSize: 10.5, color: MatCareTheme.secondaryText),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _bpBadge(int sys, int dia) {
+    final isUrgent = sys >= 140 || dia >= 90;
+    final isElevated = sys >= 120 && sys < 140 && dia < 90;
+    final color = isUrgent ? _danger : (isElevated ? _orange : _green);
+    final label = isUrgent ? 'URGENT' : (isElevated ? 'ELEVATED' : 'NORMAL');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color, width: 0.8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+
+  Widget _moodTab() => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (_latestMood == null)
+          _trackerEmpty(Icons.mood_outlined, 'Mood check-in', 'Your emotional wellbeing matters. Tap below to log today’s mood.')
+        else ...[
+          Text(
+            _latestMood!.mood,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Logged ${DateFormat('d MMM, h:mm a').format(_latestMood!.recordedAt)}',
+            style: const TextStyle(fontSize: 10.5, color: MatCareTheme.secondaryText),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _symptomsTab() {
+    if (_latestSymptoms == null || _latestSymptoms!.symptoms.isEmpty) {
+      return _trackerEmpty(Icons.healing_outlined, 'No symptoms logged today', 'Record any discomfort so your midwife or OB-GYN can review.');
+    }
+    return Center(
+      child: SingleChildScrollView(
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          alignment: WrapAlignment.center,
+          children: _latestSymptoms!.symptoms
+              .map(
+                (s) => Chip(
+                  label: Text(s, style: const TextStyle(fontSize: 11)),
+                  backgroundColor: _softPink.withValues(alpha: 0.15),
+                  side: BorderSide(color: _softPink.withValues(alpha: 0.4)),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    );
+  }
 
   Widget _trackerEmpty(IconData icon, String title, String subtitle) => Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
     Icon(icon, color: _softPink, size: 25), SizedBox(height: 7), Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
@@ -854,53 +1122,619 @@ class _HealthScreenState extends State<HealthScreen> with TickerProviderStateMix
         }
         if (!mounted || !dialogContext.mounted) return;
         Navigator.pop(dialogContext);
-        setState(() { _latestBp = reading; _showDanger = top >= 140 || bottom >= 90; });
+        final pending = (await MaternalHealthStorage.getPendingSyncActions()).length;
+        setState(() {
+          _latestBp = reading;
+          _showDanger = top >= 140 || bottom >= 90;
+          _pendingSyncCount = pending;
+        });
         if (top >= 140 || bottom >= 90) {
           _message('High blood pressure reading. Seek urgent medical assessment.');
         } else {
           _message('Reading saved locally: $top/$bottom mmHg.');
         }
+        if (WorkerApiClient.canUseRemoteApi) _syncPendingRecords();
       }, child: const Text('Save reading'))],
     ));
   }
 
+  void _showWeightDialog() {
+    final controller = TextEditingController(
+      text: _latestWeight != null ? _latestWeight!.value.toString() : '',
+    );
+    String selectedUnit = _latestWeight?.unit ?? 'kg';
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: _surface,
+          title: const Text('Record weight'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Weight ($selectedUnit)',
+                  hintText: selectedUnit == 'kg' ? 'e.g. 68.5' : 'e.g. 150.0',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ChoiceChip(
+                    label: const Text('kg'),
+                    selected: selectedUnit == 'kg',
+                    onSelected: (val) => setDialogState(() => selectedUnit = 'kg'),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('lb'),
+                    selected: selectedUnit == 'lb',
+                    onSelected: (val) => setDialogState(() => selectedUnit = 'lb'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final val = double.tryParse(controller.text);
+                if (val == null || val <= 20 || val >= 300) {
+                  _message('Please enter a valid weight.');
+                  return;
+                }
+                final reading = WeightReading(
+                  value: val,
+                  unit: selectedUnit,
+                  recordedAt: DateTime.now(),
+                );
+                await MaternalHealthStorage.saveWeight(reading);
+                if (!mounted || !dialogContext.mounted) return;
+                Navigator.pop(dialogContext);
+                final pending = (await MaternalHealthStorage.getPendingSyncActions()).length;
+                setState(() {
+                  _latestWeight = reading;
+                  _pendingSyncCount = pending;
+                });
+                _message('Weight saved: ${reading.display}');
+                if (WorkerApiClient.canUseRemoteApi) _syncPendingRecords();
+              },
+              child: const Text('Save weight'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _openMoodLog() => showModalBottomSheet<void>(
-    context: context, backgroundColor: _surface, showDragHandle: true,
-    builder: (context) => Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 28), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('How are you feeling?', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, fontFamily: 'Georgia')),
-      const SizedBox(height: 14), Wrap(spacing: 9, runSpacing: 9, children: [
-        for (final mood in ['😊 Good', '🙂 Okay', '😟 Worried', '😔 Low', '😣 Overwhelmed'])
-          ActionChip(label: Text(mood), backgroundColor: _background, onPressed: () { Navigator.pop(context); _message('Mood saved locally: $mood'); }),
-      ]),
-      SizedBox(height: 12), Text('If you feel persistently low or unsafe, reach out to a trusted person or health professional.', style: TextStyle(color: _muted, fontSize: 12)),
-    ])),
+    context: context,
+    backgroundColor: _surface,
+    showDragHandle: true,
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'How are you feeling?',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Georgia',
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 9,
+            runSpacing: 9,
+            children: [
+              for (final mood in [
+                '😊 Good',
+                '🙂 Okay',
+                '😟 Worried',
+                '😔 Low',
+                '😣 Overwhelmed',
+                '😴 Exhausted',
+                '✨ Energized',
+              ])
+                ActionChip(
+                  label: Text(mood),
+                  backgroundColor: _latestMood?.mood == mood ? _softPink.withValues(alpha: 0.25) : _background,
+                  side: BorderSide(
+                    color: _latestMood?.mood == mood ? _softPink : _border,
+                  ),
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    final reading = MoodReading(
+                      mood: mood,
+                      recordedAt: DateTime.now(),
+                    );
+                    await MaternalHealthStorage.saveMood(reading);
+                    final pending = (await MaternalHealthStorage.getPendingSyncActions()).length;
+                    if (mounted) {
+                      setState(() {
+                        _latestMood = reading;
+                        _pendingSyncCount = pending;
+                      });
+                      _message('Mood logged: $mood');
+                      if (WorkerApiClient.canUseRemoteApi) _syncPendingRecords();
+                    }
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'If you feel persistently low, anxious, or overwhelmed, reach out to your maternity team or a trusted person.',
+            style: TextStyle(color: _muted, fontSize: 11.5, height: 1.4),
+          ),
+        ],
+      ),
+    ),
   );
 
-  void _openKickCounter() => showModalBottomSheet<void>(
-    context: context, backgroundColor: _surface, isScrollControlled: true, showDragHandle: true,
-    builder: (context) => StatefulBuilder(builder: (context, setSheetState) => Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 30), child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Text('Kick counter', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: 'Georgia')),
-        SizedBox(height: 6), Text('Count your baby’s movements. Follow the guidance from your maternity team.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12)),
-        SizedBox(height: 22), Text('$_kickCount', style: TextStyle(fontSize: 54, fontWeight: FontWeight.w800, color: _softPink)),
-        Text('movements counted', style: TextStyle(color: _muted)), SizedBox(height: 20),
-        SizedBox(width: 150, height: 150, child: FilledButton(onPressed: () { setSheetState(() => _kickCount++); setState(() {}); }, style: FilledButton.styleFrom(shape: CircleBorder(), backgroundColor: _pink), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.touch_app_rounded, size: 35), SizedBox(height: 5), Text('TAP TO COUNT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))]))),
-        const SizedBox(height: 15), TextButton(onPressed: () { setSheetState(() => _kickCount = 0); setState(() => _kickCount = 0); }, child: const Text('Reset session')),
-        if (_kickCount >= 10) Text('10 movements reached. Save your session and follow your clinic’s advice.', textAlign: TextAlign.center, style: TextStyle(color: _green, fontSize: 12)),
-        SizedBox(height: 5), Text('If movements are reduced or feel different from your baby’s usual pattern, contact your maternity unit promptly — do not wait for the counter to finish.', textAlign: TextAlign.center, style: TextStyle(color: _softPink, fontSize: 11, height: 1.4)),
-      ]),
-    )),
-  );
+  void _openSymptomDialog() {
+    final commonSymptoms = [
+      'Nausea / morning sickness',
+      'Fatigue / low energy',
+      'Heartburn / indigestion',
+      'Mild backache',
+      'Pelvic pressure',
+      'Swelling in feet/ankles',
+      'Headache',
+      'Leg cramps',
+      'Mood swings',
+      'Constipation',
+      'Trouble sleeping',
+    ];
+    final selected = Set<String>.from(_latestSymptoms?.symptoms ?? []);
 
-  void _openContractionTimer() => showModalBottomSheet<void>(
-    context: context, backgroundColor: _surface, showDragHandle: true,
-    builder: (context) => Padding(padding: const EdgeInsets.fromLTRB(22, 8, 22, 28), child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.timer_outlined, color: _softPink, size: 38), SizedBox(height: 8),
-      const Text('Contraction timer', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold, fontFamily: 'Georgia')),
-      SizedBox(height: 7), Text('This demo screen shows where contraction timing belongs. Add a stopwatch and interval history before release.', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 12, height: 1.5)),
-      SizedBox(height: 12), _card(child: Column(children: [Text('00:00', style: TextStyle(fontSize: 38, fontWeight: FontWeight.bold, color: _softPink)), Text('Duration · Interval not recorded', style: TextStyle(color: _muted, fontSize: 11))])),
-      const SizedBox(height: 14), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () => _message('Add start/stop timer and contraction interval tracking.'), icon: const Icon(Icons.play_arrow_rounded), label: const Text('Start contraction'))),
-      SizedBox(height: 10), Text('Do not rely on a timer alone to decide when to seek care. Contact your maternity team if you are concerned or have warning signs.', textAlign: TextAlign.center, style: TextStyle(color: _softPink, fontSize: 11, height: 1.4)),
-    ])),
-  );
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surface,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(context).viewInsets.bottom + 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Log symptoms today',
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Georgia',
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Select symptoms you are experiencing so you can discuss them with your care team.',
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: commonSymptoms.map((symptom) {
+                  final active = selected.contains(symptom);
+                  return FilterChip(
+                    label: Text(symptom),
+                    selected: active,
+                    selectedColor: _softPink.withValues(alpha: 0.25),
+                    backgroundColor: _background,
+                    side: BorderSide(color: active ? _softPink : _border),
+                    onSelected: (val) {
+                      setSheetState(() {
+                        if (val) {
+                          selected.add(symptom);
+                        } else {
+                          selected.remove(symptom);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    final log = SymptomLog(
+                      symptoms: selected.toList(),
+                      recordedAt: DateTime.now(),
+                    );
+                    await MaternalHealthStorage.saveSymptoms(log);
+                    final pending = (await MaternalHealthStorage.getPendingSyncActions()).length;
+                    if (mounted) {
+                      setState(() {
+                        _latestSymptoms = log;
+                        _pendingSyncCount = pending;
+                      });
+                      _message(
+                        selected.isEmpty
+                            ? 'Symptoms cleared.'
+                            : '${selected.length} symptom(s) recorded locally.',
+                      );
+                      if (WorkerApiClient.canUseRemoteApi) _syncPendingRecords();
+                    }
+                  },
+                  child: const Text('Save symptoms'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _quickWater(int delta) async {
+    final newCount = (_wellness.waterGlasses + delta).clamp(0, 30);
+    final updated = _wellness.copyWith(waterGlasses: newCount);
+    await MaternalHealthStorage.saveWellnessLog(updated);
+    if (mounted) {
+      setState(() => _wellness = updated);
+      _message('Water: $newCount/8 glasses today.');
+    }
+  }
+
+  void _showSleepDialog() {
+    final controller = TextEditingController(
+      text: _wellness.sleepHours > 0 ? _wellness.sleepHours.toString() : '',
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _surface,
+        title: const Text('Log sleep'),
+        content: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Hours of sleep',
+            hintText: 'e.g. 7.5',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final hours = double.tryParse(controller.text);
+              if (hours == null || hours < 0 || hours > 24) {
+                _message('Please enter valid sleep hours (0 - 24).');
+                return;
+              }
+              final updated = _wellness.copyWith(sleepHours: hours);
+              await MaternalHealthStorage.saveWellnessLog(updated);
+              if (!mounted || !dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              setState(() => _wellness = updated);
+              _message('Sleep logged: ${hours.toStringAsFixed(1)} hours.');
+            },
+            child: const Text('Save sleep'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openKickCounter() {
+    int sessionKicks = 0;
+    int secondsElapsed = 0;
+    Timer? sessionTimer;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surface,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          sessionTimer ??= Timer.periodic(const Duration(seconds: 1), (timer) {
+            if (context.mounted) {
+              setSheetState(() => secondsElapsed++);
+            }
+          });
+
+          final mins = (secondsElapsed ~/ 60).toString().padLeft(2, '0');
+          final secs = (secondsElapsed % 60).toString().padLeft(2, '0');
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 30),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Kick counter',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Georgia',
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Session duration: $mins:$secs',
+                  style: TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  '$sessionKicks',
+                  style: TextStyle(
+                    fontSize: 56,
+                    fontWeight: FontWeight.w800,
+                    color: _softPink,
+                  ),
+                ),
+                Text('movements counted', style: TextStyle(color: _muted)),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: 140,
+                  height: 140,
+                  child: FilledButton(
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      setSheetState(() => sessionKicks++);
+                    },
+                    style: FilledButton.styleFrom(
+                      shape: const CircleBorder(),
+                      backgroundColor: _pink,
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.touch_app_rounded, size: 34),
+                        SizedBox(height: 4),
+                        Text(
+                          'TAP TO COUNT',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => setSheetState(() => sessionKicks = 0),
+                      child: const Text('Reset'),
+                    ),
+                    const SizedBox(width: 16),
+                    FilledButton.tonal(
+                      onPressed: sessionKicks == 0
+                          ? null
+                          : () async {
+                              sessionTimer?.cancel();
+                              Navigator.pop(context);
+                              final log = KickCounterLog(
+                                count: sessionKicks,
+                                durationSeconds: secondsElapsed,
+                                recordedAt: DateTime.now(),
+                              );
+                              await MaternalHealthStorage.saveKickSession(log);
+                              final pending = (await MaternalHealthStorage.getPendingSyncActions()).length;
+                              if (mounted) {
+                                setState(() {
+                                  _kickCount = sessionKicks;
+                                  _pendingSyncCount = pending;
+                                });
+                                _message('Session saved: $sessionKicks kicks in $mins:$secs.');
+                                if (WorkerApiClient.canUseRemoteApi) _syncPendingRecords();
+                              }
+                            },
+                      child: const Text('Save session'),
+                    ),
+                  ],
+                ),
+                if (sessionKicks >= 10) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '10 movements reached! Your baby is active.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _green, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  'If movements are reduced, weak, or feel different from your baby’s usual pattern, contact your maternity unit promptly.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ).whenComplete(() {
+      sessionTimer?.cancel();
+    });
+  }
+
+  void _openContractionTimer() {
+    bool isTracking = false;
+    int contractionDuration = 0;
+    Timer? contractionTimer;
+    DateTime? contractionStartTime;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _surface,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final mins = (contractionDuration ~/ 60).toString().padLeft(2, '0');
+          final secs = (contractionDuration % 60).toString().padLeft(2, '0');
+
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.timer_outlined, color: _softPink, size: 34),
+                const SizedBox(height: 6),
+                const Text(
+                  'Contraction timer',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Georgia',
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Track duration and frequency to know when it is time to go to the hospital.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _muted, fontSize: 11.5, height: 1.4),
+                ),
+                const SizedBox(height: 16),
+                _card(
+                  child: Column(
+                    children: [
+                      Text(
+                        '$mins:$secs',
+                        style: TextStyle(
+                          fontSize: 42,
+                          fontWeight: FontWeight.bold,
+                          color: isTracking ? _pink : _softPink,
+                        ),
+                      ),
+                      Text(
+                        isTracking ? 'Timing contraction...' : 'Ready to start',
+                        style: TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: isTracking ? _danger : _pink,
+                    ),
+                    onPressed: () async {
+                      if (!isTracking) {
+                        contractionStartTime = DateTime.now();
+                        contractionDuration = 0;
+                        isTracking = true;
+                        contractionTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+                          if (context.mounted) {
+                            setSheetState(() => contractionDuration++);
+                          }
+                        });
+                        setSheetState(() {});
+                      } else {
+                        contractionTimer?.cancel();
+                        isTracking = false;
+                        final duration = contractionDuration;
+                        contractionDuration = 0;
+
+                        int? interval;
+                        if (_contractions.isNotEmpty) {
+                          interval = DateTime.now().difference(_contractions.first.recordedAt).inSeconds;
+                        }
+
+                        final log = ContractionLog(
+                          durationSeconds: duration,
+                          intervalSeconds: interval,
+                          recordedAt: contractionStartTime ?? DateTime.now(),
+                        );
+
+                        await MaternalHealthStorage.saveContraction(log);
+                        final updated = await MaternalHealthStorage.getContractionHistory();
+                        final pending = (await MaternalHealthStorage.getPendingSyncActions()).length;
+
+                        if (mounted) {
+                          setState(() {
+                            _contractions = updated;
+                            _pendingSyncCount = pending;
+                          });
+                          if (WorkerApiClient.canUseRemoteApi) _syncPendingRecords();
+                        }
+                        setSheetState(() {});
+                      }
+                    },
+                    icon: Icon(isTracking ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                    label: Text(isTracking ? 'STOP CONTRACTION' : 'START CONTRACTION'),
+                  ),
+                ),
+                if (_contractions.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Recent contractions',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _softPink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    constraints: const BoxConstraints(maxHeight: 140),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _contractions.take(5).length,
+                      separatorBuilder: (_, _) => Divider(height: 1, color: _border),
+                      itemBuilder: (context, index) {
+                        final item = _contractions[index];
+                        return ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.circle, size: 8, color: _pink),
+                          title: Text(
+                            'Duration: ${item.durationDisplay}',
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                          ),
+                          subtitle: Text(
+                            'Interval: ${item.intervalDisplay} · ${DateFormat('h:mm a').format(item.recordedAt)}',
+                            style: TextStyle(color: _muted, fontSize: 10.5),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  '5-1-1 Rule: If contractions are 5 minutes apart, lasting 1 minute, for 1 hour, contact your care team or head to the maternity hospital.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ).whenComplete(() {
+      contractionTimer?.cancel();
+    });
+  }
 }
