@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../models/maternal_profile.dart';
@@ -1149,40 +1152,177 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showKickCounter() {
+    int sessionKicks = _kickCount;
+    int secondsElapsed = 0;
+    Timer? sessionTimer;
+
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: MatCareTheme.cardSurface,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('Kick counter', style: MatCareTheme.headlineWhite(fontSize: 24)),
-              const SizedBox(height: 8),
-              Text('Count movements and follow the guidance from your maternity team.', textAlign: TextAlign.center, style: MatCareTheme.bodySecondary),
-              const SizedBox(height: 18),
-              Text('$_kickCount', style: MatCareTheme.headlineAccent(fontSize: 52)),
-              const Text('movements this session'),
-              const SizedBox(height: 16),
-              SizedBox(width: 130, height: 130, child: FilledButton(
-                style: FilledButton.styleFrom(shape: const CircleBorder(), backgroundColor: MatCareTheme.primaryPink),
-                onPressed: () {
-                  setSheetState(() => _kickCount++);
-                  MaternalHealthStorage.saveKickCount(_kickCount);
-                },
-                child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.touch_app_rounded, size: 34), Text('TAP TO COUNT')]),
-              )),
-              TextButton(onPressed: () {
-                setSheetState(() => _kickCount = 0);
-                MaternalHealthStorage.saveKickCount(0);
-              }, child: const Text('Reset session')),
-              const Text('If movements are reduced or feel different from your baby’s usual pattern, contact your maternity unit promptly.', textAlign: TextAlign.center, style: TextStyle(color: MatCareTheme.accentBlush, fontSize: 11, height: 1.4)),
-            ]),
-          ),
-        ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-    );
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (innerContext, setSheetState) {
+          sessionTimer ??= Timer.periodic(const Duration(seconds: 1), (timer) {
+            if (sheetContext.mounted) {
+              setSheetState(() => secondsElapsed++);
+            }
+          });
+
+          final mins = (secondsElapsed ~/ 60).toString().padLeft(2, '0');
+          final secs = (secondsElapsed % 60).toString().padLeft(2, '0');
+
+          return SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 8,
+                bottom: MediaQuery.viewInsetsOf(innerContext).bottom + 28,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Kick counter', style: MatCareTheme.headlineWhite(fontSize: 22)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Session duration: $mins:$secs',
+                    style: const TextStyle(
+                      color: MatCareTheme.secondaryText,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '$sessionKicks',
+                    style: const TextStyle(
+                      fontSize: 52,
+                      fontWeight: FontWeight.w800,
+                      color: MatCareTheme.blushPink,
+                    ),
+                  ),
+                  const Text(
+                    'movements this session',
+                    style: TextStyle(color: MatCareTheme.secondaryText, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: 128,
+                    height: 128,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        backgroundColor: MatCareTheme.primaryPink,
+                      ),
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        setSheetState(() => sessionKicks++);
+                      },
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.touch_app_rounded, size: 32),
+                          SizedBox(height: 4),
+                          Text(
+                            'TAP TO COUNT',
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          setSheetState(() => sessionKicks = 0);
+                        },
+                        child: const Text('Reset'),
+                      ),
+                      const SizedBox(width: 12),
+                      FilledButton.tonal(
+                        onPressed: sessionKicks == 0
+                            ? null
+                            : () async {
+                                sessionTimer?.cancel();
+                                Navigator.pop(sheetContext);
+                                final log = KickCounterLog(
+                                  count: sessionKicks,
+                                  durationSeconds: secondsElapsed,
+                                  recordedAt: DateTime.now(),
+                                );
+                                await MaternalHealthStorage.saveKickSession(log);
+                                await MaternalHealthStorage.saveKickCount(sessionKicks);
+                                if (mounted) {
+                                  setState(() => _kickCount = sessionKicks);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Saved $sessionKicks kicks in $mins:$secs.')),
+                                  );
+                                }
+                              },
+                        child: const Text('Save session'),
+                      ),
+                    ],
+                  ),
+                  if (sessionKicks >= 10) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.success.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: MatCareTheme.success.withValues(alpha: 0.3)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle_rounded, color: MatCareTheme.success, size: 14),
+                          SizedBox(width: 6),
+                          Text(
+                            '10 movements reached! Your baby is active.',
+                            style: TextStyle(
+                              color: MatCareTheme.success,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: MatCareTheme.tintedSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: MatCareTheme.border),
+                    ),
+                    child: const Text(
+                      'If movements are reduced, weak, or feel different from your baby’s usual pattern, contact your maternity unit promptly.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: MatCareTheme.blushPink,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    ).whenComplete(() => sessionTimer?.cancel());
   }
 
   // ──────────────────────────── Upcoming Appointments ──────────────────────────────
