@@ -943,12 +943,14 @@ class _HomeScreenState extends State<HomeScreen> {
         'title': 'Kick Counter',
         'subtitle': 'Track fetal movements',
         'icon': Icons.touch_app_rounded,
+        'color': MatCareTheme.primaryPink,
         'action': _showKickCounter,
       },
       {
         'title': 'Symptoms',
-        'subtitle': 'Record & review care guidance',
+        'subtitle': 'Record & review guidance',
         'icon': Icons.healing_rounded,
+        'color': MatCareTheme.success,
         'action': () {
           HomeActionSheets.showSymptomsLogger(
             context: context,
@@ -961,8 +963,9 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       {
         'title': 'My Health ID',
-        'subtitle': 'Emergency info & QR code',
+        'subtitle': 'Emergency info & QR',
         'icon': Icons.badge_rounded,
+        'color': MatCareTheme.warning,
         'action': () {
           if (_profile != null) {
             HomeActionSheets.showHealthIdModal(
@@ -974,8 +977,9 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       {
         'title': 'Birth Checklist',
-        'subtitle': 'Prepare delivery essentials',
+        'subtitle': 'Prepare essentials & bag',
         'icon': Icons.checklist_rounded,
+        'color': MatCareTheme.blushPink,
         'action': () => HomeActionSheets.showBirthChecklistModal(context),
       },
     ];
@@ -983,11 +987,48 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your care toolkit', style: MatCareTheme.headlineWhite(fontSize: 20)),
-        const SizedBox(height: 4),
-        Text(
-          'Quick actions to empower your daily pregnancy experience.',
-          style: MatCareTheme.bodySecondary,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Your care toolkit', style: MatCareTheme.headlineWhite(fontSize: 20)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Quick actions to empower your daily pregnancy experience.',
+                    style: MatCareTheme.bodySecondary,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: MatCareTheme.tintedSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: MatCareTheme.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.handyman_rounded, size: 12, color: MatCareTheme.blushPink),
+                  const SizedBox(width: 4),
+                  const Text(
+                    '4 Tools',
+                    style: TextStyle(
+                      color: MatCareTheme.blushPink,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         GridView.builder(
@@ -998,56 +1039,106 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisCount: 2,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 1.45,
+            childAspectRatio: 1.25,
           ),
           itemBuilder: (context, index) {
             final t = tools[index];
-            return GestureDetector(
-              onTap: t['action'] as VoidCallback,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: MatCareTheme.cardSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: MatCareTheme.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: MatCareTheme.primaryPink.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        t['icon'] as IconData,
-                        color: MatCareTheme.primaryPink,
-                        size: 18,
-                      ),
+            final color = t['color'] as Color;
+
+            return Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: t['action'] as VoidCallback,
+                borderRadius: BorderRadius.circular(20),
+                splashColor: color.withValues(alpha: 0.15),
+                highlightColor: color.withValues(alpha: 0.08),
+                child: Ink(
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    color: MatCareTheme.tintedSurface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: color.withValues(alpha: 0.30),
+                      width: 1.2,
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t['title'] as String,
-                          style: const TextStyle(
-                            color: MatCareTheme.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: color.withValues(alpha: 0.32)),
+                            ),
+                            child: Center(
+                              child: Icon(
+                                t['icon'] as IconData,
+                                color: color,
+                                size: 20,
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          t['subtitle'] as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MatCareTheme.captionText,
-                        ),
-                      ],
-                    ),
-                  ],
+                          Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                color: color,
+                                size: 13,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t['title'] as String,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: MatCareTheme.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            t['subtitle'] as String,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: MatCareTheme.secondaryText.withValues(alpha: 0.8),
+                              fontSize: 11.5,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
