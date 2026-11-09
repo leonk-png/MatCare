@@ -176,41 +176,100 @@ class _FindCareScreenState extends State<FindCareScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _search,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _load(),
-                    style: MatCareTheme.inputText,
-                    decoration: MatCareTheme.inputDecoration(
-                      hint: 'Search hospitals, clinics or pharmacies',
-                      prefix: const Icon(Icons.search),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: MatCareTheme.tintedSurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: MatCareTheme.border.withValues(alpha: 0.7)),
+                    ),
+                    child: TextField(
+                      controller: _search,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _load(),
+                      style: const TextStyle(color: MatCareTheme.white, fontSize: 13.5),
+                      decoration: InputDecoration(
+                        hintText: 'Search hospitals, clinics or pharmacies',
+                        hintStyle: const TextStyle(color: MatCareTheme.secondaryText, fontSize: 13),
+                        prefixIcon: const Icon(Icons.search_rounded, color: MatCareTheme.primaryPink, size: 20),
+                        suffixIcon: _search.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear_rounded, size: 18, color: MatCareTheme.secondaryText),
+                                onPressed: () {
+                                  _search.clear();
+                                  _load();
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      ),
                     ),
                   ),
                 ),
-                IconButton.filledTonal(
-                  onPressed: _useLocation,
-                  tooltip: 'Use my current location',
-                  icon: const Icon(Icons.my_location),
+                const SizedBox(width: 8),
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: MatCareTheme.primaryPink.withValues(alpha: 0.35)),
+                  ),
+                  child: IconButton(
+                    onPressed: _useLocation,
+                    tooltip: 'Use my current location',
+                    icon: const Icon(Icons.my_location_rounded, color: MatCareTheme.primaryPink, size: 20),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _filters(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Showing facilities within 10 km of ${_center == _nairobi ? 'Nairobi' : 'your selected area'}',
-                    style: MatCareTheme.captionText,
+                  child: Row(
+                    children: [
+                      const Icon(Icons.explore_outlined, size: 14, color: MatCareTheme.blushPink),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Showing facilities within 10 km of ${_center == _nairobi ? 'Nairobi' : 'your selected area'}',
+                          style: TextStyle(
+                            color: MatCareTheme.secondaryText.withValues(alpha: 0.85),
+                            fontSize: 11,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 SegmentedButton<bool>(
+                  style: ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    backgroundColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? MatCareTheme.primaryPink.withValues(alpha: 0.22)
+                          : MatCareTheme.inputSurface,
+                    ),
+                    foregroundColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? MatCareTheme.white
+                          : MatCareTheme.secondaryText,
+                    ),
+                    side: const WidgetStatePropertyAll(
+                      BorderSide(color: MatCareTheme.border),
+                    ),
+                  ),
                   segments: const [
-                    ButtonSegment(value: true, icon: Icon(Icons.map_outlined)),
-                    ButtonSegment(value: false, icon: Icon(Icons.list_alt)),
+                    ButtonSegment(value: true, icon: Icon(Icons.map_outlined, size: 18)),
+                    ButtonSegment(value: false, icon: Icon(Icons.list_alt, size: 18)),
                   ],
                   selected: {_mapVisible},
                   onSelectionChanged: (v) =>
@@ -232,23 +291,35 @@ class _FindCareScreenState extends State<FindCareScreen> {
   );
 
   Widget _header() => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 12, 12, 10),
+    padding: const EdgeInsets.fromLTRB(18, 14, 16, 12),
     child: Row(
       children: [
-        const Icon(
-          Icons.health_and_safety_outlined,
-          color: MatCareTheme.primaryPink,
-          size: 29,
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: MatCareTheme.primaryPink.withValues(alpha: 0.35)),
+          ),
+          child: const Center(
+            child: Icon(
+              Icons.health_and_safety_rounded,
+              color: MatCareTheme.primaryPink,
+              size: 24,
+            ),
+          ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Find Care',
-                style: MatCareTheme.headlineWhite(fontSize: 26),
+                style: MatCareTheme.headlineWhite(fontSize: 24),
               ),
+              const SizedBox(height: 2),
               Text(
                 'Hospitals, maternity care and pharmacies',
                 style: MatCareTheme.captionText,
@@ -256,58 +327,138 @@ class _FindCareScreenState extends State<FindCareScreen> {
             ],
           ),
         ),
-        IconButton(
-          tooltip: 'Emergency help',
-          onPressed: () => Navigator.of(context).pushNamed('/sos'),
-          icon: Icon(Icons.emergency_outlined, color: MatCareTheme.emergency),
+        Container(
+          decoration: BoxDecoration(
+            color: MatCareTheme.emergency.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: MatCareTheme.emergency.withValues(alpha: 0.40)),
+          ),
+          child: IconButton(
+            tooltip: 'Emergency help',
+            onPressed: () => Navigator.of(context).pushNamed('/sos'),
+            icon: const Icon(Icons.emergency_outlined, color: MatCareTheme.emergency, size: 22),
+          ),
         ),
       ],
     ),
   );
-  Widget _filters() => SizedBox(
-    height: 42,
-    child: ListView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      children: [
-        _chip('All', null),
-        ...CareFacilityType.values.take(5).map((t) => _chip(t.label, t)),
-      ],
-    ),
-  );
-  Widget _chip(String label, CareFacilityType? type) => Padding(
-    padding: const EdgeInsets.only(right: 7),
-    child: ChoiceChip(
-      label: Text(label),
-      selected: _filter == type,
-      onSelected: (_) {
-        setState(() => _filter = type);
-        _load();
-      },
-    ),
-  );
+
+  Widget _filters() {
+    final types = [
+      null,
+      CareFacilityType.hospital,
+      CareFacilityType.maternityClinic,
+      CareFacilityType.pharmacy,
+      CareFacilityType.clinic,
+      CareFacilityType.doctor,
+    ];
+
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: types.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final type = types[i];
+          final label = type == null ? 'All' : type.label;
+          final isSelected = _filter == type;
+          final color = type == null ? MatCareTheme.primaryPink : _facilityColor(type);
+          final icon = type == null ? Icons.apps_rounded : _facilityIcon(type);
+
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () {
+                setState(() => _filter = type);
+                _load();
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? color.withValues(alpha: 0.22)
+                      : MatCareTheme.tintedSurface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isSelected ? color : MatCareTheme.border,
+                    width: isSelected ? 1.5 : 1.0,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 14,
+                      color: isSelected ? color : MatCareTheme.secondaryText,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: isSelected ? MatCareTheme.white : MatCareTheme.secondaryText,
+                        fontSize: 12,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Widget _content() {
     if (_facilities.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.location_searching,
-              size: 42,
-              color: MatCareTheme.primaryPink,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'No facilities found in this area.',
-              style: MatCareTheme.bodyText,
-            ),
-            TextButton(
-              onPressed: _useLocation,
-              child: const Text('Search near me'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: MatCareTheme.primaryPink.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.location_searching_rounded,
+                  size: 32,
+                  color: MatCareTheme.primaryPink,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'No facilities found in this area.',
+                style: MatCareTheme.headlineWhite(fontSize: 18),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Try broadening your search or search around your current location.',
+                textAlign: TextAlign.center,
+                style: MatCareTheme.bodySecondary,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _useLocation,
+                icon: const Icon(Icons.my_location_rounded, size: 16),
+                label: const Text('Search near me'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: MatCareTheme.primaryPink,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -321,7 +472,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
         Expanded(
           flex: _mapVisible ? 4 : 10,
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             itemCount: _facilities.length,
             itemBuilder: (_, i) => _facilityCard(_facilities[i]),
           ),
@@ -341,7 +492,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
       }
       final style = snapshot.data!;
       return ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Stack(
           children: [
             FlutterMap(
@@ -384,17 +535,17 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       .map(
                         (f) => Marker(
                           point: LatLng(f.latitude, f.longitude),
-                          width: 42,
-                          height: 48,
+                          width: 44,
+                          height: 50,
                           child: IconButton(
                             tooltip: f.name,
                             onPressed: () => setState(() => _selected = f),
                             icon: Icon(
                               Icons.location_on,
-                              size: 38,
+                              size: 40,
                               color: _selected?.id == f.id
                                   ? MatCareTheme.emergency
-                                  : MatCareTheme.primaryPink,
+                                  : _facilityColor(f.type),
                             ),
                           ),
                         ),
@@ -406,15 +557,19 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     markers: [
                       Marker(
                         point: _deviceLocation!,
-                        width: 20,
-                        height: 20,
-                        child: const DecoratedBox(
+                        width: 22,
+                        height: 22,
+                        child: Container(
                           decoration: BoxDecoration(
-                            color: Colors.blue,
+                            color: const Color(0xFF29B6F6),
                             shape: BoxShape.circle,
-                            border: Border.fromBorderSide(
-                              BorderSide(color: Colors.white, width: 3),
-                            ),
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF29B6F6).withValues(alpha: 0.5),
+                                blurRadius: 8,
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -440,50 +595,45 @@ class _FindCareScreenState extends State<FindCareScreen> {
               ],
             ),
             Positioned(
-              right: 8,
-              top: 8,
+              right: 12,
+              top: 12,
               child: Column(
                 children: [
-                  FloatingActionButton.small(
-                    heroTag: 'zoom_in',
-                    onPressed: () => _mapController.move(
-                      _mapController.camera.center,
-                      _mapController.camera.zoom + 1,
-                    ),
-                    child: const Icon(Icons.add),
-                  ),
+                  _mapFab(Icons.add_rounded, () => _mapController.move(
+                    _mapController.camera.center,
+                    _mapController.camera.zoom + 1,
+                  )),
                   const SizedBox(height: 6),
-                  FloatingActionButton.small(
-                    heroTag: 'zoom_out',
-                    onPressed: () => _mapController.move(
-                      _mapController.camera.center,
-                      _mapController.camera.zoom - 1,
-                    ),
-                    child: const Icon(Icons.remove),
-                  ),
+                  _mapFab(Icons.remove_rounded, () => _mapController.move(
+                    _mapController.camera.center,
+                    _mapController.camera.zoom - 1,
+                  )),
                   const SizedBox(height: 6),
-                  FloatingActionButton.small(
-                    heroTag: 'recenter',
-                    onPressed: _useLocation,
-                    child: const Icon(Icons.my_location),
-                  ),
+                  _mapFab(Icons.my_location_rounded, _useLocation),
                 ],
               ),
             ),
             Positioned(
-              left: 8,
-              top: 8,
+              left: 12,
+              top: 12,
               child: FilledButton.icon(
                 onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.search, size: 18),
-                label: const Text('Search this area'),
+                icon: const Icon(Icons.search_rounded, size: 16),
+                label: const Text('Search this area', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: MatCareTheme.inputSurface.withValues(alpha: 0.90),
+                  foregroundColor: MatCareTheme.white,
+                  side: const BorderSide(color: MatCareTheme.border),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
               ),
             ),
             if (_selected != null)
               Positioned(
-                left: 8,
-                right: 8,
-                bottom: 8,
+                left: 12,
+                right: 12,
+                bottom: 12,
                 child: _selectedMapCard(_selected!),
               ),
           ],
@@ -492,81 +642,377 @@ class _FindCareScreenState extends State<FindCareScreen> {
     },
   );
 
-  LatLng get _origin => _deviceLocation ?? _center;
-
-  Widget _selectedMapCard(CareFacility f) => Card(
-    color: MatCareTheme.cardSurface,
-    child: ListTile(
-      dense: true,
-      title: Text(
-        f.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: MatCareTheme.mainText),
-      ),
-      subtitle: Text(
-        _route == null
-            ? '${f.type.label} · ${_distance(f)}'
-            : 'Route ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · about ${(_route!.durationSeconds / 60).round()} min (estimate)',
-        style: MatCareTheme.captionText,
-      ),
-      trailing: IconButton(
-        onPressed: () => _details(f),
-        icon: const Icon(Icons.info_outline),
-      ),
+  Widget _mapFab(IconData icon, VoidCallback onPressed) => Container(
+    width: 36,
+    height: 36,
+    decoration: BoxDecoration(
+      color: MatCareTheme.inputSurface.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: MatCareTheme.border),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.2),
+          blurRadius: 6,
+        ),
+      ],
+    ),
+    child: IconButton(
+      padding: EdgeInsets.zero,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18, color: MatCareTheme.white),
     ),
   );
+
+  LatLng get _origin => _deviceLocation ?? _center;
+
+  Widget _selectedMapCard(CareFacility f) {
+    final color = _facilityColor(f.type);
+    return Container(
+      decoration: BoxDecoration(
+        color: MatCareTheme.cardSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: 0.4), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Center(
+                    child: Icon(_facilityIcon(f.type), color: color, size: 18),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        f.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: MatCareTheme.mainText,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        _route == null
+                            ? '${f.type.label} · ${_distance(f)}'
+                            : 'Route ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · ~${(_route!.durationSeconds / 60).round()} min',
+                        style: MatCareTheme.captionText,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => setState(() => _selected = null),
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _details(f),
+                    icon: const Icon(Icons.info_outline_rounded, size: 14),
+                    label: const Text('Details', style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: MatCareTheme.white,
+                      side: const BorderSide(color: MatCareTheme.border),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: _routeLoading ? null : () => _makeRoute(f),
+                    icon: _routeLoading
+                        ? const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.directions_rounded, size: 14),
+                    label: const Text('Route', style: TextStyle(fontSize: 12)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: MatCareTheme.primaryPink,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _mapError(String message) =>
       Center(child: Text(message, style: MatCareTheme.captionText));
+
   Widget _errorView() => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.cloud_off, size: 42, color: MatCareTheme.secondaryText),
-          const SizedBox(height: 10),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: MatCareTheme.inputSurface,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.cloud_off_rounded, size: 28, color: MatCareTheme.secondaryText),
+          ),
+          const SizedBox(height: 14),
           Text(
             _error!,
             textAlign: TextAlign.center,
             style: MatCareTheme.bodyText,
           ),
-          TextButton.icon(
+          const SizedBox(height: 14),
+          FilledButton.icon(
             onPressed: _load,
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh_rounded, size: 16),
             label: const Text('Try again'),
+            style: FilledButton.styleFrom(
+              backgroundColor: MatCareTheme.primaryPink,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
           ),
         ],
       ),
     ),
   );
-  Widget _facilityCard(CareFacility f) => Card(
-    color: MatCareTheme.cardSurface,
-    child: ListTile(
-      onTap: () {
-        setState(() => _selected = f);
-        _details(f);
-      },
-      leading: Icon(_facilityIcon(f.type), color: MatCareTheme.primaryPink),
-      title: Text(
-        f.name,
-        style: TextStyle(
-          color: MatCareTheme.mainText,
-          fontWeight: FontWeight.w600,
+
+  Widget _facilityCard(CareFacility f) {
+    final color = _facilityColor(f.type);
+    final isSelected = _selected?.id == f.id;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: MatCareTheme.tintedSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isSelected ? color : MatCareTheme.border.withValues(alpha: 0.75),
+          width: isSelected ? 1.5 : 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            setState(() => _selected = f);
+            _details(f);
+          },
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: color.withValues(alpha: 0.32)),
+                      ),
+                      child: Center(
+                        child: Icon(_facilityIcon(f.type), color: color, size: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  f.name,
+                                  style: const TextStyle(
+                                    color: MatCareTheme.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15.5,
+                                    letterSpacing: -0.2,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (f.verified)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: MatCareTheme.success.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: MatCareTheme.success.withValues(alpha: 0.35)),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.verified_rounded, size: 11, color: MatCareTheme.success),
+                                      SizedBox(width: 3),
+                                      Text(
+                                        'Verified',
+                                        style: TextStyle(
+                                          color: MatCareTheme.success,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  f.type.label,
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(Icons.navigation_rounded, size: 11, color: MatCareTheme.secondaryText.withValues(alpha: 0.8)),
+                              const SizedBox(width: 2),
+                              Text(
+                                _distance(f),
+                                style: TextStyle(
+                                  color: MatCareTheme.secondaryText.withValues(alpha: 0.85),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(Icons.location_on_outlined, size: 13, color: MatCareTheme.secondaryText.withValues(alpha: 0.7)),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        f.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MatCareTheme.secondaryText.withValues(alpha: 0.8),
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Source: ${f.source}${f.verified ? ' · MatCare verified' : ' · Not verified'}',
+                  style: TextStyle(
+                    color: MatCareTheme.secondaryText.withValues(alpha: 0.55),
+                    fontSize: 10,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Divider(
+                  height: 1,
+                  color: MatCareTheme.border.withValues(alpha: 0.5),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () {
+                        setState(() => _selected = f);
+                        _details(f);
+                      },
+                      icon: const Icon(Icons.info_outline_rounded, size: 14),
+                      label: const Text('Details', style: TextStyle(fontSize: 12)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: MatCareTheme.secondaryText,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      onPressed: () => _makeRoute(f),
+                      icon: const Icon(Icons.directions_outlined, size: 15),
+                      label: const Text('Route', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: MatCareTheme.primaryPink,
+                        foregroundColor: MatCareTheme.white,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      subtitle: Text(
-        '${f.type.label} · ${_distance(f)}\n${f.address}\n${f.source}${f.verified ? ' · MatCare verified' : ' · Not verified'}',
-        style: MatCareTheme.captionText,
-      ),
-      isThreeLine: true,
-      trailing: IconButton(
-        tooltip: 'Show route',
-        onPressed: () => _makeRoute(f),
-        icon: const Icon(Icons.directions_outlined),
-      ),
-    ),
-  );
+    );
+  }
+
   String _distance(CareFacility f) {
     final meters = Geolocator.distanceBetween(
       _origin.latitude,
@@ -580,88 +1026,243 @@ class _FindCareScreenState extends State<FindCareScreen> {
   }
 
   IconData _facilityIcon(CareFacilityType type) => switch (type) {
-    CareFacilityType.hospital => Icons.local_hospital_outlined,
-    CareFacilityType.maternityClinic => Icons.child_friendly_outlined,
-    CareFacilityType.pharmacy => Icons.local_pharmacy_outlined,
-    CareFacilityType.doctor => Icons.medical_services_outlined,
-    _ => Icons.medical_services_outlined,
+    CareFacilityType.hospital => Icons.local_hospital_rounded,
+    CareFacilityType.maternityClinic => Icons.child_friendly_rounded,
+    CareFacilityType.pharmacy => Icons.local_pharmacy_rounded,
+    CareFacilityType.doctor => Icons.medical_services_rounded,
+    CareFacilityType.clinic => Icons.healing_rounded,
+    CareFacilityType.antenatalCare => Icons.favorite_rounded,
+    _ => Icons.medical_services_rounded,
   };
 
-  void _details(CareFacility f) => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: MatCareTheme.cardSurface,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(f.name, style: MatCareTheme.headlineWhite(fontSize: 22)),
-            const SizedBox(height: 6),
-            Text(
-              '${f.type.label} · ${_distance(f)}',
-              style: TextStyle(color: MatCareTheme.accentHeadline),
-            ),
-            const SizedBox(height: 12),
-            Text(f.address, style: MatCareTheme.bodyText),
-            const SizedBox(height: 8),
-            Text(
-              'Source: ${f.source}${f.verified ? ' · Verified by MatCare' : ' · Not verified'}',
-              style: MatCareTheme.captionText,
-            ),
-            if (f.type == CareFacilityType.hospital)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Maternity services are not confirmed by this listing.',
-                  style: MatCareTheme.captionText,
+  Color _facilityColor(CareFacilityType type) => switch (type) {
+    CareFacilityType.hospital => MatCareTheme.primaryPink,
+    CareFacilityType.maternityClinic => MatCareTheme.blushPink,
+    CareFacilityType.pharmacy => MatCareTheme.success,
+    CareFacilityType.doctor => MatCareTheme.warning,
+    CareFacilityType.clinic => const Color(0xFF64B5F6),
+    _ => MatCareTheme.primaryPink,
+  };
+
+  void _details(CareFacility f) {
+    final color = _facilityColor(f.type);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: MatCareTheme.cardSurface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: MatCareTheme.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            if (f.phone != null)
-              Text('Phone: ${f.phone}', style: MatCareTheme.bodyText),
-            if (_route != null)
-              Text(
-                'Route preview: ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · about ${(_route!.durationSeconds / 60).round()} min (estimate)',
-                style: MatCareTheme.captionText,
+              const SizedBox(height: 18),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: color.withValues(alpha: 0.35)),
+                    ),
+                    child: Center(
+                      child: Icon(_facilityIcon(f.type), color: color, size: 26),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(f.name, style: MatCareTheme.headlineWhite(fontSize: 20)),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                              decoration: BoxDecoration(
+                                color: color.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                f.type.label,
+                                style: TextStyle(
+                                  color: color,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _distance(f),
+                              style: const TextStyle(color: MatCareTheme.blushPink, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: _routeLoading
-                      ? null
-                      : () {
-                          Navigator.pop(context);
-                          _makeRoute(f);
-                        },
-                  icon: _routeLoading
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.route),
-                  label: const Text('Preview route'),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: MatCareTheme.tintedSurface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: MatCareTheme.border),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => _externalNavigation(f),
-                  icon: const Icon(Icons.navigation_outlined),
-                  label: const Text('Navigate'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.location_on_rounded, size: 16, color: MatCareTheme.primaryPink),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(f.address, style: MatCareTheme.bodyText)),
+                      ],
+                    ),
+                    if (f.phone != null) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Icon(Icons.phone_outlined, size: 16, color: MatCareTheme.success),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Phone: ${f.phone}',
+                              style: const TextStyle(color: MatCareTheme.white, fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Text(
+                      'Source: ${f.source}${f.verified ? ' · Verified by MatCare' : ' · Not verified'}',
+                      style: MatCareTheme.captionText,
+                    ),
+                    if (f.type == CareFacilityType.hospital) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: MatCareTheme.warning.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.info_outline_rounded, size: 14, color: MatCareTheme.warning),
+                            SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Maternity services are not confirmed by this listing.',
+                                style: TextStyle(color: MatCareTheme.warning, fontSize: 11),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Close'),
+              ),
+              if (_route != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: MatCareTheme.primaryPink.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.route_rounded, size: 16, color: MatCareTheme.primaryPink),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Route preview: ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · about ${(_route!.durationSeconds / 60).round()} min (estimate)',
+                          style: const TextStyle(color: MatCareTheme.blushPink, fontSize: 11.5, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
-            ),
-          ],
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _routeLoading
+                          ? null
+                          : () {
+                              Navigator.pop(context);
+                              _makeRoute(f);
+                            },
+                      icon: _routeLoading
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.route_rounded, size: 16),
+                      label: const Text('Preview route'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: MatCareTheme.primaryPink,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _externalNavigation(f),
+                      icon: const Icon(Icons.navigation_rounded, size: 16),
+                      label: const Text('Navigate'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: MatCareTheme.white,
+                        side: const BorderSide(color: MatCareTheme.border),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Close', style: TextStyle(color: MatCareTheme.secondaryText)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
   void _message(String text) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
