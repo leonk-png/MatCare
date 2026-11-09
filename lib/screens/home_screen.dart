@@ -581,15 +581,69 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHealthSummarySection() {
     final dateFormat = DateFormat('d MMM, h:mm a');
+    final completedCount = [
+      _latestBp != null,
+      _latestWeight != null,
+      _latestMood != null,
+      _todaySymptoms != null,
+    ].where((c) => c).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Your health today', style: MatCareTheme.headlineWhite(fontSize: 20)),
-        const SizedBox(height: 4),
-        Text(
-          'Small check-ins help you stay connected to your wellbeing.',
-          style: MatCareTheme.bodySecondary,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Your health today', style: MatCareTheme.headlineWhite(fontSize: 20)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Small check-ins help you stay connected to your wellbeing.',
+                    style: MatCareTheme.bodySecondary,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: completedCount > 0
+                    ? MatCareTheme.primaryPink.withValues(alpha: 0.16)
+                    : MatCareTheme.tintedSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: completedCount > 0
+                      ? MatCareTheme.primaryPink.withValues(alpha: 0.35)
+                      : MatCareTheme.border,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    completedCount == 4
+                        ? Icons.check_circle_rounded
+                        : Icons.pie_chart_outline_rounded,
+                    size: 13,
+                    color: completedCount > 0 ? MatCareTheme.blushPink : MatCareTheme.secondaryText,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '$completedCount of 4',
+                    style: TextStyle(
+                      color: completedCount > 0 ? MatCareTheme.blushPink : MatCareTheme.secondaryText,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
 
@@ -599,12 +653,12 @@ class _HomeScreenState extends State<HomeScreen> {
             // Metric 1: Blood Pressure
             Expanded(
               child: _buildMetricCard(
-                icon: Icons.monitor_heart_outlined,
+                icon: Icons.monitor_heart_rounded,
                 iconColor: MatCareTheme.primaryPink,
                 title: 'Blood pressure',
                 value: _latestBp?.display ?? 'Not recorded',
                 timestamp: _latestBp != null ? dateFormat.format(_latestBp!.recordedAt) : null,
-                actionLabel: _latestBp == null ? 'Record reading' : 'Update',
+                actionLabel: _latestBp == null ? 'Record reading' : 'Update reading',
                 onAction: () {
                   HomeActionSheets.showBloodPressureLogger(
                     context: context,
@@ -620,12 +674,12 @@ class _HomeScreenState extends State<HomeScreen> {
             // Metric 2: Weight
             Expanded(
               child: _buildMetricCard(
-                icon: Icons.scale_outlined,
-                iconColor: MatCareTheme.accentBlush,
+                icon: Icons.scale_rounded,
+                iconColor: MatCareTheme.blushPink,
                 title: 'Weight',
                 value: _latestWeight?.display ?? 'Not recorded',
                 timestamp: _latestWeight != null ? dateFormat.format(_latestWeight!.recordedAt) : null,
-                actionLabel: _latestWeight == null ? 'Record weight' : 'Update',
+                actionLabel: _latestWeight == null ? 'Record weight' : 'Update weight',
                 onAction: () {
                   HomeActionSheets.showWeightLogger(
                     context: context,
@@ -652,7 +706,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: 'Mood',
                 value: _latestMood?.mood ?? 'Not recorded',
                 timestamp: _latestMood != null ? dateFormat.format(_latestMood!.recordedAt) : null,
-                actionLabel: _latestMood == null ? 'Log mood' : 'Update',
+                actionLabel: _latestMood == null ? 'Log mood' : 'Update mood',
                 onAction: () {
                   HomeActionSheets.showMoodLogger(
                     context: context,
@@ -668,7 +722,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // Metric 4: Symptoms
             Expanded(
               child: _buildMetricCard(
-                icon: Icons.healing_outlined,
+                icon: Icons.healing_rounded,
                 iconColor: MatCareTheme.success,
                 title: 'Symptoms',
                 value: _todaySymptoms != null
@@ -677,7 +731,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         : '${_todaySymptoms!.symptoms.length} logged today')
                     : 'Not recorded',
                 timestamp: _todaySymptoms != null ? dateFormat.format(_todaySymptoms!.recordedAt) : null,
-                actionLabel: _todaySymptoms == null ? 'Log symptoms' : 'Update',
+                actionLabel: _todaySymptoms == null ? 'Log symptoms' : 'Update symptoms',
                 onAction: () {
                   HomeActionSheets.showSymptomsLogger(
                     context: context,
@@ -706,72 +760,177 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     final isRecorded = value != 'Not recorded';
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: MatCareTheme.cardSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: MatCareTheme.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: iconColor, size: 20),
-              if (isRecorded)
-                Icon(Icons.check_circle_rounded, color: MatCareTheme.success, size: 14),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onAction,
+        borderRadius: BorderRadius.circular(20),
+        splashColor: iconColor.withValues(alpha: 0.12),
+        highlightColor: iconColor.withValues(alpha: 0.06),
+        child: Ink(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: MatCareTheme.tintedSurface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isRecorded
+                  ? iconColor.withValues(alpha: 0.38)
+                  : MatCareTheme.border.withValues(alpha: 0.8),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(title, style: MatCareTheme.captionText),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: isRecorded ? MatCareTheme.white : MatCareTheme.secondaryText,
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-            ),
-          ),
-          if (timestamp != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              timestamp,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: MatCareTheme.secondaryText.withValues(alpha: 0.7),
-                fontSize: 10,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top Row: Icon Container + Status Badge
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: iconColor.withValues(alpha: 0.3)),
+                    ),
+                    child: Center(
+                      child: Icon(icon, color: iconColor, size: 20),
+                    ),
+                  ),
+                  if (isRecorded)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.success.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: MatCareTheme.success.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle_rounded, color: MatCareTheme.success, size: 11),
+                          const SizedBox(width: 3),
+                          Text(
+                            'Logged',
+                            style: TextStyle(
+                              color: MatCareTheme.success,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.blushPink.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.add_rounded, color: MatCareTheme.blushPink, size: 12),
+                          const SizedBox(width: 2),
+                          Text(
+                            'Log',
+                            style: TextStyle(
+                              color: MatCareTheme.blushPink,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: onAction,
-            child: Row(
-              children: [
+              const SizedBox(height: 12),
+
+              // Title
+              Text(
+                title,
+                style: const TextStyle(
+                  color: MatCareTheme.secondaryText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+
+              // Value & Subtitle
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isRecorded ? MatCareTheme.white : MatCareTheme.secondaryText.withValues(alpha: 0.55),
+                  fontWeight: isRecorded ? FontWeight.w800 : FontWeight.w600,
+                  fontSize: 15.5,
+                  letterSpacing: isRecorded ? -0.2 : 0,
+                ),
+              ),
+              const SizedBox(height: 2),
+              if (timestamp != null)
                 Text(
-                  actionLabel,
-                  style: const TextStyle(
-                    color: MatCareTheme.accentBlush,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                  timestamp,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: MatCareTheme.secondaryText.withValues(alpha: 0.65),
+                    fontSize: 10,
+                  ),
+                )
+              else
+                Text(
+                  'Tap to record',
+                  style: TextStyle(
+                    color: MatCareTheme.hintColor.withValues(alpha: 0.8),
+                    fontSize: 10,
                   ),
                 ),
-                const SizedBox(width: 3),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: MatCareTheme.accentBlush,
-                  size: 14,
-                ),
-              ],
-            ),
+
+              const SizedBox(height: 12),
+              Divider(
+                color: MatCareTheme.border.withValues(alpha: 0.4),
+                height: 1,
+              ),
+              const SizedBox(height: 10),
+
+              // Bottom Action Row
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      actionLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isRecorded ? MatCareTheme.secondaryText : MatCareTheme.blushPink,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    color: isRecorded ? MatCareTheme.secondaryText : MatCareTheme.blushPink,
+                    size: 13,
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
