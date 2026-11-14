@@ -1,14 +1,13 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/maternal_profile.dart';
+import 'secure_local_preferences.dart';
 
 /// Persists onboarding completion state and the maternal profile draft.
 ///
-/// IMPORTANT: Health information is sensitive.
-/// Do NOT log profile data to the console or expose it in analytics.
-/// A production implementation must migrate this to an encrypted, server-side store.
+/// Health information is sensitive. Do not log profile data or expose it in
+/// analytics. This profile remains local and uses platform secure storage;
+/// authenticated cloud sync is a separate, opt-in capability.
 class OnboardingStorage {
   OnboardingStorage._();
 
@@ -20,19 +19,19 @@ class OnboardingStorage {
 
   /// Returns true if the user has already completed onboarding.
   static Future<bool> isOnboardingComplete() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_kOnboardingCompleteKey) ?? false;
+    final prefs = await SecureLocalPreferences.getInstance();
+    return await prefs.getBool(_kOnboardingCompleteKey) ?? false;
   }
 
   /// Marks onboarding as complete. Called only when "Start My Journey" is tapped.
   static Future<void> markOnboardingComplete() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setBool(_kOnboardingCompleteKey, true);
   }
 
   /// Clears the onboarding flag and draft (useful for development/testing).
   static Future<void> resetOnboarding() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.remove(_kOnboardingCompleteKey);
     await prefs.remove(_kProfileDraftKey);
     await prefs.remove(_kJourneyChecklistKey);
@@ -43,15 +42,15 @@ class OnboardingStorage {
 
   /// Saves a draft of the profile as JSON. Overwrites any previous draft.
   static Future<void> saveProfileDraft(MaternalProfile profile) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     final json = _profileToJson(profile);
     await prefs.setString(_kProfileDraftKey, jsonEncode(json));
   }
 
   /// Loads the last saved draft, or returns [MaternalProfile.initial()] if none.
   static Future<MaternalProfile> loadProfileDraft() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_kProfileDraftKey);
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_kProfileDraftKey);
     if (raw == null) return MaternalProfile.initial();
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
@@ -65,13 +64,14 @@ class OnboardingStorage {
   /// This remains separate from the maternal profile so it can be replaced by
   /// an authenticated backend without changing profile serialization.
   static Future<Set<String>> loadJourneyChecklist() async {
-    final prefs = await SharedPreferences.getInstance();
-    return (prefs.getStringList(_kJourneyChecklistKey) ?? const <String>[])
+    final prefs = await SecureLocalPreferences.getInstance();
+    return (await prefs.getStringList(_kJourneyChecklistKey) ??
+            const <String>[])
         .toSet();
   }
 
   static Future<void> saveJourneyChecklist(Set<String> completedIds) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setStringList(_kJourneyChecklistKey, completedIds.toList());
   }
 

@@ -20,22 +20,22 @@ class OnboardingPageData {
 /// The three MatCare onboarding page definitions.
 const List<OnboardingPageData> kOnboardingPages = [
   OnboardingPageData(
-    headlineFirstLine: 'Connect with',
-    headlineSecondLine: 'your care team',
-    description: 'Book appointments with certified midwives and OB-GYNs. Get answers whenever you need them.',
+    headlineFirstLine: 'Your care details',
+    headlineSecondLine: 'in one place',
+    description: 'Save appointment information, an emergency contact, and personal health notes on this device.',
     buttonLabel: 'Continue',
   ),
   OnboardingPageData(
-    headlineFirstLine: 'Track your',
+    headlineFirstLine: 'Find care',
+    headlineSecondLine: 'nearby',
+    description: 'Explore facility listings, distance, contact details, and listed services. Details may be incomplete or out of date.',
+    buttonLabel: 'Continue',
+  ),
+  OnboardingPageData(
+    headlineFirstLine: 'Organize your',
     headlineSecondLine: 'pregnancy journey',
-    description: 'Monitor your baby\'s growth, log symptoms, and keep all your health records in one beautiful place.',
-    buttonLabel: 'Continue',
-  ),
-  OnboardingPageData(
-    headlineFirstLine: 'Your journey,',
-    headlineSecondLine: 'guided with love',
-    description: 'Personalised maternity care and expert guidance, every step of the way from first trimester to beyond.',
-    buttonLabel: 'Create Account',
+    description: 'Create a local profile to keep your personal health details together. MatCare does not replace your maternity care team.',
+    buttonLabel: 'Get started',
   ),
 ];
 
@@ -52,6 +52,7 @@ class OnboardingPageContent extends StatelessWidget {
 
   /// Callback to navigate to sign-in.
   final VoidCallback? onSignIn;
+  final VoidCallback? onCreateAccount;
 
   const OnboardingPageContent({
     super.key,
@@ -60,6 +61,7 @@ class OnboardingPageContent extends StatelessWidget {
     required this.totalPages,
     required this.onPrimaryAction,
     this.onSignIn,
+    this.onCreateAccount,
   });
 
   @override
@@ -81,34 +83,49 @@ class OnboardingPageContent extends StatelessWidget {
         _MatCareButton(label: data.buttonLabel, onTap: onPrimaryAction),
 
         // ── Sign-in prompt ────────────────────────────────────────────
-        const SizedBox(height: 14),
-        Center(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onSignIn,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  style: AppTheme.bodyText.copyWith(fontSize: 14),
-                  children: [
-                    const TextSpan(text: 'Already have an account? '),
-                    TextSpan(
-                      text: 'Sign in',
-                      style: TextStyle(
-                        color: MatCareTheme.blushPink,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        decoration: TextDecoration.underline,
+        if (onSignIn != null) ...[
+          const SizedBox(height: 14),
+          Center(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onSignIn,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: AppTheme.bodyText.copyWith(fontSize: 14),
+                    children: [
+                      const TextSpan(text: 'Already have an account? '),
+                      TextSpan(
+                        text: 'Sign in',
+                        style: TextStyle(
+                          color: MatCareTheme.blushPink,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+        ],
+
+        if (onCreateAccount != null) ...[
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton(
+              onPressed: onCreateAccount,
+              child: const Text('Create an account'),
+            ),
+          ),
+        ],
 
         const SizedBox(height: 8),
       ],

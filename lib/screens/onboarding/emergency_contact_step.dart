@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
 import '../../widgets/matcare_widgets.dart';
@@ -56,8 +57,9 @@ class _EmergencyContactStepState extends State<EmergencyContactStep> {
       emergencyContactName: name.isEmpty ? null : name,
       emergencyContactPhone: phone.isEmpty ? null : phone,
       emergencyContactRelationship: rel.isEmpty ? null : rel,
-      emergencyContactProvenance:
-          hasData ? DataProvenance.provided : DataProvenance.skipped,
+      emergencyContactProvenance: hasData
+          ? DataProvenance.provided
+          : DataProvenance.skipped,
     );
     widget.onChanged(updated);
   }
@@ -120,7 +122,7 @@ class _EmergencyContactStepState extends State<EmergencyContactStep> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Your contact details are encrypted and only accessible by you and authorized emergency medical responders.',
+                  'Your contact is saved in this device’s app storage. MatCare does not encrypt this local entry or automatically share it with emergency responders.',
                   style: MatCareTheme.captionText,
                 ),
               ),

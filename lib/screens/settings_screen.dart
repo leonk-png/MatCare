@@ -1,7 +1,13 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/locale_controller.dart';
+import '../services/local_data_storage.dart';
+import '../services/clerk_auth_service.dart';
 import '../theme/app_theme.dart';
 
 import 'package:app_settings/app_settings.dart';
@@ -38,8 +44,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _loadNotificationPreferences() async {
+    final notificationService = MatCareNotificationService.instance;
+    if (!ClerkAuthService.isAvailable ||
+        !notificationService.isPlatformSupported) {
+      if (!mounted) return;
+      setState(() {
+        _preferencesLoading = false;
+        _preferencesError = !ClerkAuthService.isAvailable
+            ? 'Account notifications are not available in this build because sign-in is unsupported.'
+            : 'Account notifications are not supported in the Flutter Web build.';
+      });
+      return;
+    }
     try {
-      final service = MatCareNotificationService.instance;
+      final service = notificationService;
       final preferences = await service.loadPreferences();
       final status = await service.permissionStatus();
       if (!mounted) return;
@@ -66,7 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Turn on MatCare notifications?'),
           content: const Text(
-            'MatCare can send gentle pregnancy education and appointment reminders. Messages stay general and will not include private health details.',
+            'MatCare can send general pregnancy education and appointment reminders. After you allow notifications, Google Firebase receives an app-installation messaging identifier to deliver them. Messages will not include private health details.',
           ),
           actions: [
             TextButton(
@@ -118,6 +136,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         try {
           await MatCareNotificationService.instance.unregisterCurrentDevice();
         } catch (_) {}
+        try {
+          await MatCareNotificationService.instance.disableAutoInit();
+        } catch (_) {}
       }
       if (enabled && key == 'pushNotificationsEnabled') {
         try {
@@ -163,6 +184,161 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
+  Future<void> _exportLocalData() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Export your local data?'),
+        content: const Text(
+          'This saves your MatCare profile and health records as readable JSON. Choose a private location because other apps or people with access to the saved file may be able to read it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Save JSON file'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final json = await LocalDataStorage.exportJson();
+      final output = await FilePicker.platform.saveFile(
+        dialogTitle: 'Save MatCare data export',
+        fileName: 'matcare-data-export.json',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        bytes: Uint8List.fromList(utf8.encode(json)),
+      );
+      if (mounted && output != null) {
+        _message('Local MatCare data saved as JSON. Keep the file private.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _message('Could not save the data export. Please try again.');
+      }
+    }
+  }
+
+  Future<void> _deleteLocalData() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete on-device health data?'),
+        content: const Text(
+          'This permanently removes MatCare profile, health records, checklists and language preference saved on this device. Uploaded cloud documents are separate; delete them individually in Health > Medical documents.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete local data'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await LocalDataStorage.deleteAll();
+    } catch (_) {
+      if (mounted) {
+        _message('Could not delete all local data. Please try again.');
+      }
+      return;
+    }
+    if (mounted) {
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil('/onboarding', (_) => false);
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    if (!ClerkAuthService.isAccountDeletionEnabled) {
+      _info(
+        'Account deletion is not available',
+        'This build has not enabled the complete account deletion service. Your account and its cloud data have not been changed.',
+      );
+      return;
+    }
+    if (!WorkerApiClient.canUseRemoteApi) {
+      _message(
+        'Account deletion is unavailable because the MatCare API is not configured.',
+      );
+      return;
+    }
+
+    final auth = ClerkAuthService();
+    try {
+      final user = await auth.currentUser();
+      if (!mounted) return;
+      if (user == null) {
+        _message('Sign in before deleting your MatCare account.');
+        return;
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _message(
+        'Could not verify your sign-in. Check your connection and retry.',
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete your MatCare account?'),
+        content: const Text(
+          'This permanently removes your MatCare cloud profile, health records, uploaded medical documents, and local data, then deletes your sign-in account. This cannot be undone. If you signed in a while ago, sign in again before retrying.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete account and data'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    var cloudDataDeleted = false;
+    var localDataDeleted = false;
+    try {
+      final api = WorkerApiClient(accessToken: auth.accessToken);
+      await api.delete('/api/account/data');
+      cloudDataDeleted = true;
+      await LocalDataStorage.deleteAll();
+      localDataDeleted = true;
+      await auth.deleteAccount();
+      if (mounted) {
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil('/onboarding', (_) => false);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final message =
+          error is WorkerApiException &&
+              error.code == 'SUBSCRIPTION_REVIEW_REQUIRED'
+          ? 'Your account has a subscription that needs review before deletion. No account data was removed.'
+          : cloudDataDeleted && localDataDeleted
+          ? 'MatCare health data was removed, but sign-in account deletion did not finish. Your account remains active; sign in again and retry.'
+          : cloudDataDeleted
+          ? 'Cloud health data was removed, but local data or account deletion did not finish. Retry account deletion to complete cleanup.'
+          : 'Account deletion did not finish. Your sign-in account remains active; some cloud files may already be removed. Retry to continue cleanup.';
+      _message(message);
+    }
+  }
+
   void _info(String title, String message) => showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
@@ -183,10 +359,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return Scaffold(
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       body: Container(
         decoration: BoxDecoration(
-          gradient: MatCareTheme.subtleBackgroundGradient,
+          color: MatCareTheme.isLight(context)
+              ? MatCareTheme.pageColor(context)
+              : null,
+          gradient: MatCareTheme.isLight(context)
+              ? null
+              : MatCareTheme.subtleBackgroundGradient,
         ),
         child: SafeArea(
           child: Stack(
@@ -204,7 +385,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(width: 4),
                       Text(
                         'Settings',
-                        style: MatCareTheme.headlineWhite(fontSize: 30),
+                        style: MatCareTheme.headlineWhite(fontSize: 30)
+                            .copyWith(color: MatCareTheme.textColor(context)),
                       ),
                     ],
                   ),
@@ -213,7 +395,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
                       'Personalize your MatCare experience.',
-                      style: MatCareTheme.bodyText,
+                      style: MatCareTheme.bodyText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 26),
@@ -230,11 +414,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           title: Text(
                             l10n.languageTitle,
-                            style: MatCareTheme.tileLabel,
+                            style: MatCareTheme.tileLabel.copyWith(
+                              color: MatCareTheme.textColor(context),
+                            ),
                           ),
                           subtitle: Text(
                             isSw ? 'Kiswahili' : 'English',
-                            style: MatCareTheme.captionText,
+                            style: MatCareTheme.captionText.copyWith(
+                              color: MatCareTheme.mutedColor(context),
+                            ),
                           ),
                           trailing: Container(
                             padding: const EdgeInsets.symmetric(
@@ -242,19 +430,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: MatCareTheme.tintedSurface,
+                              color: MatCareTheme.secondarySurfaceColor(
+                                context,
+                              ),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: MatCareTheme.border),
+                              border: Border.all(
+                                color: MatCareTheme.borderColor(context),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   isSw ? 'SW' : 'EN',
-                                  style: MatCareTheme.captionText.copyWith(
-                                    color: MatCareTheme.primaryPink,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: MatCareTheme.captionText
+                                      .copyWith(
+                                        color: MatCareTheme.mutedColor(context),
+                                      )
+                                      .copyWith(
+                                        color: MatCareTheme.primaryPink,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                 ),
                                 const SizedBox(width: 4),
                                 const Icon(
@@ -282,13 +478,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         padding: EdgeInsets.all(18),
                         child: LinearProgressIndicator(),
                       )
+                    else if (!ClerkAuthService.isAvailable)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                        child: Text(
+                          _preferencesError!,
+                          style: MatCareTheme.captionText.copyWith(
+                            color: MatCareTheme.mutedColor(context),
+                          ),
+                        ),
+                      )
                     else ...[
                       if (_preferencesError != null)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                           child: Text(
                             _preferencesError!,
-                            style: MatCareTheme.captionText,
+                            style: MatCareTheme.captionText.copyWith(
+                              color: MatCareTheme.mutedColor(context),
+                            ),
                           ),
                         ),
                       _remoteNotification(
@@ -323,11 +531,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         title: Text(
                           'Device permission',
-                          style: MatCareTheme.tileLabel,
+                          style: MatCareTheme.tileLabel.copyWith(
+                            color: MatCareTheme.textColor(context),
+                          ),
                         ),
                         subtitle: Text(
                           _permissionLabel,
-                          style: MatCareTheme.captionText,
+                          style: MatCareTheme.captionText.copyWith(
+                            color: MatCareTheme.mutedColor(context),
+                          ),
                         ),
                         trailing: TextButton(
                           onPressed: () => AppSettings.openAppSettings(
@@ -343,11 +555,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         title: Text(
                           'Send test notification',
-                          style: MatCareTheme.tileLabel,
+                          style: MatCareTheme.tileLabel.copyWith(
+                            color: MatCareTheme.textColor(context),
+                          ),
                         ),
                         subtitle: Text(
                           'Sends only to this account’s registered devices.',
-                          style: MatCareTheme.captionText,
+                          style: MatCareTheme.captionText.copyWith(
+                            color: MatCareTheme.mutedColor(context),
+                          ),
                         ),
                         onTap: _saving ? null : _sendTestNotification,
                       ),
@@ -355,7 +571,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
                         child: Text(
                           'Preferences are stored in your MatCare account. A signed-in session, API configuration, Firebase setup, and device permission are required for delivery.',
-                          style: MatCareTheme.captionText,
+                          style: MatCareTheme.captionText.copyWith(
+                            color: MatCareTheme.mutedColor(context),
+                          ),
                         ),
                       ),
                     ],
@@ -364,13 +582,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _section('PRIVACY & DATA', [
                     _actionTile(
                       Icons.privacy_tip_outlined,
-                      'Health data and privacy',
-                      'Your profile is stored locally on this device.',
+                      'Where your data is stored',
+                      'Understand what stays here and what is in your account.',
                       () => _info(
-                        'Health data and privacy',
-                        'This prototype stores the profile information you enter in device preferences. It does not currently provide cloud sharing, analytics controls, data export, or a connected deletion workflow.',
+                        'Where your data is stored',
+                        'Your profile, pregnancy details, emergency contact, checklists, measurements, symptoms, appointments and medication list are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Existing local records are moved from app preferences into secure storage as you use the app. MatCare does not sync your local profile. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Before replacing or erasing a device, use Export on-device data and save the readable, unencrypted JSON file somewhere private. Uploaded medical documents are stored separately in private cloud storage linked to your signed-in account and can be deleted individually from Health > Medical documents.\n\nFind Care loads visible map tiles from OpenFreeMap, which receives the viewed map area and your network address. When you search for facilities, MatCare sends a rounded map center to its API, which queries OpenStreetMap data. A route preview sends its start and destination to the public OSRM service. These requests do not include your health profile. Reports about MatCare-curated listings are sent to MatCare and stored for review with the facility name, issue category and description you enter; do not include personal or health information. GPS location is requested only after you choose to use your current location. Live AI requests are sent through MatCare’s API to Google Gemini only after you review and accept the in-app disclosure.',
                       ),
                     ),
+                    _actionTile(
+                      Icons.download_outlined,
+                      'Export on-device data',
+                      'Save your local MatCare data as a JSON file.',
+                      _exportLocalData,
+                    ),
+                    _actionTile(
+                      Icons.delete_forever_outlined,
+                      'Delete on-device MatCare data',
+                      'Remove local profile, health records and language preference.',
+                      _deleteLocalData,
+                      destructive: true,
+                    ),
+                    if (ClerkAuthService.isAvailable)
+                      _actionTile(
+                        Icons.person_remove_outlined,
+                        'Delete account and cloud data',
+                        ClerkAuthService.isAccountDeletionEnabled &&
+                                WorkerApiClient.canUseRemoteApi
+                            ? 'Permanently remove your account and uploaded records.'
+                            : 'Account deletion is not enabled for this build.',
+                        _deleteAccount,
+                        destructive: true,
+                      ),
                   ]),
                   const SizedBox(height: 22),
                   _section('HELP & ABOUT', [
@@ -422,7 +664,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const SizedBox(height: 9),
       Container(
         decoration: _card(),
-        child: Column(children: children),
+        child: Material(
+          color: MatCareTheme.secondarySurfaceColor(context),
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: Column(children: children),
+        ),
       ),
     ],
   );
@@ -443,8 +690,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Icons.notifications_outlined,
           color: MatCareTheme.primaryPink,
         ),
-        title: Text(title, style: MatCareTheme.tileLabel),
-        subtitle: Text(subtitle, style: MatCareTheme.captionText),
+        title: Text(
+          title,
+          style: MatCareTheme.tileLabel.copyWith(
+            color: MatCareTheme.textColor(context),
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: MatCareTheme.captionText.copyWith(
+            color: MatCareTheme.mutedColor(context),
+          ),
+        ),
         value: _notificationPreferences[key] == true,
         onChanged: _saving
             ? null
@@ -453,8 +710,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _staticTile(IconData icon, String title, String subtitle) => ListTile(
     leading: Icon(icon, color: MatCareTheme.primaryPink),
-    title: Text(title, style: MatCareTheme.tileLabel),
-    subtitle: Text(subtitle, style: MatCareTheme.captionText),
+    title: Text(
+      title,
+      style: MatCareTheme.tileLabel.copyWith(
+        color: MatCareTheme.textColor(context),
+      ),
+    ),
+    subtitle: Text(
+      subtitle,
+      style: MatCareTheme.captionText.copyWith(
+        color: MatCareTheme.mutedColor(context),
+      ),
+    ),
   );
 
   Widget _actionTile(
@@ -476,10 +743,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         fontSize: 14,
       ),
     ),
-    subtitle: Text(subtitle, style: MatCareTheme.captionText),
+    subtitle: Text(
+      subtitle,
+      style: MatCareTheme.captionText.copyWith(
+        color: MatCareTheme.mutedColor(context),
+      ),
+    ),
     trailing: Icon(
       Icons.chevron_right_rounded,
-      color: MatCareTheme.secondaryText,
+      color: MatCareTheme.mutedColor(context),
     ),
     onTap: onTap,
   );
@@ -488,7 +760,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = context.l10n;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -507,7 +779,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   child: Text(
                     l10n.selectLanguage,
-                    style: MatCareTheme.headlineAccent(fontSize: 18),
+                    style: MatCareTheme.headlineAccent(fontSize: 18).copyWith(
+                      color: MatCareTheme.isLight(context)
+                          ? MatCareTheme.primaryDark
+                          : MatCareTheme.accentHeadline,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -516,10 +792,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Icons.check_circle_rounded,
                     color: MatCareTheme.primaryPink,
                   ),
-                  title: Text('English', style: MatCareTheme.bodyText),
+                  title: Text(
+                    'English',
+                    style: MatCareTheme.bodyText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
+                  ),
                   subtitle: Text(
                     'English (Default)',
-                    style: MatCareTheme.captionText,
+                    style: MatCareTheme.captionText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
                   ),
                   trailing: matCareLocaleController.value.languageCode == 'en'
                       ? const Icon(
@@ -534,16 +817,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                   },
                 ),
-                const Divider(color: MatCareTheme.border, height: 1),
+                Divider(color: MatCareTheme.borderColor(context), height: 1),
                 ListTile(
                   leading: const Icon(
                     Icons.translate_rounded,
                     color: MatCareTheme.primaryPink,
                   ),
-                  title: Text('Kiswahili', style: MatCareTheme.bodyText),
+                  title: Text(
+                    'Kiswahili',
+                    style: MatCareTheme.bodyText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
+                  ),
                   subtitle: Text(
                     'Kiswahili (Afrika Mashariki)',
-                    style: MatCareTheme.captionText,
+                    style: MatCareTheme.captionText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
                   ),
                   trailing: matCareLocaleController.value.languageCode == 'sw'
                       ? const Icon(
@@ -567,8 +857,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   BoxDecoration _card() => BoxDecoration(
-    color: MatCareTheme.inputSurface,
+    color: MatCareTheme.secondarySurfaceColor(context),
     borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: MatCareTheme.border),
+    border: Border.all(color: MatCareTheme.borderColor(context)),
   );
 }

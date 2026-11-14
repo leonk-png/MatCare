@@ -4,15 +4,15 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit",
-    "build:auth-bridge": "esbuild web/neon_auth_bridge.js --bundle --format=iife --platform=browser --minify --outfile=web/neon_auth_bridge.bundle.js",
-    "dev": "neon dev",
+    "build:auth-bridge": "esbuild web/clerk_auth_bridge.js --bundle --format=iife --platform=browser --minify --outfile=web/clerk_auth_bridge.bundle.js",
+    "dev": "npm --prefix backend run dev -- --ip 127.0.0.1",
+    "dev:neon": "neon dev",
     "deploy": "neon deploy --env .env.local",
     "migrate": "node scripts/migrate.mjs",
-    "auth:smoke": "node --env-file=.env.local scripts/neon-auth-smoke.mjs",
     "realtime:smoke": "node --env-file=.env.local scripts/realtime-smoke.mjs"
   },
   "dependencies": {
-    "@neon/auth": "^0.8.2",
+    "@clerk/clerk-js": "^6.43.1",
     "@neon/config": "^1.11.3",
     "@neon/env": "^1.6.15",
     "@neon/functions": "^0.11.0",

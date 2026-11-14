@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../widgets/matcare_bottom_navigation.dart';
 import 'home_screen.dart';
 import 'journey_screen.dart';
@@ -17,10 +18,7 @@ import 'ai_care_screen.dart';
 class MainNavigationScaffold extends StatefulWidget {
   final int initialIndex;
 
-  const MainNavigationScaffold({
-    super.key,
-    this.initialIndex = 0,
-  });
+  const MainNavigationScaffold({super.key, this.initialIndex = 0});
 
   @override
   State<MainNavigationScaffold> createState() => _MainNavigationScaffoldState();
@@ -67,10 +65,7 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> {
         }
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _currentIndex,
-          children: _screens,
-        ),
+        body: IndexedStack(index: _currentIndex, children: _screens),
         bottomNavigationBar: MatCareBottomNavigation(
           currentIndex: _currentIndex,
           onTap: _onTabSelected,
@@ -79,4 +74,3 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> {
     );
   }
 }
-

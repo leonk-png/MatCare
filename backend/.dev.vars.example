@@ -5,4 +5,6 @@ GEMINI_MODEL=YOUR_SUPPORTED_MODEL
 # Optional for local FCM sending; use a Firebase service account JSON string and never commit real credentials.
 FCM_PROJECT_ID=YOUR_FIREBASE_PROJECT_ID
 FCM_SERVICE_ACCOUNT_JSON={"type":"service_account","project_id":"YOUR_FIREBASE_PROJECT_ID","private_key_id":"YOUR_KEY_ID","private_key":"-----BEGIN PRIVATE KEY-----\\nYOUR_PRIVATE_KEY\\n-----END PRIVATE KEY-----\\n","client_email":"YOUR_SERVICE_ACCOUNT_EMAIL","client_id":"YOUR_CLIENT_ID","token_uri":"https://oauth2.googleapis.com/token"}
-# Local development also needs the configured auth issuer and JWKS URL in wrangler.jsonc.
+# To test private routes locally, pass your own provider's AUTH_JWT_ISSUER,
+# AUTH_JWT_AUDIENCE, and AUTH_JWT_JWKS_URL with Wrangler --var arguments.
+# Do not use a shared project endpoint or commit those values to this file.

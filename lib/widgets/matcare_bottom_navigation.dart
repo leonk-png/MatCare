@@ -111,13 +111,14 @@ class MatCareBottomNavigation extends StatelessWidget {
       ),
     ];
     final navItems = items ?? localizedDefaults;
+    final isLight = Theme.of(context).brightness == Brightness.light;
     assert(navItems.length >= 2, 'MatCare requires at least two destinations.');
 
     return Container(
       decoration: BoxDecoration(
-        color: MatCareTheme.navBackground,
+        color: isLight ? MatCareTheme.lightSurface : MatCareTheme.navBackground,
         border: Border(
-          top: BorderSide(color: MatCareTheme.navBorder, width: 1.0),
+          top: BorderSide(color: isLight ? MatCareTheme.lightBorder : MatCareTheme.navBorder, width: 1.0),
         ),
       ),
       child: SafeArea(
@@ -160,7 +161,9 @@ class _NavBarItemWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = isSelected
         ? MatCareTheme.navSelected
-        : MatCareTheme.navUnselected;
+        : Theme.of(context).brightness == Brightness.light
+            ? MatCareTheme.lightSecondaryText
+            : MatCareTheme.navUnselected;
     final icon = isSelected ? item.selectedIcon : item.unselectedIcon;
 
     return Semantics(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -52,7 +53,77 @@ class _DeniedGeolocator extends GeolocatorPlatform {
   }
 }
 
+class _AbortObservingClient extends http.BaseClient {
+  _AbortObservingClient(this.abortObserved);
+
+  final Completer<void> abortObserved;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    final abortTrigger = (request as http.Abortable).abortTrigger!;
+    abortTrigger.then((_) => abortObserved.complete());
+    return Completer<http.StreamedResponse>().future;
+  }
+}
+
 void main() {
+  test(
+    'MatCare listing report sends only issue category and user description',
+    () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(
+          request.url.path,
+          '/api/healthcare/matcare-123e4567-e89b-42d3-a456-426614174000/report',
+        );
+        expect(request.headers['content-type'], 'application/json');
+        expect(jsonDecode(request.body), {
+          'category': 'incorrect_phone',
+          'details': 'The phone number is disconnected.',
+        });
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {'received': true},
+          }),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      await CareLocatorRepository(
+        client: client,
+        baseUrl: 'https://api.matcare.example',
+      ).reportMatCareFacility(
+        facilityId: 'matcare-123e4567-e89b-42d3-a456-426614174000',
+        category: 'incorrect_phone',
+        details: '  The phone number is disconnected.  ',
+      );
+    },
+  );
+
+  test(
+    'MatCare report rejects non-curated IDs before making a request',
+    () async {
+      var requests = 0;
+      final client = MockClient((_) async {
+        requests++;
+        return http.Response('{}', 200);
+      });
+      await expectLater(
+        CareLocatorRepository(
+          client: client,
+          baseUrl: 'https://api.matcare.example',
+        ).reportMatCareFacility(
+          facilityId: 'osm-n123',
+          category: 'other',
+          details: 'This listing is incorrect.',
+        ),
+        throwsA(isA<CareLocatorException>()),
+      );
+      expect(requests, 0);
+    },
+  );
+
   test(
     'facility search sends coarse map coordinates and decodes OSM results',
     () async {
@@ -75,6 +146,19 @@ void main() {
                   'source': 'OpenStreetMap',
                   'verified': false,
                 },
+                {
+                  'id': 'osm-bad-coordinate',
+                  'name': 'Facility with invalid coordinates',
+                  'type': 'hospital',
+                  'latitude': 91,
+                  'longitude': 36.82,
+                },
+                {
+                  'id': 'osm-missing-coordinate',
+                  'name': 'Facility without coordinates',
+                  'type': 'clinic',
+                  'longitude': 36.82,
+                },
               ],
             },
           }),
@@ -91,6 +175,7 @@ void main() {
         query: 'maternity',
       );
       expect(facilities.single.type, CareFacilityType.maternityClinic);
+      expect(facilities, hasLength(1));
       expect(facilities.single.verified, isFalse);
       client.close();
     },
@@ -141,6 +226,102 @@ void main() {
     client.close();
   });
 
+  test('malformed route geometry is reported as a recoverable error', () async {
+    final client = MockClient(
+      (_) async => http.Response(
+        jsonEncode({
+          'code': 'Ok',
+          'routes': [
+            {
+              'distance': 1200,
+              'duration': 600,
+              'geometry': {
+                'coordinates': [
+                  [36.81, -1.30],
+                  ['invalid', -1.29],
+                ],
+              },
+            },
+          ],
+        }),
+        200,
+      ),
+    );
+    await expectLater(
+      CareLocatorRepository(client: client)
+          .route(fromLat: -1.30, fromLon: 36.81, toLat: -1.29, toLon: 36.82),
+      throwsA(isA<CareLocatorException>()),
+    );
+    client.close();
+  });
+
+  test(
+    'facility search aborts its request when the deadline expires',
+    () async {
+      final abortObserved = Completer<void>();
+      final client = _AbortObservingClient(abortObserved);
+      final repository = CareLocatorRepository(
+        client: client,
+        baseUrl: 'https://matcare.example',
+        searchTimeout: const Duration(milliseconds: 10),
+      );
+
+      await expectLater(
+        repository.search(latitude: -1.28, longitude: 36.81),
+        throwsA(isA<CareLocatorException>()),
+      );
+      await abortObserved.future.timeout(const Duration(seconds: 1));
+      client.close();
+    },
+  );
+
+  test('route preview aborts its request when the deadline expires', () async {
+    final abortObserved = Completer<void>();
+    final client = _AbortObservingClient(abortObserved);
+    final repository = CareLocatorRepository(
+      client: client,
+      routeTimeout: const Duration(milliseconds: 10),
+    );
+
+    await expectLater(
+      repository.route(
+        fromLat: -1.30,
+        fromLon: 36.81,
+        toLat: -1.29,
+        toLon: 36.82,
+      ),
+      throwsA(isA<CareLocatorException>()),
+    );
+    await abortObserved.future.timeout(const Duration(seconds: 1));
+    client.close();
+  });
+
+  test(
+    'invalid locations and out-of-range search radii are rejected locally',
+    () async {
+      final client = MockClient((_) async {
+        fail('Invalid input should not make a network request.');
+      });
+      final repository = CareLocatorRepository(
+        client: client,
+        baseUrl: 'https://matcare.example',
+      );
+      await expectLater(
+        repository.search(latitude: double.nan, longitude: 36.8),
+        throwsA(isA<CareLocatorException>()),
+      );
+      await expectLater(
+        repository.search(latitude: -1.2, longitude: 36.8, radiusMeters: 30000),
+        throwsA(isA<CareLocatorException>()),
+      );
+      await expectLater(
+        repository.route(fromLat: -1.2, fromLon: 36.8, toLat: 95, toLon: 36.9),
+        throwsA(isA<CareLocatorException>()),
+      );
+      client.close();
+    },
+  );
+
   testWidgets(
     'locator shows facility results, data source, and emergency entry point',
     (tester) async {
@@ -153,6 +334,8 @@ void main() {
       expect(find.text('Central Hospital'), findsWidgets);
       expect(find.textContaining('OpenStreetMap'), findsOneWidget);
       expect(find.byTooltip('Emergency help'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     },
   );
 

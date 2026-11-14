@@ -2,19 +2,22 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { MiddlewareHandler } from "hono";
 import type { Identity, Variables } from "../types/context.js";
 
-export type AuthBindings = Pick<Env, "AUTH_JWT_ISSUER" | "AUTH_JWT_JWKS_URL">;
+export type AuthBindings = Pick<Env, "AUTH_JWT_ISSUER" | "AUTH_JWT_AUDIENCE" | "AUTH_JWT_JWKS_URL">;
 export type TokenVerifier = (token: string, env: AuthBindings) => Promise<Identity | null>;
 const jwksByUrl = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 export const verifyJwtToken: TokenVerifier = async (token, env) => {
-  if (!env.AUTH_JWT_ISSUER || !env.AUTH_JWT_JWKS_URL) return null;
+  if (!env.AUTH_JWT_ISSUER || !env.AUTH_JWT_AUDIENCE || !env.AUTH_JWT_JWKS_URL) return null;
   try {
     let jwks = jwksByUrl.get(env.AUTH_JWT_JWKS_URL);
     if (!jwks) {
       jwks = createRemoteJWKSet(new URL(env.AUTH_JWT_JWKS_URL));
       jwksByUrl.set(env.AUTH_JWT_JWKS_URL, jwks);
     }
-    const { payload } = await jwtVerify(token, jwks, { issuer: env.AUTH_JWT_ISSUER });
+    const { payload } = await jwtVerify(token, jwks, {
+      issuer: env.AUTH_JWT_ISSUER,
+      audience: env.AUTH_JWT_AUDIENCE,
+    });
     if (typeof payload.sub !== "string" || payload.sub.length === 0) return null;
     return {
       subject: payload.sub,
@@ -29,7 +32,7 @@ export const verifyJwtToken: TokenVerifier = async (token, env) => {
 export function authentication(verifier: TokenVerifier = verifyJwtToken): MiddlewareHandler<{ Bindings: Env; Variables: Variables }> {
   return async (c, next) => {
     if (new URL(c.req.url).pathname === "/api/health") return next();
-    if (!c.env.AUTH_JWT_ISSUER || !c.env.AUTH_JWT_JWKS_URL) {
+    if (!c.env.AUTH_JWT_ISSUER || !c.env.AUTH_JWT_AUDIENCE || !c.env.AUTH_JWT_JWKS_URL) {
       return c.json({ success: false, error: { code: "AUTHENTICATION_NOT_CONFIGURED", message: "Authentication is not configured." } }, 503);
     }
     const authorization = c.req.header("Authorization");

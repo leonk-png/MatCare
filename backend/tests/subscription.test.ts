@@ -8,56 +8,20 @@ const ENV = {
   CORS_ORIGINS: "https://matcare.example",
   DATABASE_URL: "postgres://test",
   AUTH_JWT_ISSUER: "https://issuer.example",
+  AUTH_JWT_AUDIENCE: "https://api.example",
   AUTH_JWT_JWKS_URL: "https://issuer.example/.well-known/jwks.json",
 } as unknown as Env;
 
-class FakeSubscriptionDb implements Database {
-  readonly calls: Array<{ text: string; params: unknown[] }> = [];
-  async query<Row>(text: string, params: unknown[] = []): Promise<{ rows: Row[] }> {
-    this.calls.push({ text, params });
-    let rows: unknown[] = [];
-
-    if (text.includes("INSERT INTO users")) {
-      rows = [{ id: "test-user-uuid" }];
-    } else if (text.includes("SELECT id, plan_name, status") && text.includes("FROM subscriptions")) {
-      rows = [{
-        id: "sub-1",
-        plan_name: "premium_monthly",
-        status: "active",
-        provider: "mock",
-        provider_reference: "ref_123",
-        start_date: "2026-11-01",
-        end_date: null,
-        created_at: "2026-11-01T00:00:00Z",
-      }];
-    } else if (text.includes("INSERT INTO subscriptions")) {
-      rows = [{
-        id: "sub-new",
-        plan_name: params[1],
-        status: "active",
-        provider: params[2] ?? "mock",
-        provider_reference: params[3] ?? "ref",
-        start_date: "2026-11-08",
-        end_date: null,
-        created_at: "2026-11-08T00:00:00Z",
-      }];
-    } else if (text.includes("UPDATE subscriptions") && text.includes("status = 'cancelled'")) {
-      rows = [{ id: "sub-1", plan_name: "premium_monthly", status: "cancelled" }];
-    } else if (text.includes("SELECT id, user_id FROM subscriptions WHERE provider_reference")) {
-      if (params[0] === "existing_ref") {
-        rows = [{ id: "sub-1", user_id: "test-user-uuid" }];
-      }
-    } else if (text.includes("SELECT id FROM users WHERE email")) {
-      if (params[0] === "webhook_user@example.com") {
-        rows = [{ id: "webhook-user-uuid" }];
-      }
-    }
-
-    return { rows: rows as Row[] };
+class TrackingDatabase implements Database {
+  readonly calls: string[] = [];
+  async query<Row>(text: string): Promise<{ rows: Row[] }> {
+    this.calls.push(text);
+    return { rows: [] };
   }
 }
 
-function harness(db = new FakeSubscriptionDb()) {
+function harness() {
+  const db = new TrackingDatabase();
   const app = createApp({
     databaseFactory: () => db,
     verifyToken: async () => ({ subject: "user-test", email: "user@example.com", fullName: "User Test" }),
@@ -70,43 +34,47 @@ function harness(db = new FakeSubscriptionDb()) {
   return { app, db, request };
 }
 
-describe("Subscription & Billing API", () => {
-  it("retrieves caller current subscription", async () => {
-    const { request } = harness();
-    const res = await request("/subscription");
-    expect(res.status).toBe(200);
-    const json = (await res.json()) as { data: { plan_name: string; status: string } };
-    expect(json.data.plan_name).toBe("premium_monthly");
-    expect(json.data.status).toBe("active");
+describe("Subscription API fail-closed behavior", () => {
+  it("keeps subscription reads disabled until a provider is configured", async () => {
+    const { request, db } = harness();
+    const response = await request("/subscription");
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      error: { code: "SUBSCRIPTIONS_NOT_CONFIGURED" },
+    });
+    expect(db.calls).toEqual([]);
   });
 
-  it("creates checkout subscription session", async () => {
-    const { request } = harness();
-    const res = await request("/subscription/checkout", {
+  it("does not create an active subscription without processing payment", async () => {
+    const { request, db } = harness();
+    const response = await request("/subscription/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ planName: "premium_annual", provider: "mock" }),
     });
-    expect(res.status).toBe(201);
-    const json = (await res.json()) as { data: { checkoutUrl: string; subscription: { id: string } } };
-    expect(json.data.checkoutUrl).toContain("checkout");
-  });
-
-  it("cancels an active subscription", async () => {
-    const { request } = harness();
-    const res = await request("/subscription/cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      error: { code: "SUBSCRIPTIONS_NOT_CONFIGURED" },
     });
-    expect(res.status).toBe(200);
-    const json = (await res.json()) as { data: { status: string } };
-    expect(json.data.status).toBe("cancelled");
+    expect(db.calls).toEqual([]);
   });
 
-  it("handles provider webhook updates for existing subscriptions", async () => {
-    const { app } = harness();
-    const res = await app.request("/api/subscription/webhook", {
+  it("does not claim cancellation until a provider integration can cancel it", async () => {
+    const { request, db } = harness();
+    const response = await request("/subscription/cancel", { method: "POST" });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      error: { code: "SUBSCRIPTIONS_NOT_CONFIGURED" },
+    });
+    expect(db.calls).toEqual([]);
+  });
+
+  it("rejects unsigned public webhook updates without touching subscription records", async () => {
+    const { app, db } = harness();
+    const response = await app.request("/api/subscription/webhook", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -115,27 +83,11 @@ describe("Subscription & Billing API", () => {
         status: "active",
       }),
     }, ENV);
-    expect(res.status).toBe(200);
-    const json = (await res.json()) as { data: { updated: boolean } };
-    expect(json.data.updated).toBe(true);
-  });
-
-  it("handles provider webhook creating subscription by email", async () => {
-    const { app } = harness();
-    const res = await app.request("/api/subscription/webhook", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        provider: "stripe",
-        providerReference: "new_ref_123",
-        status: "active",
-        planName: "premium_monthly",
-        userEmail: "webhook_user@example.com",
-      }),
-    }, ENV);
-    expect(res.status).toBe(201);
-    const json = (await res.json()) as { data: { created: boolean } };
-    expect(json.data.created).toBe(true);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      error: { code: "SUBSCRIPTIONS_NOT_CONFIGURED" },
+    });
+    expect(db.calls).toEqual([]);
   });
 });
-

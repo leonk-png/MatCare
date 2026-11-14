@@ -1,9 +1,7 @@
 import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../services/worker_api_client.dart';
-
+import '../services/secure_local_preferences.dart';
 
 /// Blood pressure measurement record.
 class BloodPressureReading {
@@ -141,17 +139,39 @@ class MedicationItem {
   final String schedule;
   final bool takenToday;
 
-  const MedicationItem({required this.id, required this.name, required this.dose, required this.schedule, this.takenToday = false});
+  const MedicationItem({
+    required this.id,
+    required this.name,
+    required this.dose,
+    required this.schedule,
+    this.takenToday = false,
+  });
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'dose': dose, 'schedule': schedule, 'takenToday': takenToday};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'dose': dose,
+    'schedule': schedule,
+    'takenToday': takenToday,
+  };
   factory MedicationItem.fromJson(Map<String, dynamic> json) => MedicationItem(
-    id: json['id'] as String, name: json['name'] as String,
-    dose: json['dose'] as String, schedule: json['schedule'] as String,
+    id: json['id'] as String,
+    name: json['name'] as String,
+    dose: json['dose'] as String,
+    schedule: json['schedule'] as String,
     takenToday: json['takenToday'] as bool? ?? false,
   );
-  MedicationItem copyWith({String? name, String? dose, String? schedule, bool? takenToday}) => MedicationItem(
-    id: id, name: name ?? this.name, dose: dose ?? this.dose,
-    schedule: schedule ?? this.schedule, takenToday: takenToday ?? this.takenToday,
+  MedicationItem copyWith({
+    String? name,
+    String? dose,
+    String? schedule,
+    bool? takenToday,
+  }) => MedicationItem(
+    id: id,
+    name: name ?? this.name,
+    dose: dose ?? this.dose,
+    schedule: schedule ?? this.schedule,
+    takenToday: takenToday ?? this.takenToday,
   );
 }
 
@@ -193,7 +213,9 @@ class ContractionLog {
   });
 
   String get durationDisplay => '${durationSeconds}s';
-  String get intervalDisplay => intervalSeconds == null ? '--' : '${(intervalSeconds! / 60).toStringAsFixed(1)}m';
+  String get intervalDisplay => intervalSeconds == null
+      ? '--'
+      : '${(intervalSeconds! / 60).toStringAsFixed(1)}m';
 
   Map<String, dynamic> toJson() => {
     'durationSeconds': durationSeconds,
@@ -232,12 +254,15 @@ class WellnessLog {
     date: DateTime.parse(json['date'] as String),
   );
 
-  WellnessLog copyWith({int? waterGlasses, double? sleepHours, DateTime? date}) =>
-      WellnessLog(
-        waterGlasses: waterGlasses ?? this.waterGlasses,
-        sleepHours: sleepHours ?? this.sleepHours,
-        date: date ?? this.date,
-      );
+  WellnessLog copyWith({
+    int? waterGlasses,
+    double? sleepHours,
+    DateTime? date,
+  }) => WellnessLog(
+    waterGlasses: waterGlasses ?? this.waterGlasses,
+    sleepHours: sleepHours ?? this.sleepHours,
+    date: date ?? this.date,
+  );
 }
 
 /// Offline pending sync queue record.
@@ -275,6 +300,8 @@ class PendingSyncAction {
 class MaternalHealthStorage {
   MaternalHealthStorage._();
 
+  static int _syncActionSequence = 0;
+
   static const String _kKeyBp = 'matcare_health_bp';
   static const String _kKeyBpHistory = 'matcare_health_bp_history';
   static const String _kKeyWeight = 'matcare_health_weight';
@@ -286,54 +313,92 @@ class MaternalHealthStorage {
   static const String _kKeyAppointment = 'matcare_health_next_appointment';
   static const String _kKeyAppointments = 'matcare_health_appointments';
   static const String _kKeyMedications = 'matcare_health_medications';
+  static const String _kKeyDocumentReferences =
+      'matcare_health_document_references';
   static const String _kKeyKickCount = 'matcare_health_kick_count';
   static const String _kKeyKickHistory = 'matcare_health_kick_history';
-  static const String _kKeyContractionHistory = 'matcare_health_contraction_history';
+  static const String _kKeyContractionHistory =
+      'matcare_health_contraction_history';
   static const String _kKeyWellness = 'matcare_health_wellness_today';
   static const String _kKeySyncQueue = 'matcare_health_sync_queue';
 
   static String _storageKey(String key) => key;
 
-  // ── Sync Queue ─────────────────────────────────────────────────────────────
-
-  static Future<void> queueSyncAction(String endpoint, Map<String, dynamic> payload) async {
-    final prefs = await SharedPreferences.getInstance();
-    final queue = await getPendingSyncActions();
-    final id = 'sync_${DateTime.now().microsecondsSinceEpoch}';
-    final action = PendingSyncAction(
-      id: id,
-      endpoint: endpoint,
-      payload: payload,
-      createdAt: DateTime.now(),
-    );
-    queue.add(action);
-    await prefs.setString(
-      _storageKey(_kKeySyncQueue),
-      jsonEncode(queue.map((e) => e.toJson()).toList()),
-    );
+  static Future<void> _prependHistory(
+    SecureLocalPreferences preferences,
+    String key,
+    Map<String, dynamic> record,
+  ) async {
+    await preferences.updateString(_storageKey(key), (raw) {
+      List<dynamic> history = const [];
+      if (raw != null) {
+        try {
+          history = jsonDecode(raw) as List<dynamic>;
+        } catch (_) {
+          // Start a clean history if the stored list is malformed.
+        }
+      }
+      return jsonEncode(
+        <Map<String, dynamic>>[
+          record,
+          ...history.whereType<Map<String, dynamic>>(),
+        ].take(50).toList(),
+      );
+    });
   }
 
-  static Future<List<PendingSyncAction>> getPendingSyncActions() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeySyncQueue));
+  static List<PendingSyncAction> _decodeSyncQueue(String? raw) {
     if (raw == null) return [];
     try {
       return (jsonDecode(raw) as List)
-          .map((item) => PendingSyncAction.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => PendingSyncAction.fromJson(item as Map<String, dynamic>),
+          )
           .toList();
     } catch (_) {
       return [];
     }
   }
 
-  static Future<void> removeSyncAction(String id) async {
-    final prefs = await SharedPreferences.getInstance();
-    final queue = await getPendingSyncActions();
-    queue.removeWhere((item) => item.id == id);
-    await prefs.setString(
-      _storageKey(_kKeySyncQueue),
-      jsonEncode(queue.map((e) => e.toJson()).toList()),
+  // ── Sync Queue ─────────────────────────────────────────────────────────────
+
+  static Future<void> queueSyncAction(
+    String endpoint,
+    Map<String, dynamic> payload,
+  ) async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    final id =
+        'sync_${DateTime.now().microsecondsSinceEpoch}_${_syncActionSequence++}';
+    final action = PendingSyncAction(
+      id: id,
+      endpoint: endpoint,
+      payload: payload,
+      createdAt: DateTime.now(),
     );
+    await prefs.updateString(_storageKey(_kKeySyncQueue), (raw) {
+      return jsonEncode([
+        ..._decodeSyncQueue(raw).map((item) => item.toJson()),
+        action.toJson(),
+      ]);
+    });
+  }
+
+  static Future<List<PendingSyncAction>> getPendingSyncActions() async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeySyncQueue));
+    return _decodeSyncQueue(raw);
+  }
+
+  static Future<void> removeSyncAction(String id) async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    await prefs.updateString(_storageKey(_kKeySyncQueue), (raw) {
+      return jsonEncode(
+        _decodeSyncQueue(raw)
+            .where((item) => item.id != id)
+            .map((item) => item.toJson())
+            .toList(),
+      );
+    });
   }
 
   static Future<int> syncAllPending(WorkerApiClient client) async {
@@ -356,8 +421,8 @@ class MaternalHealthStorage {
   // ── Blood Pressure ─────────────────────────────────────────────────────────
 
   static Future<BloodPressureReading?> getLatestBloodPressure() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyBp));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyBp));
     if (raw == null) return null;
     try {
       return BloodPressureReading.fromJson(
@@ -368,19 +433,13 @@ class MaternalHealthStorage {
     }
   }
 
-  static Future<void> saveBloodPressure(BloodPressureReading reading, {bool queueSync = true}) async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> saveBloodPressure(
+    BloodPressureReading reading, {
+    bool queueSync = true,
+  }) async {
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setString(_storageKey(_kKeyBp), jsonEncode(reading.toJson()));
-    final history = await getBloodPressureHistory();
-    await prefs.setString(
-      _storageKey(_kKeyBpHistory),
-      jsonEncode(
-        <Map<String, dynamic>>[
-          reading.toJson(),
-          ...history.map((e) => e.toJson()),
-        ].take(50).toList(),
-      ),
-    );
+    await _prependHistory(prefs, _kKeyBpHistory, reading.toJson());
     if (queueSync) {
       await queueSyncAction('/api/health/blood-pressure', {
         'systolic': reading.systolic,
@@ -390,8 +449,8 @@ class MaternalHealthStorage {
   }
 
   static Future<List<BloodPressureReading>> getBloodPressureHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyBpHistory));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyBpHistory));
     if (raw == null) return const [];
     try {
       return (jsonDecode(raw) as List)
@@ -408,8 +467,8 @@ class MaternalHealthStorage {
   // ── Weight ─────────────────────────────────────────────────────────────────
 
   static Future<WeightReading?> getLatestWeight() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyWeight));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyWeight));
     if (raw == null) return null;
     try {
       return WeightReading.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -418,22 +477,16 @@ class MaternalHealthStorage {
     }
   }
 
-  static Future<void> saveWeight(WeightReading reading, {bool queueSync = true}) async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> saveWeight(
+    WeightReading reading, {
+    bool queueSync = true,
+  }) async {
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setString(
       _storageKey(_kKeyWeight),
       jsonEncode(reading.toJson()),
     );
-    final history = await getWeightHistory();
-    await prefs.setString(
-      _storageKey(_kKeyWeightHistory),
-      jsonEncode(
-        <Map<String, dynamic>>[
-          reading.toJson(),
-          ...history.map((e) => e.toJson()),
-        ].take(50).toList(),
-      ),
-    );
+    await _prependHistory(prefs, _kKeyWeightHistory, reading.toJson());
     if (queueSync) {
       await queueSyncAction('/api/health/weight', {
         'value': reading.value,
@@ -443,8 +496,8 @@ class MaternalHealthStorage {
   }
 
   static Future<List<WeightReading>> getWeightHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyWeightHistory));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyWeightHistory));
     if (raw == null) return const [];
     try {
       return (jsonDecode(raw) as List)
@@ -458,8 +511,8 @@ class MaternalHealthStorage {
   // ── Mood ───────────────────────────────────────────────────────────────────
 
   static Future<MoodReading?> getLatestMood() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyMood));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyMood));
     if (raw == null) return null;
     try {
       return MoodReading.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -468,29 +521,21 @@ class MaternalHealthStorage {
     }
   }
 
-  static Future<void> saveMood(MoodReading reading, {bool queueSync = true}) async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> saveMood(
+    MoodReading reading, {
+    bool queueSync = true,
+  }) async {
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setString(_storageKey(_kKeyMood), jsonEncode(reading.toJson()));
-    final history = await getMoodHistory();
-    await prefs.setString(
-      _storageKey(_kKeyMoodHistory),
-      jsonEncode(
-        <Map<String, dynamic>>[
-          reading.toJson(),
-          ...history.map((e) => e.toJson()),
-        ].take(50).toList(),
-      ),
-    );
+    await _prependHistory(prefs, _kKeyMoodHistory, reading.toJson());
     if (queueSync) {
-      await queueSyncAction('/api/health/mood', {
-        'mood': reading.mood,
-      });
+      await queueSyncAction('/api/health/mood', {'mood': reading.mood});
     }
   }
 
   static Future<List<MoodReading>> getMoodHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyMoodHistory));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyMoodHistory));
     if (raw == null) return const [];
     try {
       return (jsonDecode(raw) as List)
@@ -504,8 +549,8 @@ class MaternalHealthStorage {
   // ── Symptoms ───────────────────────────────────────────────────────────────
 
   static Future<SymptomLog?> getTodaySymptoms() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeySymptoms));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeySymptoms));
     if (raw == null) return null;
     try {
       return SymptomLog.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -514,29 +559,21 @@ class MaternalHealthStorage {
     }
   }
 
-  static Future<void> saveSymptoms(SymptomLog log, {bool queueSync = true}) async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> saveSymptoms(
+    SymptomLog log, {
+    bool queueSync = true,
+  }) async {
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setString(_storageKey(_kKeySymptoms), jsonEncode(log.toJson()));
-    final history = await getSymptomHistory();
-    await prefs.setString(
-      _storageKey(_kKeySymptomsHistory),
-      jsonEncode(
-        <Map<String, dynamic>>[
-          log.toJson(),
-          ...history.map((e) => e.toJson()),
-        ].take(50).toList(),
-      ),
-    );
+    await _prependHistory(prefs, _kKeySymptomsHistory, log.toJson());
     if (queueSync) {
-      await queueSyncAction('/api/health/symptoms', {
-        'symptoms': log.symptoms,
-      });
+      await queueSyncAction('/api/health/symptoms', {'symptoms': log.symptoms});
     }
   }
 
   static Future<List<SymptomLog>> getSymptomHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeySymptomsHistory));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeySymptomsHistory));
     if (raw == null) return const [];
     try {
       return (jsonDecode(raw) as List)
@@ -550,28 +587,25 @@ class MaternalHealthStorage {
   // ── Fetal Movement / Kick Counter ──────────────────────────────────────────
 
   static Future<int> getKickCount() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_storageKey(_kKeyKickCount)) ?? 0;
+    final prefs = await SecureLocalPreferences.getInstance();
+    return await prefs.getInt(_storageKey(_kKeyKickCount)) ?? 0;
   }
 
   static Future<void> saveKickCount(int count) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_storageKey(_kKeyKickCount), count.clamp(0, 9999).toInt());
+    final prefs = await SecureLocalPreferences.getInstance();
+    await prefs.setInt(
+      _storageKey(_kKeyKickCount),
+      count.clamp(0, 9999).toInt(),
+    );
   }
 
-  static Future<void> saveKickSession(KickCounterLog log, {bool queueSync = true}) async {
-    final prefs = await SharedPreferences.getInstance();
+  static Future<void> saveKickSession(
+    KickCounterLog log, {
+    bool queueSync = true,
+  }) async {
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setInt(_storageKey(_kKeyKickCount), log.count);
-    final history = await getKickHistory();
-    await prefs.setString(
-      _storageKey(_kKeyKickHistory),
-      jsonEncode(
-        <Map<String, dynamic>>[
-          log.toJson(),
-          ...history.map((e) => e.toJson()),
-        ].take(50).toList(),
-      ),
-    );
+    await _prependHistory(prefs, _kKeyKickHistory, log.toJson());
     if (queueSync) {
       await queueSyncAction('/api/health/kicks', {
         'count': log.count,
@@ -581,8 +615,8 @@ class MaternalHealthStorage {
   }
 
   static Future<List<KickCounterLog>> getKickHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyKickHistory));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyKickHistory));
     if (raw == null) return const [];
     try {
       return (jsonDecode(raw) as List)
@@ -595,18 +629,12 @@ class MaternalHealthStorage {
 
   // ── Contraction Timer ──────────────────────────────────────────────────────
 
-  static Future<void> saveContraction(ContractionLog log, {bool queueSync = true}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final history = await getContractionHistory();
-    await prefs.setString(
-      _storageKey(_kKeyContractionHistory),
-      jsonEncode(
-        <Map<String, dynamic>>[
-          log.toJson(),
-          ...history.map((e) => e.toJson()),
-        ].take(50).toList(),
-      ),
-    );
+  static Future<void> saveContraction(
+    ContractionLog log, {
+    bool queueSync = true,
+  }) async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    await _prependHistory(prefs, _kKeyContractionHistory, log.toJson());
     if (queueSync) {
       await queueSyncAction('/api/health/contractions', {
         'durationSeconds': log.durationSeconds,
@@ -616,8 +644,8 @@ class MaternalHealthStorage {
   }
 
   static Future<List<ContractionLog>> getContractionHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyContractionHistory));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyContractionHistory));
     if (raw == null) return const [];
     try {
       return (jsonDecode(raw) as List)
@@ -629,20 +657,22 @@ class MaternalHealthStorage {
   }
 
   static Future<void> clearContractionHistory() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.remove(_storageKey(_kKeyContractionHistory));
   }
 
   // ── Daily Wellness (Water & Sleep) ─────────────────────────────────────────
 
   static Future<WellnessLog> getTodayWellnessLog() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyWellness));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyWellness));
     final now = DateTime.now();
     if (raw == null) return WellnessLog(date: now);
     try {
       final log = WellnessLog.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-      if (log.date.year == now.year && log.date.month == now.month && log.date.day == now.day) {
+      if (log.date.year == now.year &&
+          log.date.month == now.month &&
+          log.date.day == now.day) {
         return log;
       }
       return WellnessLog(date: now);
@@ -652,21 +682,16 @@ class MaternalHealthStorage {
   }
 
   static Future<void> saveWellnessLog(WellnessLog log) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setString(_storageKey(_kKeyWellness), jsonEncode(log.toJson()));
   }
 
   // ── Medications ────────────────────────────────────────────────────────────
 
   static Future<List<MedicationItem>> getMedications() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyMedications));
-    if (raw == null) {
-      return const [
-        MedicationItem(id: 'ifas', name: 'Iron + folic acid (IFAS)', dose: '1 tablet', schedule: 'After breakfast'),
-        MedicationItem(id: 'prenatal', name: 'Prenatal supplement', dose: 'As prescribed', schedule: '8:00 PM'),
-      ];
-    }
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyMedications));
+    if (raw == null) return const [];
     try {
       return (jsonDecode(raw) as List)
           .map((item) => MedicationItem.fromJson(item as Map<String, dynamic>))
@@ -677,32 +702,79 @@ class MaternalHealthStorage {
   }
 
   static Future<void> saveMedications(List<MedicationItem> items) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setString(
       _storageKey(_kKeyMedications),
       jsonEncode(items.map((item) => item.toJson()).toList()),
     );
   }
 
+  static Future<List<String>> getLocalDocumentReferences() async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    return await prefs.getStringList(_storageKey(_kKeyDocumentReferences)) ??
+        const [];
+  }
+
+  static Future<void> saveLocalDocumentReferences(
+    List<String> references,
+  ) async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    await prefs.setStringList(
+      _storageKey(_kKeyDocumentReferences),
+      references
+          .map((reference) => reference.trim())
+          .where((reference) => reference.isNotEmpty)
+          .toList(),
+    );
+  }
+
   // ── Appointments ───────────────────────────────────────────────────────────
 
   static Future<AppointmentItem?> getNextAppointment() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyAppointment));
-    if (raw == null) return null;
+    final prefs = await SecureLocalPreferences.getInstance();
+    final rawAppointments = await prefs.getString(
+      _storageKey(_kKeyAppointments),
+    );
+    final rawLegacyNext = await prefs.getString(_storageKey(_kKeyAppointment));
+    List<AppointmentItem> appointments = [];
     try {
-      return AppointmentItem.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      if (rawAppointments != null) {
+        appointments = (jsonDecode(rawAppointments) as List)
+            .map(
+              (item) => AppointmentItem.fromJson(item as Map<String, dynamic>),
+            )
+            .toList();
+      } else if (rawLegacyNext != null) {
+        appointments = [
+          AppointmentItem.fromJson(
+            jsonDecode(rawLegacyNext) as Map<String, dynamic>,
+          ),
+        ];
+      }
     } catch (_) {
+      appointments = [];
+    }
+    appointments.sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final upcoming = appointments.where((item) {
+      final date = item.dateTime;
+      return !DateTime(date.year, date.month, date.day).isBefore(today);
+    }).toList();
+    final next = upcoming.isEmpty ? null : upcoming.first;
+    if (next == null) {
+      await prefs.remove(_storageKey(_kKeyAppointment));
       return null;
     }
+    await prefs.setString(
+      _storageKey(_kKeyAppointment),
+      jsonEncode(next.toJson()),
+    );
+    return next;
   }
 
   static Future<void> saveAppointment(AppointmentItem appointment) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _storageKey(_kKeyAppointment),
-      jsonEncode(appointment.toJson()),
-    );
+    final prefs = await SecureLocalPreferences.getInstance();
     final appointments = await getAppointments();
     final index = appointments.indexWhere((item) => item.id == appointment.id);
     if (index >= 0) {
@@ -715,11 +787,12 @@ class MaternalHealthStorage {
       _storageKey(_kKeyAppointments),
       jsonEncode(appointments.map((item) => item.toJson()).toList()),
     );
+    await getNextAppointment();
   }
 
   static Future<List<AppointmentItem>> getAppointments() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey(_kKeyAppointments));
+    final prefs = await SecureLocalPreferences.getInstance();
+    final raw = await prefs.getString(_storageKey(_kKeyAppointments));
     if (raw == null) {
       final legacy = await getNextAppointment();
       return legacy == null ? [] : [legacy];
@@ -736,16 +809,19 @@ class MaternalHealthStorage {
   }
 
   static Future<void> deleteAppointment(String id) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     final appointments = await getAppointments();
     appointments.removeWhere((item) => item.id == id);
     await prefs.setString(
       _storageKey(_kKeyAppointments),
       jsonEncode(appointments.map((item) => item.toJson()).toList()),
     );
-    final upcoming = appointments
-        .where((item) => !item.dateTime.isBefore(DateTime.now()))
-        .toList();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final upcoming = appointments.where((item) {
+      final date = item.dateTime;
+      return !DateTime(date.year, date.month, date.day).isBefore(today);
+    }).toList();
     final next = upcoming.isEmpty ? null : upcoming.first;
     if (next == null) {
       await prefs.remove(_storageKey(_kKeyAppointment));

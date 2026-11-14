@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
 import '../../widgets/matcare_widgets.dart';
@@ -39,8 +40,9 @@ class _AllergiesStepState extends State<AllergiesStep> {
     final text = _allergiesController.text.trim();
     final updated = widget.profile.copyWith(
       allergiesText: text.isEmpty ? null : text,
-      allergiesProvenance:
-          text.isNotEmpty ? DataProvenance.provided : DataProvenance.skipped,
+      allergiesProvenance: text.isNotEmpty
+          ? DataProvenance.provided
+          : DataProvenance.skipped,
     );
     widget.onChanged(updated);
   }

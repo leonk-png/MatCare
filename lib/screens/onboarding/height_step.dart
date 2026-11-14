@@ -172,9 +172,8 @@ class _HeightStepState extends State<HeightStep> {
                     controller: _feetController,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    style: MatCareTheme.inputText,
-                    decoration: MatCareTheme.inputDecoration(
-                      hint: 'Feet',
+                    style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
+                    decoration: MatCareTheme.inputDecoration(context: context, hint: 'Feet',
                       suffix: Padding(
                         padding: const EdgeInsets.only(right: 12.0),
                         child: Text('ft', style: MatCareTheme.captionText),
@@ -195,9 +194,8 @@ class _HeightStepState extends State<HeightStep> {
                         RegExp(r'^\d+\.?\d{0,1}'),
                       ),
                     ],
-                    style: MatCareTheme.inputText,
-                    decoration: MatCareTheme.inputDecoration(
-                      hint: 'Inches',
+                    style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
+                    decoration: MatCareTheme.inputDecoration(context: context, hint: 'Inches',
                       suffix: Padding(
                         padding: const EdgeInsets.only(right: 12.0),
                         child: Text('in', style: MatCareTheme.captionText),

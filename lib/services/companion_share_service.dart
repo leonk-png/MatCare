@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'secure_local_preferences.dart';
 
 import '../data/weekly_milestones.dart';
 
@@ -14,7 +15,8 @@ import '../data/weekly_milestones.dart';
 /// For a future backend integration the token can be exchanged for a
 /// server-side session, but for the MVP everything is local.
 class CompanionShareService {
-  static const _prefKey = 'companion_token';
+  static const _prefKey = 'matcare_companion_token';
+  static const _legacyPrefKey = 'companion_token';
 
   /// Builds and stores a shareable token from current local state.
   ///
@@ -48,7 +50,7 @@ class CompanionShareService {
       'generatedAt': DateTime.now().toIso8601String(),
     };
     final token = base64Url.encode(utf8.encode(jsonEncode(payload)));
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setString(_prefKey, token);
     return token;
   }
@@ -56,8 +58,9 @@ class CompanionShareService {
   /// Rebuilds a [CompanionSnapshot] from a previously generated token.
   static CompanionSnapshot? decode(String token) {
     try {
-      final json =
-          jsonDecode(utf8.decode(base64Url.decode(token))) as Map<String, dynamic>;
+      final json = jsonDecode(
+        utf8.decode(base64Url.decode(token)),
+      ) as Map<String, dynamic>;
       return CompanionSnapshot.fromJson(json);
     } catch (_) {
       return null;
@@ -66,13 +69,22 @@ class CompanionShareService {
 
   /// Loads the last stored token from preferences.
   static Future<String?> storedToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_prefKey);
+    final prefs = await SecureLocalPreferences.getInstance();
+    final token = await prefs.getString(_prefKey);
+    if (token != null) {
+      await prefs.remove(_legacyPrefKey);
+      return token;
+    }
+    final legacyToken = await prefs.getString(_legacyPrefKey);
+    if (legacyToken != null) {
+      await prefs.setString(_prefKey, legacyToken);
+      await prefs.remove(_legacyPrefKey);
+    }
+    return legacyToken;
   }
 
   /// Builds the shareable URL.
-  static String shareUrl(String token) =>
-      'matcare://companion?token=$token';
+  static String shareUrl(String token) => 'matcare://companion?token=$token';
 
   /// Copies the share URL to the clipboard and returns it.
   static Future<String> copyToClipboard(String token) async {
@@ -121,15 +133,17 @@ class CompanionSnapshot {
         babySizeComparison: j['babySizeComparison'] as String? ?? '',
         babyLength: j['babyLength'] as String? ?? '',
         babyWeight: j['babyWeight'] as String? ?? '',
-        babyHighlights:
-            (j['babyHighlights'] as List<dynamic>? ?? []).cast<String>(),
+        babyHighlights: (j['babyHighlights'] as List<dynamic>? ?? [])
+            .cast<String>(),
         bagItems: (j['bagItems'] as List<dynamic>? ?? []).cast<String>(),
-        packedItems:
-            (j['packedItems'] as List<dynamic>? ?? []).cast<String>().toSet(),
+        packedItems: (j['packedItems'] as List<dynamic>? ?? [])
+            .cast<String>()
+            .toSet(),
         appointments: (j['appointments'] as List<dynamic>? ?? [])
             .map((e) => Map<String, String>.from(e as Map))
             .toList(),
-        generatedAt: DateTime.tryParse(j['generatedAt'] as String? ?? '') ??
+        generatedAt:
+            DateTime.tryParse(j['generatedAt'] as String? ?? '') ??
             DateTime.now(),
       );
 }

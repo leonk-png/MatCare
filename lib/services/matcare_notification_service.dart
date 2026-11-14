@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import 'neon_auth_service.dart';
+import 'clerk_auth_service.dart';
 import 'worker_api_client.dart';
 
 final matCareNavigatorKey = GlobalKey<NavigatorState>();
@@ -37,9 +37,10 @@ class MatCareNotificationService {
   bool _firebaseReady = false;
 
   bool get isConfigured => _firebaseReady;
+  bool get isPlatformSupported => !kIsWeb;
 
   Future<void> initialize() async {
-    if (_initialized || kIsWeb) return;
+    if (_initialized || !isPlatformSupported) return;
     _initialized = true;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
@@ -84,6 +85,8 @@ class MatCareNotificationService {
         _installationId = installationId;
         unawaited(_registerToken(installationId));
       });
+      // Auto-init is disabled in native manifests. This sync can only trigger
+      // registration when a previous explicit opt-in enabled it.
       unawaited(syncDeviceToken());
       final initial = await _messaging.getInitialMessage();
       if (initial != null) {
@@ -118,13 +121,20 @@ class MatCareNotificationService {
     );
     if (settings.authorizationStatus == AuthorizationStatus.authorized ||
         settings.authorizationStatus == AuthorizationStatus.provisional) {
+      await _messaging.setAutoInitEnabled(true);
       await syncDeviceToken();
     }
     return settings.authorizationStatus;
   }
 
+  Future<void> disableAutoInit() async {
+    if (!_firebaseReady) return;
+    await _messaging.setAutoInitEnabled(false);
+  }
+
   Future<void> syncDeviceToken() async {
     if (!_firebaseReady) return;
+    if (!_messaging.isAutoInitEnabled) return;
     final status = await permissionStatus();
     if (status != AuthorizationStatus.authorized &&
         status != AuthorizationStatus.provisional) {
@@ -172,9 +182,8 @@ class MatCareNotificationService {
   Future<void> sendTest() async =>
       _api().post<Object?>('/api/notifications/test', const {}, (data) => data);
 
-  WorkerApiClient _api() => WorkerApiClient(
-    accessToken: NeonAuthService().accessToken,
-  );
+  WorkerApiClient _api() =>
+      WorkerApiClient(accessToken: ClerkAuthService().accessToken);
 
   Future<void> _registerToken(String token) async {
     if (!_firebaseReady) return;

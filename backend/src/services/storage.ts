@@ -7,6 +7,7 @@ export interface StorageService {
   upload(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   download(key: string): Promise<StorageObject | null>;
   delete(key: string): Promise<void>;
+  deletePrefix(prefix: string): Promise<void>;
 }
 
 export class R2StorageService implements StorageService {
@@ -24,5 +25,16 @@ export class R2StorageService implements StorageService {
 
   async delete(key: string): Promise<void> {
     await this.bucket.delete(key);
+  }
+
+  async deletePrefix(prefix: string): Promise<void> {
+    let cursor: string | undefined;
+    do {
+      const page = await this.bucket.list({ prefix, limit: 1000, cursor });
+      for (const object of page.objects) await this.bucket.delete(object.key);
+      if (!page.truncated) return;
+      if (!page.cursor) throw new Error("R2 prefix listing did not return a continuation cursor.");
+      cursor = page.cursor;
+    } while (cursor);
   }
 }

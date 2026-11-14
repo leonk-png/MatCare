@@ -4,7 +4,8 @@ import 'package:intl/intl.dart';
 import '../models/maternal_profile.dart';
 import '../repositories/matcare_repositories.dart';
 import '../services/onboarding_storage.dart';
-import '../services/neon_auth_service.dart';
+import '../services/local_data_storage.dart';
+import '../services/clerk_auth_service.dart';
 import '../services/matcare_notification_service.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
@@ -33,7 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (widget.repository != null) return widget.repository!;
     if (WorkerApiClient.canUseRemoteApi) {
       return WorkerUserProfileRepository(
-        WorkerApiClient(accessToken: () => NeonAuthService().accessToken()),
+        WorkerApiClient(accessToken: () => ClerkAuthService().accessToken()),
       );
     }
     return LocalUserProfileRepository();
@@ -102,7 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final result = await showModalBottomSheet<MaternalProfile>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: MatCareTheme.inputSurface,
+      backgroundColor: MatCareTheme.surfaceColor(context),
       builder: (context) => Padding(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -119,12 +120,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Text(
                   'Edit profile',
-                  style: MatCareTheme.headlineWhite(fontSize: 25),
+                  style: MatCareTheme.headlineWhite(fontSize: 25)
+                      .copyWith(color: MatCareTheme.textColor(context)),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Only share details you are comfortable storing on this device.',
-                  style: MatCareTheme.captionText,
+                  style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
                 ),
                 const SizedBox(height: 20),
                 _field(name, 'Display name', required: true),
@@ -180,8 +182,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) => TextFormField(
     controller: controller,
     keyboardType: phone ? TextInputType.phone : TextInputType.text,
-    style: MatCareTheme.inputText,
-    decoration: MatCareTheme.inputDecoration(hint: 'Enter $label')
+    style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
+    decoration: MatCareTheme.inputDecoration(context: context, hint: 'Enter $label')
         .copyWith(labelText: label),
     validator: (value) {
       final text = value?.trim() ?? '';
@@ -201,10 +203,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final p = _profile!;
     final timeline = pregnancyTimelineFor(p);
     return Scaffold(
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       body: Container(
         decoration: BoxDecoration(
-          gradient: MatCareTheme.subtleBackgroundGradient,
+          color: MatCareTheme.isLight(context)
+              ? MatCareTheme.pageColor(context)
+              : null,
+          gradient: MatCareTheme.isLight(context)
+              ? null
+              : MatCareTheme.subtleBackgroundGradient,
         ),
         child: SafeArea(
           child: Stack(
@@ -217,7 +224,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Expanded(
                         child: Text(
                           'My Profile',
-                          style: MatCareTheme.headlineWhite(fontSize: 30),
+                          style: MatCareTheme.headlineWhite(fontSize: 30).copyWith(color: MatCareTheme.textColor(context)),
                         ),
                       ),
                       IconButton(
@@ -290,17 +297,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ]),
                   const SizedBox(height: 22),
-                  _section('ACCOUNT', [
-                    _row(
-                      Icons.logout_rounded,
-                      'Log out',
-                      'Return to the sign-in screen',
-                      _logOut,
-                    ),
+                  _section('DATA & ACCOUNT', [
+                    if (ClerkAuthService.isAvailable)
+                      _row(
+                        Icons.logout_rounded,
+                        'Log out',
+                        'Return to the sign-in screen',
+                        _logOut,
+                      )
+                    else
+                      _row(
+                        Icons.login_rounded,
+                        'Sign in or create an account',
+                        'Connect this app to your Clerk account',
+                        () => Navigator.of(context).pushNamed('/login'),
+                      ),
                     _row(
                       Icons.delete_forever_outlined,
-                      'Delete local profile',
-                      'Remove profile and saved checklist data from this device',
+                      'Delete local MatCare data',
+                      'Remove profile, tracker entries and preferences from this device',
                       _deleteProfile,
                       destructive: true,
                     ),
@@ -326,59 +341,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final name = _name(p);
     final initial = name?.isNotEmpty == true ? name![0].toUpperCase() : null;
     return Material(
-      color: MatCareTheme.inputSurface,
+      color: MatCareTheme.surfaceColor(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: MatCareTheme.border),
+        side: BorderSide(color: MatCareTheme.borderColor(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Row(
-        children: [
-          CircleAvatar(
-            radius: 29,
-            backgroundColor: MatCareTheme.primaryPink.withValues(alpha: .2),
-            child: initial == null
-                ? const Icon(
-                    Icons.person_rounded,
-                    color: MatCareTheme.primaryPink,
-                  )
-                : Text(
-                    initial,
-                    style: const TextStyle(
-                      fontSize: 24,
+          children: [
+            CircleAvatar(
+              radius: 29,
+              backgroundColor: MatCareTheme.primaryPink.withValues(alpha: .2),
+              child: initial == null
+                  ? const Icon(
+                      Icons.person_rounded,
                       color: MatCareTheme.primaryPink,
-                      fontWeight: FontWeight.bold,
+                    )
+                  : Text(
+                      initial,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        color: MatCareTheme.primaryPink,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name ?? 'Your profile',
+                    style: const TextStyle(
+                      color: MatCareTheme.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
                     ),
                   ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name ?? 'Your profile',
-                  style: const TextStyle(
-                    color: MatCareTheme.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
+                  const SizedBox(height: 3),
+                  Text(
+                    'Personal details stay private on this device.',
+                    style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Personal details stay private on this device.',
-                  style: MatCareTheme.captionText,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          TextButton(onPressed: _edit, child: const Text('Edit')),
-        ],
+            TextButton(onPressed: _edit, child: const Text('Edit')),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _pregnancy(MaternalProfile p, PregnancyTimeline? timeline) {
     final hasDates =
@@ -406,7 +421,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
           child: Text(
             'Pregnancy timing is based only on information you provided.',
-            style: MatCareTheme.captionText,
+            style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
           ),
         ),
     ]);
@@ -419,10 +434,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Icons.notifications_outlined,
           color: MatCareTheme.primaryPink,
         ),
-        title: Text(item.display, style: MatCareTheme.tileLabel),
+        title: Text(item.display, style: MatCareTheme.tileLabel.copyWith(color: MatCareTheme.textColor(context))),
         subtitle: Text(
           on ? 'Enabled on this device' : 'Off',
-          style: MatCareTheme.captionText,
+          style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
         ),
         value: on,
         onChanged: (value) {
@@ -445,10 +460,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       Text(title, style: MatCareTheme.fieldLabel),
       const SizedBox(height: 9),
       Material(
-        color: MatCareTheme.inputSurface,
+        color: MatCareTheme.surfaceColor(context),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: MatCareTheme.border),
+          side: BorderSide(color: MatCareTheme.borderColor(context)),
         ),
         child: Column(children: children),
       ),
@@ -468,15 +483,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     title: Text(
       title,
       style: TextStyle(
-        color: destructive ? MatCareTheme.emergency : MatCareTheme.mainText,
+        color: destructive ? MatCareTheme.emergency : MatCareTheme.textColor(context),
         fontWeight: FontWeight.w600,
         fontSize: 14,
       ),
     ),
-    subtitle: Text(subtitle, style: MatCareTheme.captionText),
+    subtitle: Text(subtitle, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context))),
     trailing: Icon(
       Icons.chevron_right_rounded,
-      color: MatCareTheme.secondaryText,
+      color: MatCareTheme.mutedColor(context),
     ),
     onTap: onTap,
   );
@@ -484,8 +499,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     padding: const EdgeInsets.fromLTRB(18, 2, 18, 15),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: MatCareTheme.captionText)),
-        Text(value, style: MatCareTheme.tileLabel),
+        Expanded(child: Text(label, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)))),
+        Text(value, style: MatCareTheme.tileLabel.copyWith(color: MatCareTheme.textColor(context))),
       ],
     ),
   );
@@ -499,7 +514,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _logOut() async {
     try {
       await MatCareNotificationService.instance.unregisterCurrentDevice();
-      await NeonAuthService().signOut();
+      await ClerkAuthService().signOut();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -515,7 +530,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil('/onboarding', (_) => false);
   }
 
   Future<void> _deleteProfile() async {
@@ -523,9 +538,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Delete local profile?'),
+            title: const Text('Delete local MatCare data?'),
             content: const Text(
-              'This removes your locally stored profile, onboarding details and birth checklist from this device.',
+              'This permanently removes your MatCare profile, health records, checklists and language preference saved on this device. Uploaded cloud documents are separate and are not deleted.',
             ),
             actions: [
               TextButton(
@@ -534,21 +549,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Delete profile'),
+                child: const Text('Delete local data'),
               ),
             ],
           ),
         ) ??
         false;
     if (!confirmed) return;
-    await OnboardingStorage.resetOnboarding();
+    try {
+      await LocalDataStorage.deleteAll();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not delete all local data. Please try again.'),
+          ),
+        );
+      }
+      return;
+    }
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil('/onboarding', (_) => false);
   }
 
   void _privacy() => _info(
     'Privacy and health data',
-    'This prototype stores profile details locally using device preferences. It does not provide cloud backup, data export, or a connected deletion workflow. Avoid adding information you do not want stored on this device.',
+    'Profile, pregnancy, and tracker details are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Existing records are moved from app preferences into secure storage as you use the app. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Before replacing or erasing a device, open Settings > Export on-device data and save the readable, unencrypted JSON file somewhere private. Cloud medical documents are separate, account-linked files that can be deleted from Health. MatCare does not currently provide account-wide deletion or sync for local profile and tracker data.',
   );
   void _info(String title, String message) => showDialog<void>(
     context: context,

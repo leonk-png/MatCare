@@ -1,13 +1,16 @@
 # Phase 3: Cloudflare Workers API foundation
 
+> Historical implementation log. The current Worker routes, setup, and limits
+> are documented in [`backend/README.md`](../backend/README.md); use that guide
+> over this phase-by-phase development history.
+
 ## Architecture
 
 ```text
 Flutter API client -> Cloudflare Worker (Hono) -> Neon PostgreSQL
 ```
 
-The Worker lives in `backend/` with its own package and Wrangler config so it
-does not replace the Phase 2 Neon Function in root `src/`. It uses
+The Worker lives in `backend/` with its own package and Wrangler config. It uses
 `@neondatabase/serverless` over HTTP with parameterized queries. Each request
 creates a lightweight SQL function; the Worker does not retain a database
 connection or credentials in process state.
@@ -45,9 +48,9 @@ discarding health data.
 
 ## Authentication and security
 
-The Worker includes a identity provider JWT verification middleware integration using
-issuer validation and remote JWKS verification. `AUTH_JWT_ISSUER` and
-`AUTH_JWT_JWKS_URL` are non-secret settings. If either is missing, private
+The Worker includes Neon Auth JWT verification using issuer and audience validation
+with remote JWKS verification. `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, and
+`AUTH_JWT_JWKS_URL` are non-secret settings. If any is missing, private
 routes return 503; missing/invalid bearer tokens return 401. No fake production
 identity is accepted. Authorization helpers and a consistent identity context
 are provided for later role policies.
@@ -62,15 +65,16 @@ observability logs/traces are enabled with trace sampling.
 ## Flutter integration
 
 `WorkerApiClient` provides JSON envelopes, bearer-token injection, API errors,
-and environment-defined base URLs. identity provider tokens are requested from the SDK via
-the `matcare-api` JWT template. Worker-backed profile, pregnancy, appointment,
+and environment-defined base URLs. Tokens come from the configured Neon Auth session.
+The Worker issuer and audience must match the Neon Auth base URL, including `/neondb/auth`;
+JWKS is served below that URL. Worker-backed profile, pregnancy, appointment,
 and education repository implementations are available alongside the existing
 local repositories. Existing screens continue using local storage until
 deliberately switched; this avoids sending clinical data unsupported by the
 current schema.
 
 Run Flutter with `--dart-define=MATCARE_API_BASE_URL=https://your-worker-host`
-and the identity provider JWT template configured for the backend. Never pass private
+and a valid Neon Auth session. Never pass private
 credentials as Dart defines.
 
 ## Testing and status
@@ -107,8 +111,8 @@ Validation completed:
 
 ## Remaining work and Phase 4
 
-1. Configure production identity provider issuer/JWKS settings and a `matcare-api` JWT
-   template containing an email claim.
+1. Configure production Neon Auth issuer, audience, and JWKS settings, then verify the
+   claims of a real staging token before enabling protected routes.
 2. Configure the production Worker `DATABASE_URL` secret and allowlisted web
    origins, then deploy through Wrangler.
 3. Pass the Worker URL to Flutter and opt screens into Worker-backed

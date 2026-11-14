@@ -1,6 +1,8 @@
 # MatCare database
 
-These ordered PostgreSQL migrations define the Neon database used by the future server API. They are deliberately independent of Flutter: the app must call a backend, never Neon directly.
+These ordered PostgreSQL migrations define MatCare's Neon database. The Flutter
+app must call the Cloudflare Worker in `backend/`; never connect from a mobile
+client directly to PostgreSQL or expose its connection string.
 
 ## Neon setup
 
@@ -20,6 +22,7 @@ psql $env:DATABASE_URL -f database/migrations/008_extend_health_records_for_priv
 psql $env:DATABASE_URL -f database/migrations/009_create_healthcare_facilities.sql
 psql $env:DATABASE_URL -f database/migrations/010_create_notifications.sql
 psql $env:DATABASE_URL -f database/migrations/011_create_maternal_health_tracking.sql
+psql $env:DATABASE_URL -f database/migrations/012_create_healthcare_listing_reports.sql
 ```
 
 4. For development only, run `psql $env:DATABASE_URL -f database/seeds/development_seed.sql`.
@@ -34,12 +37,11 @@ psql $env:DATABASE_URL -f database/migrations/011_create_maternal_health_trackin
 
 Foreign keys, check constraints, indexes and timestamp triggers protect data integrity. Health records contain metadata and a private R2 `storage_key`; no document bytes are stored in PostgreSQL. See [Phase 6](../docs/PHASE_6_PROGRESS.md) for the private upload API and R2 setup.
 
-## Phase 3 API contract
+## Current API
 
-Cloudflare Workers will authenticate the user and expose: `GET /api/profile`, `GET /api/pregnancy`, `GET /api/appointments`, `POST /api/appointments`, `PUT /api/appointments/:id`, and `DELETE /api/appointments/:id`. The Worker owns `DATABASE_URL`; it is never returned to Flutter.
-
-## Deployed Neon Function API
-
-The current API is deployed at `https://br-red-cell-be60y2sf-matcareapi.compute.c-9.us-east-2.aws.neon.tech/`. `GET /health` checks the function and database. Protected routes include `GET /api/profile`, `GET /api/pregnancy`, appointment list/create/update/cancel routes, `GET /api/appointments/live-query`, and `GET /api/education/:week`. The live-query route returns a short-lived sealed Realtime query scoped to the authenticated user's appointments; clients must use `@neon/realtime/client` with that capability, never the server secret.
-
-Protected routes return `503 identity_provider_not_configured` until an identity provider is configured. The Flutter prototype currently has no verifiable user token. Before enabling data routes, configure identity provider `AUTH_ISSUER_URL` and `AUTH_JWKS_URL` as Neon Function environment values and use a identity provider JWT template that provides an `email` claim. Never put a server secret or database URL in Flutter.
+The current API is the Cloudflare Worker in [`backend/`](../backend/README.md).
+It resolves authenticated identities from verified bearer tokens and scopes
+personal-data queries to the resulting database user. Public care discovery and
+listing reports are documented in [`CARE_LOCATOR.md`](../docs/CARE_LOCATOR.md).
+The root Neon CLI configuration is not the mobile API. No production migration
+or deployment is performed by this repository's setup instructions.

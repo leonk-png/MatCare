@@ -1,5 +1,9 @@
 # Phase 2: Neon PostgreSQL foundation
 
+> Historical implementation snapshot. Phase 3 replaced the original Neon Function
+> integration plan with the Cloudflare Worker described in the current README and
+> `backend/README.md`; use those documents for current authentication and API setup.
+
 ## Implemented
 
 - Six reproducible PostgreSQL migrations for users, pregnancy profiles, appointments, weekly education, health-record metadata and subscription metadata.

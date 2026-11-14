@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../data/weekly_milestones.dart';
 import '../services/companion_share_service.dart';
 import '../theme/app_theme.dart';
@@ -10,11 +11,7 @@ import '../widgets/baby_milestone_card.dart';
 /// If [snapshot] is provided directly (e.g. from in-app navigation)
 /// the token is ignored.
 class CompanionViewScreen extends StatefulWidget {
-  const CompanionViewScreen({
-    super.key,
-    this.token,
-    this.snapshot,
-  });
+  const CompanionViewScreen({super.key, this.token, this.snapshot});
 
   final String? token;
   final CompanionSnapshot? snapshot;
@@ -119,7 +116,11 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                   Expanded(
                     child: Text(
                       'Shared with ${s.companionName} \u2014 MatCare companion access is read-only',
-                      style: TextStyle(color: pink, fontSize: 12.5, height: 1.4),
+                      style: TextStyle(
+                        color: pink,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ],
@@ -168,22 +169,22 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
   // ── Helpers ─────────────────────────────────────────────────────────────
 
   Widget _sectionLabel(String label) => Text(
-        label.toUpperCase(),
-        style: TextStyle(
-          color: MatCareTheme.primaryPink,
-          fontSize: 10.5,
-          letterSpacing: 1.1,
-          fontWeight: FontWeight.w800,
-        ),
-      );
+    label.toUpperCase(),
+    style: TextStyle(
+      color: MatCareTheme.primaryPink,
+      fontSize: 10.5,
+      letterSpacing: 1.1,
+      fontWeight: FontWeight.w800,
+    ),
+  );
 
   Widget _weekSummaryCard(CompanionSnapshot s, Color pink) {
     final milestone = milestoneForWeek(s.week);
     final trimester = s.week <= 13
         ? 'First trimester'
         : s.week <= 27
-            ? 'Second trimester'
-            : 'Third trimester';
+        ? 'Second trimester'
+        : 'Third trimester';
     final progress = ((s.week - 1) * 7 / 280).clamp(0.0, 1.0);
     final ink = MatCareTheme.mainText;
     final muted = MatCareTheme.secondaryText;
@@ -268,7 +269,9 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
             children: [
               ListTile(
                 leading: Icon(
-                  packed ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                  packed
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
                   color: packed ? MatCareTheme.success : MatCareTheme.border,
                   size: 22,
                 ),
@@ -284,11 +287,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                 ),
               ),
               if (!isLast)
-                Divider(
-                  height: 1,
-                  indent: 56,
-                  color: MatCareTheme.border,
-                ),
+                Divider(height: 1, indent: 56, color: MatCareTheme.border),
             ],
           );
         }).toList(),
@@ -309,8 +308,11 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
           return Column(
             children: [
               ListTile(
-                leading: Icon(Icons.calendar_month_rounded,
-                    color: MatCareTheme.primaryPink, size: 22),
+                leading: Icon(
+                  Icons.calendar_month_rounded,
+                  color: MatCareTheme.primaryPink,
+                  size: 22,
+                ),
                 title: Text(
                   apt['title'] ?? 'Appointment',
                   style: TextStyle(
@@ -321,8 +323,10 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                 ),
                 subtitle: apt['date'] != null
                     ? Text(
-                        [apt['date']!, if (apt['location'] != null) apt['location']!]
-                            .join(' \u00b7 '),
+                        [
+                          apt['date']!,
+                          if (apt['location'] != null) apt['location']!,
+                        ].join(' \u00b7 '),
                         style: TextStyle(
                           color: MatCareTheme.secondaryText,
                           fontSize: 12,
@@ -331,11 +335,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                     : null,
               ),
               if (!isLast)
-                Divider(
-                  height: 1,
-                  indent: 56,
-                  color: MatCareTheme.border,
-                ),
+                Divider(height: 1, indent: 56, color: MatCareTheme.border),
             ],
           );
         }).toList(),
@@ -344,17 +344,16 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
   }
 
   Widget _emptyState(String message) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: MatCareTheme.tintedSurface,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Center(
-          child: Text(
-            message,
-            style: TextStyle(color: MatCareTheme.secondaryText, fontSize: 13),
-          ),
-        ),
-      );
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: MatCareTheme.tintedSurface,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Center(
+      child: Text(
+        message,
+        style: TextStyle(color: MatCareTheme.secondaryText, fontSize: 13),
+      ),
+    ),
+  );
 }
-

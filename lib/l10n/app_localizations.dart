@@ -34,8 +34,7 @@ class AppLocalizations {
   String get settingsSubtitle => isSwahili
       ? 'Binafsisha uzoefu wako wa MatCare.'
       : 'Personalize your MatCare experience.';
-  String get preferencesSection =>
-      isSwahili ? 'MAPENDELEO' : 'PREFERENCES';
+  String get preferencesSection => isSwahili ? 'MAPENDELEO' : 'PREFERENCES';
   String get languageTitle => isSwahili ? 'Lugha' : 'Language';
   String get languageCurrent => isSwahili ? 'Kiswahili' : 'English';
   String get languageSubtitle => isSwahili
@@ -67,13 +66,10 @@ class AppLocalizations {
   String get weight => isSwahili ? 'Uzito' : 'Weight';
   String get mood => isSwahili ? 'Hali ya Hisia' : 'Mood';
   String get symptoms => isSwahili ? 'Dalili' : 'Symptoms';
-  String get kickCounter =>
-      isSwahili ? 'Hesabu ya Mateke' : 'Kick Counter';
-  String get contractions =>
-      isSwahili ? 'Kipima Uchungu' : 'Contraction Timer';
+  String get kickCounter => isSwahili ? 'Hesabu ya Mateke' : 'Kick Counter';
+  String get contractions => isSwahili ? 'Kipima Uchungu' : 'Contraction Timer';
   String get appointments => isSwahili ? 'Miadi' : 'Appointments';
-  String get healthRecords =>
-      isSwahili ? 'Rekodi za Afya' : 'Health Records';
+  String get healthRecords => isSwahili ? 'Rekodi za Afya' : 'Health Records';
   String get emergencyTitle =>
       isSwahili ? 'Msaada wa Dharura' : 'Emergency SOS';
   String get callAmbulance =>
@@ -102,8 +98,7 @@ class AppLocalizations {
   String get todaysFocus => isSwahili ? 'Kipau Mbele cha Leo' : "Today's Focus";
   String get quickActions => isSwahili ? 'Hatua za Haraka' : 'Quick Actions';
   String get logVitals => isSwahili ? 'Rekodi Afya' : 'Log Vitals';
-  String get viewJourney =>
-      isSwahili ? 'Tazama Safari Yangu' : 'View Journey';
+  String get viewJourney => isSwahili ? 'Tazama Safari Yangu' : 'View Journey';
   String get pregnancyTimeline =>
       isSwahili ? 'Ratiba ya Ujauzito' : 'Pregnancy Timeline';
 
@@ -120,8 +115,7 @@ class _AppLocalizationsDelegate
   const _AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) =>
-      ['en', 'sw'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => ['en', 'sw'].contains(locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) {
@@ -135,4 +129,3 @@ class _AppLocalizationsDelegate
 extension AppLocalizationsContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 }
-

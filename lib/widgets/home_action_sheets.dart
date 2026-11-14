@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+
 import '../theme/app_theme.dart';
 import '../models/maternal_profile.dart';
 import '../models/maternal_health_data.dart';
+import '../services/secure_local_preferences.dart';
 import 'matcare_widgets.dart';
 
 /// Interactive modal sheets for MatCare Home Screen actions.
@@ -21,206 +22,12 @@ class HomeActionSheets {
     required VoidCallback onFindFacilities,
   }) => Navigator.of(context).pushNamed('/sos');
 
-  /*
-  static void _legacyEmergencyConfirmation({
-    required BuildContext context,
-    required MaternalProfile profile,
-    required VoidCallback onFindFacilities,
-  }) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: MatCareTheme.background,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        final contactName = profile.emergencyContactName ?? 'Emergency Contact';
-        final contactPhone = profile.emergencyContactPhone ?? '+254 712 345 678';
-        final relationship = profile.emergencyContactRelationship ?? 'Partner';
-
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: MatCareTheme.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Alert Header
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: MatCareTheme.emergency.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.warning_amber_rounded,
-                        color: MatCareTheme.emergency,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Emergency Assistance',
-                            style: MatCareTheme.headlineWhite(fontSize: 20),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Immediate healthcare support',
-                            style: MatCareTheme.captionText,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: MatCareTheme.inputSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: MatCareTheme.emergency.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Text(
-                    'If you are experiencing severe bleeding, unbearable abdominal pain, sudden vision changes, or difficulty breathing, please seek immediate emergency medical care.',
-                    style: TextStyle(
-                      color: MatCareTheme.white.withValues(alpha: 0.9),
-                      fontSize: 13,
-                      height: 1.45,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // Option 1: Call Ambulance
-                _actionTile(
-                  icon: Icons.local_hospital_rounded,
-                  iconColor: MatCareTheme.emergency,
-                  title: 'Call Emergency Services (999 / 112)',
-                  subtitle: 'National Emergency Response Line',
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _showCallingNotice(context, 'Calling 999 Emergency Services...');
-                  },
-                ),
-
-                const SizedBox(height: 10),
-
-                // Option 2: Call Saved Contact
-                _actionTile(
-                  icon: Icons.phone_rounded,
-                  iconColor: MatCareTheme.primaryPink,
-                  title: 'Call $contactName ($relationship)',
-                  subtitle: contactPhone,
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _showCallingNotice(context, 'Calling $contactName at $contactPhone...');
-                  },
-                ),
-
-                const SizedBox(height: 10),
-
-                // Option 3: Find Nearest Maternity Hospital
-                _actionTile(
-                  icon: Icons.near_me_rounded,
-                  iconColor: MatCareTheme.accentBlush,
-                  title: 'Find Nearest 24/7 Maternity Hospital',
-                  subtitle: 'Explore nearby clinics and emergency wards',
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    onFindFacilities();
-                  },
-                ),
-
-                const SizedBox(height: 18),
-
-                // Cancel Button
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      foregroundColor: MatCareTheme.secondaryText,
-                    ),
-                    child: const Text('Cancel and Return to Home'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  static void _showCallingNotice(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.phone_in_talk, color: MatCareTheme.white, size: 18),
-            const SizedBox(width: 10),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: MatCareTheme.emergency,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-  */
-
   // ──────────────────────────── Notifications ──────────────────────────────
 
   static void showNotificationsSheet(BuildContext context) {
-    final notifications = [
-      {
-        'title': 'Antenatal Appointment Reminder',
-        'desc': 'You have an antenatal consultation scheduled with Dr. Wangari.',
-        'time': '2 hours ago',
-        'isNew': true,
-      },
-      {
-        'title': 'Week 24 Baby Development Update',
-        'desc': 'Baby is now hearing voices and developing sleep cycles!',
-        'time': '1 day ago',
-        'isNew': true,
-      },
-      {
-        'title': 'Hydration Check-in',
-        'desc': 'Remember to sip 8-10 glasses of water throughout your day.',
-        'time': '2 days ago',
-        'isNew': false,
-      },
-    ];
-
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -237,67 +44,41 @@ class HomeActionSheets {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: MatCareTheme.border,
+                    color: MatCareTheme.borderColor(context),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Notifications', style: MatCareTheme.headlineWhite(fontSize: 20)),
-                  Text('2 new', style: TextStyle(color: MatCareTheme.primaryPink, fontSize: 13, fontWeight: FontWeight.w600)),
-                ],
+              Text(
+                'Notifications',
+                style: MatCareTheme.headlineWhite(fontSize: 20),
+              ),
+              const SizedBox(height: 24),
+              Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.notifications_none_rounded,
+                      size: 38,
+                      color: MatCareTheme.mutedColor(context),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No in-app notification history yet.',
+                      style: MatCareTheme.tileLabel,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'This screen does not show whether a device notification was delivered.',
+                      style: MatCareTheme.captionText,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
-              ...notifications.map((item) {
-                final isNew = item['isNew'] as bool;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: MatCareTheme.inputSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isNew ? MatCareTheme.primaryPink.withValues(alpha: 0.5) : MatCareTheme.border,
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: isNew ? MatCareTheme.primaryPink.withValues(alpha: 0.2) : MatCareTheme.border.withValues(alpha: 0.3),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.notifications_active_rounded,
-                          size: 16,
-                          color: isNew ? MatCareTheme.primaryPink : MatCareTheme.secondaryText,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item['title'] as String,
-                              style: const TextStyle(color: MatCareTheme.white, fontWeight: FontWeight.w600, fontSize: 14),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(item['desc'] as String, style: MatCareTheme.captionText),
-                            const SizedBox(height: 6),
-                            Text(item['time'] as String, style: TextStyle(color: MatCareTheme.secondaryText.withValues(alpha: 0.7), fontSize: 11)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
             ],
           ),
         ),
@@ -311,12 +92,12 @@ class HomeActionSheets {
     required BuildContext context,
     required ValueChanged<BloodPressureReading> onSaved,
   }) {
-    final systolicCtrl = TextEditingController(text: '120');
-    final diastolicCtrl = TextEditingController(text: '80');
+    final systolicCtrl = TextEditingController();
+    final diastolicCtrl = TextEditingController();
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -338,16 +119,19 @@ class HomeActionSheets {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: MatCareTheme.border,
+                    color: MatCareTheme.borderColor(context),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-              Text('Record Blood Pressure', style: MatCareTheme.headlineWhite(fontSize: 20)),
+              Text(
+                'Record Blood Pressure',
+                style: MatCareTheme.headlineWhite(fontSize: 20),
+              ),
               const SizedBox(height: 6),
               Text(
-                'Healthy blood pressure is typically below 120/80 mmHg. Always consult your midwife or OB-GYN.',
+                'Enter the values shown by your monitor. Ask your midwife or OB-GYN how to interpret them.',
                 style: MatCareTheme.captionText,
               ),
               const SizedBox(height: 20),
@@ -378,8 +162,18 @@ class HomeActionSheets {
               PrimaryButton(
                 label: 'Save Reading',
                 onTap: () {
-                  final sys = int.tryParse(systolicCtrl.text.trim()) ?? 120;
-                  final dia = int.tryParse(diastolicCtrl.text.trim()) ?? 80;
+                  final sys = int.tryParse(systolicCtrl.text.trim());
+                  final dia = int.tryParse(diastolicCtrl.text.trim());
+                  if (sys == null || dia == null || sys <= 0 || dia <= 0) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Enter both measured blood pressure values.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
                   final reading = BloodPressureReading(
                     systolic: sys,
                     diastolic: dia,
@@ -402,97 +196,114 @@ class HomeActionSheets {
     required BuildContext context,
     required ValueChanged<WeightReading> onSaved,
   }) {
-    final weightCtrl = TextEditingController(text: '65.0');
+    final weightCtrl = TextEditingController();
     String unit = 'kg';
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(builder: (context, setState) {
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 24,
-              right: 24,
-              top: 20,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: MatCareTheme.border,
-                      borderRadius: BorderRadius.circular(2),
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 20,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.borderColor(context),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 18),
-                Text('Update Weight', style: MatCareTheme.headlineWhite(fontSize: 20)),
-                const SizedBox(height: 6),
-                Text(
-                  'Regular weight monitoring helps track healthy maternal and fetal progression.',
-                  style: MatCareTheme.captionText,
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: FormInput(
-                        label: 'Current Weight ($unit)',
-                        hint: '65.0',
-                        controller: weightCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,1}')),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      flex: 1,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 20.0),
-                        child: SegmentedUnitSelector(
-                          options: const ['kg', 'lb'],
-                          selectedIndex: unit == 'kg' ? 0 : 1,
-                          onChanged: (i) {
-                            setState(() {
-                              unit = i == 0 ? 'kg' : 'lb';
-                            });
-                          },
+                  const SizedBox(height: 18),
+                  Text(
+                    'Update Weight',
+                    style: MatCareTheme.headlineWhite(fontSize: 20),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Record a measurement to discuss with your healthcare professional.',
+                    style: MatCareTheme.captionText,
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: FormInput(
+                          label: 'Current Weight ($unit)',
+                          hint: '65.0',
+                          controller: weightCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d{0,1}'),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                PrimaryButton(
-                  label: 'Save Weight',
-                  onTap: () {
-                    final val = double.tryParse(weightCtrl.text.trim()) ?? 65.0;
-                    final reading = WeightReading(
-                      value: val,
-                      unit: unit,
-                      recordedAt: DateTime.now(),
-                    );
-                    onSaved(reading);
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-              ],
-            ),
-          );
-        });
+                      const SizedBox(width: 14),
+                      Expanded(
+                        flex: 1,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 20.0),
+                          child: SegmentedUnitSelector(
+                            options: const ['kg', 'lb'],
+                            selectedIndex: unit == 'kg' ? 0 : 1,
+                            onChanged: (i) {
+                              setState(() {
+                                unit = i == 0 ? 'kg' : 'lb';
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  PrimaryButton(
+                    label: 'Save Weight',
+                    onTap: () {
+                      final val = double.tryParse(weightCtrl.text.trim());
+                      if (val == null || !val.isFinite || val <= 0) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          const SnackBar(
+                            content: Text('Enter your measured weight.'),
+                          ),
+                        );
+                        return;
+                      }
+                      final reading = WeightReading(
+                        value: val,
+                        unit: unit,
+                        recordedAt: DateTime.now(),
+                      );
+                      onSaved(reading);
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
       },
     );
   }
@@ -514,7 +325,7 @@ class HomeActionSheets {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -532,13 +343,16 @@ class HomeActionSheets {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: MatCareTheme.border,
+                      color: MatCareTheme.borderColor(context),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text('How are you feeling today?', style: MatCareTheme.headlineWhite(fontSize: 20)),
+                Text(
+                  'How are you feeling today?',
+                  style: MatCareTheme.headlineWhite(fontSize: 20),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Maternal emotional wellbeing is just as essential as physical health.',
@@ -550,14 +364,23 @@ class HomeActionSheets {
                   runSpacing: 10,
                   children: moods.map((m) {
                     return ActionChip(
-                      backgroundColor: MatCareTheme.inputSurface,
+                      backgroundColor: MatCareTheme.secondarySurfaceColor(context),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(color: MatCareTheme.border),
+                        side: BorderSide(color: MatCareTheme.borderColor(context)),
                       ),
-                      label: Text(m, style: const TextStyle(color: MatCareTheme.white, fontSize: 13)),
+                      label: Text(
+                        m,
+                        style: const TextStyle(
+                          color: MatCareTheme.white,
+                          fontSize: 13,
+                        ),
+                      ),
                       onPressed: () {
-                        final entry = MoodReading(mood: m, recordedAt: DateTime.now());
+                        final entry = MoodReading(
+                          mood: m,
+                          recordedAt: DateTime.now(),
+                        );
                         onSaved(entry);
                         Navigator.of(ctx).pop();
                       },
@@ -592,104 +415,117 @@ class HomeActionSheets {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(builder: (context, setState) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: MatCareTheme.border,
-                        borderRadius: BorderRadius.circular(2),
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: MatCareTheme.borderColor(context),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text('Log Symptoms Today', style: MatCareTheme.headlineWhite(fontSize: 20)),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Track what your body is experiencing. If any symptom is severe or acute, consult your care provider.',
-                    style: MatCareTheme.captionText,
-                  ),
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: available.map((s) {
-                      final isSel = selected.contains(s);
-                      return FilterChip(
-                        selected: isSel,
-                        backgroundColor: MatCareTheme.inputSurface,
-                        selectedColor: MatCareTheme.primaryPink,
-                        checkmarkColor: MatCareTheme.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: BorderSide(
-                            color: isSel ? MatCareTheme.primaryPink : MatCareTheme.border,
+                    const SizedBox(height: 18),
+                    Text(
+                      'Log Symptoms Today',
+                      style: MatCareTheme.headlineWhite(fontSize: 20),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Track what your body is experiencing. If any symptom is severe or acute, consult your care provider.',
+                      style: MatCareTheme.captionText,
+                    ),
+                    const SizedBox(height: 20),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: available.map((s) {
+                        final isSel = selected.contains(s);
+                        return FilterChip(
+                          selected: isSel,
+                          backgroundColor: MatCareTheme.secondarySurfaceColor(context),
+                          selectedColor: MatCareTheme.primaryPink,
+                          checkmarkColor: MatCareTheme.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: BorderSide(
+                              color: isSel
+                                  ? MatCareTheme.primaryPink
+                                  : MatCareTheme.borderColor(context),
+                            ),
                           ),
-                        ),
-                        label: Text(s, style: const TextStyle(color: MatCareTheme.white, fontSize: 13)),
-                        onSelected: (val) {
-                          setState(() {
-                            if (s == 'None today') {
-                              selected.clear();
-                              if (val) selected.add(s);
-                            } else {
-                              selected.remove('None today');
-                              if (val) {
-                                selected.add(s);
+                          label: Text(
+                            s,
+                            style: const TextStyle(
+                              color: MatCareTheme.white,
+                              fontSize: 13,
+                            ),
+                          ),
+                          onSelected: (val) {
+                            setState(() {
+                              if (s == 'None today') {
+                                selected.clear();
+                                if (val) selected.add(s);
                               } else {
-                                selected.remove(s);
+                                selected.remove('None today');
+                                if (val) {
+                                  selected.add(s);
+                                } else {
+                                  selected.remove(s);
+                                }
                               }
-                            }
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 24),
-                  PrimaryButton(
-                    label: 'Save Symptoms',
-                    onTap: () {
-                      final log = SymptomLog(
-                        symptoms: selected.toList(),
-                        recordedAt: DateTime.now(),
-                      );
-                      onSaved(log);
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                ],
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 24),
+                    PrimaryButton(
+                      label: 'Save Symptoms',
+                      onTap: () {
+                        final log = SymptomLog(
+                          symptoms: selected.toList(),
+                          recordedAt: DateTime.now(),
+                        );
+                        onSaved(log);
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        });
+            );
+          },
+        );
       },
     );
   }
 
   // ──────────────────────────── Care Toolkit Modals ──────────────────────────────
 
-  /// Shows My Health ID modal card with QR code.
+  /// Shows a local-only health summary; this is not a clinical ID or QR record.
   static void showHealthIdModal({
     required BuildContext context,
     required MaternalProfile profile,
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -705,16 +541,19 @@ class HomeActionSheets {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: MatCareTheme.border,
+                    color: MatCareTheme.borderColor(context),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-              Text('My Maternal Health ID', style: MatCareTheme.headlineWhite(fontSize: 20)),
+              Text(
+                'My health summary',
+                style: MatCareTheme.headlineWhite(fontSize: 20),
+              ),
               const SizedBox(height: 6),
               Text(
-                'Show this to attending medical personnel in clinics or emergency care.',
+                'This summary is stored on your device. It is not a medical ID or QR code and is not shared with clinics or emergency services.',
                 style: MatCareTheme.captionText,
                 textAlign: TextAlign.center,
               ),
@@ -723,13 +562,14 @@ class HomeActionSheets {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: MatCareTheme.inputSurface,
+                  color: MatCareTheme.secondarySurfaceColor(context),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: MatCareTheme.primaryPink.withValues(alpha: 0.4)),
+                  border: Border.all(
+                    color: MatCareTheme.primaryPink.withValues(alpha: 0.4),
+                  ),
                 ),
                 child: Column(
                   children: [
-                    // QR Code Placeholder
                     Container(
                       width: 140,
                       height: 140,
@@ -739,14 +579,16 @@ class HomeActionSheets {
                       ),
                       padding: const EdgeInsets.all(12),
                       child: const Icon(
-                        Icons.qr_code_2_rounded,
+                        Icons.health_and_safety_outlined,
                         size: 110,
                         color: Color(0xFF1D0714),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      profile.userName ?? 'Amara Osei-Bonsu',
+                      profile.userName?.trim().isNotEmpty == true
+                          ? profile.userName!.trim()
+                          : 'Name not added',
                       style: const TextStyle(
                         color: MatCareTheme.white,
                         fontSize: 18,
@@ -754,21 +596,41 @@ class HomeActionSheets {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text('Maternal ID: MC-2026-8841', style: MatCareTheme.captionText),
-                    Divider(color: MatCareTheme.border, height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    Divider(color: MatCareTheme.borderColor(context), height: 24),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
                       children: [
-                        _idPill('Blood Type', profile.bloodType?.display ?? 'O+'),
-                        _idPill('Gestational Age', 'Week ${profile.pregnancyWeekNumber ?? 24}'),
-                        _idPill('Emergency Contact', profile.emergencyContactName ?? 'Saved'),
+                        _idPill(
+                          context,
+                          'Blood type',
+                          profile.bloodType?.display ?? 'Not provided',
+                        ),
+                        _idPill(
+                          context,
+                          'Pregnancy week',
+                          profile.pregnancyWeekNumber == null
+                              ? 'Not provided'
+                              : 'Week ${profile.pregnancyWeekNumber}',
+                        ),
+                        _idPill(
+                          context,
+                          'Emergency contact',
+                          profile.emergencyContactName?.trim().isNotEmpty ==
+                                  true
+                              ? profile.emergencyContactName!.trim()
+                              : 'Not set',
+                        ),
                       ],
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 18),
-              PrimaryButton(label: 'Close', onTap: () => Navigator.of(ctx).pop()),
+              PrimaryButton(
+                label: 'Close',
+                onTap: () => Navigator.of(ctx).pop(),
+              ),
             ],
           ),
         ),
@@ -779,286 +641,281 @@ class HomeActionSheets {
   /// Shows Birth Preparation Checklist.
   static Future<void> showBirthChecklistModal(BuildContext context) async {
     const storageKey = 'matcare_birth_checklist';
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await SecureLocalPreferences.getInstance();
+    final saved =
+        (await prefs.getStringList(storageKey))?.toSet() ??
+        <String>{
+          'Maternity documentation & ID',
+          'Comfortable labor clothing & robes',
+        };
     if (!context.mounted) return;
-    final saved = prefs.getStringList(storageKey)?.toSet() ?? <String>{
-      'Maternity documentation & ID',
-      'Comfortable labor clothing & robes',
-    };
     final items = [
-      {'title': 'Maternity documentation & ID', 'checked': saved.contains('Maternity documentation & ID')},
-      {'title': 'Comfortable labor clothing & robes', 'checked': saved.contains('Comfortable labor clothing & robes')},
-      {'title': 'Newborn onesies, blankets & booties', 'checked': saved.contains('Newborn onesies, blankets & booties')},
-      {'title': 'Postpartum maternity pads & nursing bras', 'checked': saved.contains('Postpartum maternity pads & nursing bras')},
-      {'title': 'Baby car seat installed for hospital discharge', 'checked': saved.contains('Baby car seat installed for hospital discharge')},
+      {
+        'title': 'Maternity documentation & ID',
+        'checked': saved.contains('Maternity documentation & ID'),
+      },
+      {
+        'title': 'Comfortable labor clothing & robes',
+        'checked': saved.contains('Comfortable labor clothing & robes'),
+      },
+      {
+        'title': 'Newborn onesies, blankets & booties',
+        'checked': saved.contains('Newborn onesies, blankets & booties'),
+      },
+      {
+        'title': 'Postpartum maternity pads & nursing bras',
+        'checked': saved.contains('Postpartum maternity pads & nursing bras'),
+      },
+      {
+        'title': 'Baby car seat installed for hospital discharge',
+        'checked': saved.contains(
+          'Baby car seat installed for hospital discharge',
+        ),
+      },
     ];
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => StatefulBuilder(builder: (context, setState) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: MatCareTheme.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text('Birth Preparation Checklist', style: MatCareTheme.headlineWhite(fontSize: 20)),
-                const SizedBox(height: 6),
-                Text(
-                  'Recommended hospital bag essentials prepared by Week 34.',
-                  style: MatCareTheme.captionText,
-                ),
-                const SizedBox(height: 18),
-                ...items.map((it) {
-                  final checked = it['checked'] as bool;
-                  return CheckboxListTile(
-                    value: checked,
-                    activeColor: MatCareTheme.primaryPink,
-                    checkColor: MatCareTheme.white,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      it['title'] as String,
-                      style: TextStyle(
-                        color: MatCareTheme.white,
-                        fontSize: 14,
-                        decoration: checked ? TextDecoration.lineThrough : null,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setState) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.borderColor(context),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    onChanged: (val) {
-                      setState(() {
-                        it['checked'] = val ?? false;
-                        if (val == true) {
-                          saved.add(it['title'] as String);
-                        } else {
-                          saved.remove(it['title']);
-                        }
-                      });
-                      prefs.setStringList(storageKey, saved.toList());
-                    },
-                  );
-                }),
-                const SizedBox(height: 16),
-                PrimaryButton(label: 'Done', onTap: () => Navigator.of(ctx).pop()),
-              ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Birth Preparation Checklist',
+                    style: MatCareTheme.headlineWhite(fontSize: 20),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Optional items you may want to prepare for a hospital visit.',
+                    style: MatCareTheme.captionText,
+                  ),
+                  const SizedBox(height: 18),
+                  ...items.map((it) {
+                    final checked = it['checked'] as bool;
+                    return CheckboxListTile(
+                      value: checked,
+                      activeColor: MatCareTheme.primaryPink,
+                      checkColor: MatCareTheme.white,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        it['title'] as String,
+                        style: TextStyle(
+                          color: MatCareTheme.white,
+                          fontSize: 14,
+                          decoration: checked
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                      onChanged: (val) async {
+                        setState(() {
+                          it['checked'] = val ?? false;
+                          if (val == true) {
+                            saved.add(it['title'] as String);
+                          } else {
+                            saved.remove(it['title']);
+                          }
+                        });
+                        await prefs.setStringList(storageKey, saved.toList());
+                      },
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                  PrimaryButton(
+                    label: 'Done',
+                    onTap: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      }),
+          );
+        },
+      ),
     );
   }
 
   // ──────────────────────────── Care Tip Reader ──────────────────────────────
 
-  static void showCareTipReader(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: MatCareTheme.background,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: MatCareTheme.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text('Hydration & Maternal Circulation', style: MatCareTheme.headlineWhite(fontSize: 20)),
-              const SizedBox(height: 6),
-              Text('Evidence-Informed Care Guide', style: TextStyle(color: MatCareTheme.accentBlush, fontSize: 13, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 16),
-              Text(
-                'During the second and third trimesters, your body produces approximately 45% more blood volume to nourish your placenta and growing baby.\n\n'
-                'Drinking 8 to 10 glasses (around 2.3 liters) of water daily helps:\n'
-                '• Prevent amniotic fluid depletion\n'
-                '• Reduce maternal urinary tract infections (UTIs)\n'
-                '• Ease digestion and minimize pregnancy constipation\n'
-                '• Lessen sudden leg cramps and fatigue\n\n'
-                'Tip: Keep a reusable bottle near you and sip gradually rather than drinking large quantities all at once.',
-                style: const TextStyle(color: MatCareTheme.white, fontSize: 14, height: 1.5),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: MatCareTheme.inputSurface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline_rounded, size: 16, color: MatCareTheme.secondaryText),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Educational guide only. Not a substitute for formal medical assessment.',
-                        style: MatCareTheme.captionText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              PrimaryButton(label: 'Understood', onTap: () => Navigator.of(ctx).pop()),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ──────────────────────────── Appointment Scheduler ──────────────────────────────
-
   static void showAppointmentScheduler({
     required BuildContext context,
     required ValueChanged<AppointmentItem> onSaved,
   }) {
-    final titleCtrl = TextEditingController(text: 'Antenatal Checkup');
-    final providerCtrl = TextEditingController(text: 'Dr. Wangari Maathai');
-    final facilityCtrl = TextEditingController(text: 'Pumwani Maternity Hospital');
-    DateTime selectedDate = DateTime.now().add(const Duration(days: 3));
+    final titleCtrl = TextEditingController();
+    final providerCtrl = TextEditingController();
+    final facilityCtrl = TextEditingController();
+    final today = DateTime.now();
+    DateTime? selectedDate;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return StatefulBuilder(builder: (context, setState) {
-          final fmt = DateFormat('EEE, d MMMM yyyy • 10:30 AM');
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 24,
-              right: 24,
-              top: 20,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: MatCareTheme.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text('Schedule Next Appointment', style: MatCareTheme.headlineWhite(fontSize: 20)),
-                const SizedBox(height: 16),
-                FormInput(
-                  label: 'Appointment Title',
-                  hint: 'e.g. Antenatal checkup',
-                  controller: titleCtrl,
-                ),
-                const SizedBox(height: 12),
-                FormInput(
-                  label: 'Doctor / Midwife',
-                  hint: 'e.g. Dr. Wangari',
-                  controller: providerCtrl,
-                ),
-                const SizedBox(height: 12),
-                FormInput(
-                  label: 'Hospital / Clinic',
-                  hint: 'e.g. Pumwani Maternity Hospital',
-                  controller: facilityCtrl,
-                ),
-                const SizedBox(height: 12),
-                Text('APPOINTMENT DATE & TIME', style: MatCareTheme.fieldLabel),
-                const SizedBox(height: 6),
-                GestureDetector(
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: selectedDate,
-                      firstDate: DateTime.now(),
-                      lastDate: DateTime.now().add(const Duration(days: 300)),
-                      builder: (context, child) => Theme(
-                        data: Theme.of(context).copyWith(
-                          colorScheme: ColorScheme.fromSeed(
-                            seedColor: MatCareTheme.primaryPink,
-                            brightness: Theme.of(context).brightness,
-                            surface: MatCareTheme.cardSurface,
-                          ),
-                        ),
-                        child: child!,
+        return StatefulBuilder(
+          builder: (context, setState) {
+            final fmt = DateFormat('EEE, d MMMM yyyy');
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 20,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.borderColor(context),
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                    );
-                    if (picked != null) {
-                      setState(() {
-                        selectedDate = picked;
-                      });
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: MatCareTheme.inputSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: MatCareTheme.border),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(fmt.format(selectedDate), style: const TextStyle(color: MatCareTheme.white, fontSize: 14)),
-                        const Icon(Icons.calendar_today_rounded, color: MatCareTheme.accentBlush, size: 18),
-                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                PrimaryButton(
-                  label: 'Save Appointment',
-                  onTap: () {
-                    final item = AppointmentItem(
-                      id: DateTime.now().millisecondsSinceEpoch.toString(),
-                      title: titleCtrl.text.trim(),
-                      provider: providerCtrl.text.trim(),
-                      facility: facilityCtrl.text.trim(),
-                      dateTime: selectedDate,
-                    );
-                    onSaved(item);
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-              ],
-            ),
-          );
-        });
+                  const SizedBox(height: 18),
+                  Text(
+                    'Schedule Next Appointment',
+                    style: MatCareTheme.headlineWhite(fontSize: 20),
+                  ),
+                  const SizedBox(height: 16),
+                  FormInput(
+                    label: 'Appointment Title',
+                    hint: 'e.g. Antenatal checkup',
+                    controller: titleCtrl,
+                  ),
+                  const SizedBox(height: 12),
+                  FormInput(
+                    label: 'Doctor / Midwife',
+                    hint: 'e.g. Your doctor or midwife',
+                    controller: providerCtrl,
+                  ),
+                  const SizedBox(height: 12),
+                  FormInput(
+                    label: 'Hospital / Clinic',
+                    hint: 'e.g. Your clinic or hospital',
+                    controller: facilityCtrl,
+                  ),
+                  const SizedBox(height: 12),
+                  Text('APPOINTMENT DATE', style: MatCareTheme.fieldLabel),
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: today,
+                        firstDate: DateTime(today.year, today.month, today.day),
+                        lastDate: today.add(const Duration(days: 300)),
+                        builder: (context, child) => Theme(
+                          data: Theme.of(context).copyWith(
+                            colorScheme: ColorScheme.fromSeed(
+                              seedColor: MatCareTheme.primaryPink,
+                              brightness: Theme.of(context).brightness,
+                              surface: MatCareTheme.surfaceColor(context),
+                            ),
+                          ),
+                          child: child!,
+                        ),
+                      );
+                      if (picked != null) {
+                        setState(() {
+                          selectedDate = picked;
+                        });
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: MatCareTheme.secondarySurfaceColor(context),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: MatCareTheme.borderColor(context)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            selectedDate == null
+                                ? 'Choose a date'
+                                : fmt.format(selectedDate!),
+                            style: const TextStyle(
+                              color: MatCareTheme.white,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.calendar_today_rounded,
+                            color: MatCareTheme.accentBlush,
+                            size: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  PrimaryButton(
+                    label: 'Save Appointment',
+                    onTap: () {
+                      final title = titleCtrl.text.trim();
+                      final appointmentDate = selectedDate;
+                      if (title.isEmpty || appointmentDate == null) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Enter an appointment title and choose its date.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      final item = AppointmentItem(
+                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                        title: title,
+                        provider: providerCtrl.text.trim(),
+                        facility: facilityCtrl.text.trim(),
+                        dateTime: DateTime(
+                          appointmentDate.year,
+                          appointmentDate.month,
+                          appointmentDate.day,
+                        ),
+                      );
+                      onSaved(item);
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
       },
     );
   }
@@ -1066,6 +923,7 @@ class HomeActionSheets {
   // ──────────────────────────── Helper Widgets ──────────────────────────────
 
   static Widget actionTile({
+    required BuildContext context,
     required IconData icon,
     required Color iconColor,
     required String title,
@@ -1077,9 +935,9 @@ class HomeActionSheets {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: MatCareTheme.inputSurface,
+          color: MatCareTheme.secondarySurfaceColor(context),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: MatCareTheme.border),
+          border: Border.all(color: MatCareTheme.borderColor(context)),
         ),
         child: Row(
           children: [
@@ -1098,30 +956,49 @@ class HomeActionSheets {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: MatCareTheme.white,
+                    style: TextStyle(
+                      color: MatCareTheme.textColor(context),
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: MatCareTheme.captionText),
+                  Text(
+                    subtitle,
+                    style: MatCareTheme.captionText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
+                  ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: MatCareTheme.secondaryText, size: 18),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: MatCareTheme.mutedColor(context),
+              size: 18,
+            ),
           ],
         ),
       ),
     );
   }
 
-  static Widget _idPill(String label, String value) {
+  static Widget _idPill(BuildContext context, String label, String value) {
     return Column(
       children: [
-        Text(label, style: TextStyle(color: MatCareTheme.secondaryText, fontSize: 11)),
+        Text(
+          label,
+          style: TextStyle(color: MatCareTheme.mutedColor(context), fontSize: 11),
+        ),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(color: MatCareTheme.white, fontWeight: FontWeight.w600, fontSize: 13)),
+        Text(
+          value,
+          style: TextStyle(
+            color: MatCareTheme.textColor(context),
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+        ),
       ],
     );
   }

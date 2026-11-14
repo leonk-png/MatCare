@@ -31,9 +31,11 @@ is never sent to Flutter.
 2. Use `backend/.dev.vars.example` as a reference. Add `GEMINI_API_KEY` and,
    optionally, `GEMINI_MODEL` to the ignored `backend/.dev.vars` file. Do not
    overwrite existing local database settings when adding these values.
-3. Set `AUTH_JWT_ISSUER` and `AUTH_JWT_JWKS_URL` in the local Wrangler config
-to match the signed-in app's Neon Auth token issuer/JWKS. Protected routes stay
-disabled until both settings are configured.
+3. Set `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, and `AUTH_JWT_JWKS_URL` in the
+   local Wrangler config. For Neon Auth, issuer and audience must match its base
+   URL (including `/neondb/auth`); JWKS is at that URL plus
+   `/.well-known/jwks.json`. Protected routes stay disabled until all three are
+   configured.
 4. Start the Worker with `cd backend; npm run dev`.
 5. Run Flutter Web with the Worker URL and public Neon Auth URL, for example via
    `.\scripts\run_flutter.ps1 -Device chrome` after configuring the
@@ -55,8 +57,9 @@ npx wrangler secret put GEMINI_API_KEY --env production
 npx wrangler deploy --env production
 ```
 
-Configure production `AUTH_JWT_ISSUER`, `AUTH_JWT_JWKS_URL`, `CORS_ORIGINS`,
-and `GEMINI_MODEL` in the production Worker settings before deployment. The
+Configure production `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`,
+`AUTH_JWT_JWKS_URL`, `CORS_ORIGINS`, and `GEMINI_MODEL` in the production Worker
+settings before deployment. Verify all auth claims against a real staging token. The
 production Worker also requires its existing Neon/R2 configuration. No Worker
 deployment was performed for this phase.
 
