@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/maternal_profile.dart';
+import '../l10n/app_localizations.dart';
 import '../repositories/matcare_repositories.dart';
 import '../services/onboarding_storage.dart';
 import '../services/local_data_storage.dart';
@@ -223,12 +224,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'My Profile',
+                          context.l10n.text('My Profile', 'Wasifu wangu'),
                           style: MatCareTheme.headlineWhite(fontSize: 30).copyWith(color: MatCareTheme.textColor(context)),
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Settings',
+                        tooltip: context.l10n.text('Settings', 'Mipangilio'),
                         onPressed: () =>
                             Navigator.of(context).pushNamed('/settings'),
                         icon: const Icon(Icons.settings_outlined),
@@ -238,16 +239,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 18),
                   _header(p),
                   const SizedBox(height: 26),
-                  _section('PERSONAL INFORMATION', [
+                  _section(context.l10n.text('PERSONAL INFORMATION', 'TAARIFA BINAFSI'), [
                     _row(
                       Icons.person_outline_rounded,
-                      'Personal details',
-                      _name(p) ?? 'Add your display name',
+                      context.l10n.text('Personal details', 'Taarifa binafsi'),
+                      _name(p) ?? context.l10n.text('Add your display name', 'Ongeza jina lako'),
                       _edit,
                     ),
                     _row(
                       Icons.emergency_outlined,
-                      'Emergency contact',
+                      context.l10n.text('Emergency contact', 'Mawasiliano ya dharura'),
                       _contact(p),
                       _edit,
                     ),
@@ -256,7 +257,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _pregnancy(p, timeline),
                   const SizedBox(height: 22),
                   _section(
-                    'NOTIFICATIONS',
+                    context.l10n.text('NOTIFICATIONS', 'ARIFA'),
                     NotificationPreference.values
                         .map(
                           (item) => _notification(
@@ -267,20 +268,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         .toList(),
                   ),
                   const SizedBox(height: 22),
-                  _section('PRIVACY', [
+                  _section(context.l10n.text('PRIVACY', 'FARAGHA'), [
                     _row(
                       Icons.privacy_tip_outlined,
-                      'Privacy and health data',
-                      'How your local profile is handled',
+                      context.l10n.text('Privacy and health data', 'Faragha na taarifa za afya'),
+                      context.l10n.text('How your local profile is handled', 'Jinsi taarifa zako zinavyohifadhiwa kwenye kifaa hiki'),
                       _privacy,
                     ),
                   ]),
                   const SizedBox(height: 22),
-                  _section('HELP & SUPPORT', [
+                  _section(context.l10n.text('HELP & SUPPORT', 'MSAADA'), [
                     _row(
                       Icons.help_outline_rounded,
-                      'Help and support',
-                      'Find answers about using MatCare',
+                      context.l10n.text('Help and support', 'Usaidizi'),
+                      context.l10n.text('Find answers about using MatCare', 'Pata maelezo kuhusu kutumia MatCare'),
                       () => _info(
                         'Help and support',
                         'Support channels have not been configured in this build.',
@@ -297,21 +298,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ]),
                   const SizedBox(height: 22),
-                  _section('DATA & ACCOUNT', [
-                    if (ClerkAuthService.isAvailable)
-                      _row(
-                        Icons.logout_rounded,
-                        'Log out',
-                        'Return to the sign-in screen',
-                        _logOut,
-                      )
-                    else
+                  _section(context.l10n.text('DATA & ACCOUNT', 'TAARIFA NA AKAUNTI'), [
+                    if (!ClerkAuthService.isAvailable)
                       _row(
                         Icons.login_rounded,
-                        'Sign in or create an account',
-                        'Connect this app to your Clerk account',
+                        context.l10n.text('Sign in or create an account', 'Ingia au fungua akaunti'),
+                        context.l10n.text('Connect this app to your Clerk account', 'Unganisha programu hii na akaunti yako ya Clerk'),
                         () => Navigator.of(context).pushNamed('/login'),
                       ),
+                    _row(
+                      Icons.logout_rounded,
+                      context.l10n.text('Log out', 'Toka kwenye akaunti'),
+                      ClerkAuthService.isAvailable
+                          ? context.l10n.text('Sign out of your MatCare account', 'Toka kwenye akaunti yako ya MatCare')
+                          : context.l10n.text('Return to the welcome screen; keep your saved data', 'Rudi kwenye ukurasa wa mwanzo; taarifa zako zitahifadhiwa'),
+                      _logOut,
+                    ),
                     _row(
                       Icons.delete_forever_outlined,
                       'Delete local MatCare data',
@@ -512,22 +514,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
       : 'Not added';
 
   Future<void> _logOut() async {
-    try {
-      await MatCareNotificationService.instance.unregisterCurrentDevice();
-      await ClerkAuthService().signOut();
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error is WorkerApiException
-                  ? 'Could not disconnect this device from notifications before signing out. ${error.message}'
-                  : 'Could not sign out. Check your connection and try again.',
+    if (ClerkAuthService.isAvailable) {
+      try {
+        await MatCareNotificationService.instance.unregisterCurrentDevice();
+        await ClerkAuthService().signOut();
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                error is WorkerApiException
+                    ? 'Could not disconnect this device from notifications before signing out. ${error.message}'
+                    : 'Could not sign out. Check your connection and try again.',
+              ),
             ),
-          ),
-        );
+          );
+        }
+        return;
       }
-      return;
     }
     if (!mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil('/onboarding', (_) => false);

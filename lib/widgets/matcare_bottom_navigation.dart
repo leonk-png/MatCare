@@ -83,31 +83,46 @@ class MatCareBottomNavigation extends StatelessWidget {
         label: l10n.navHome,
         unselectedIcon: Icons.home_outlined,
         selectedIcon: Icons.home_rounded,
-        semanticsLabel: 'Home tab, maternal health dashboard',
+        semanticsLabel: l10n.text(
+          'Home tab, maternal health dashboard',
+          'Kichupo cha mwanzo, muhtasari wa afya ya mama',
+        ),
       ),
       MatCareNavItem(
         label: l10n.navJourney,
         unselectedIcon: Icons.favorite_outline_rounded,
         selectedIcon: Icons.favorite_rounded,
-        semanticsLabel: 'Journey tab, pregnancy timeline and milestones',
+        semanticsLabel: l10n.text(
+          'Journey tab, pregnancy timeline and milestones',
+          'Kichupo cha safari, ratiba na hatua za ujauzito',
+        ),
       ),
       MatCareNavItem(
         label: l10n.navFindCare,
         unselectedIcon: Icons.location_on_outlined,
         selectedIcon: Icons.location_on_rounded,
-        semanticsLabel: 'Find Care tab, discover nearby maternal healthcare',
+        semanticsLabel: l10n.text(
+          'Find Care tab, discover nearby maternal healthcare',
+          'Kichupo cha kutafuta vituo vya afya vilivyo karibu',
+        ),
       ),
       MatCareNavItem(
         label: l10n.navHealth,
         unselectedIcon: Icons.health_and_safety_outlined,
         selectedIcon: Icons.health_and_safety_rounded,
-        semanticsLabel: 'Health tab, personal wellbeing and health information',
+        semanticsLabel: l10n.text(
+          'Health tab, personal wellbeing and health information',
+          'Kichupo cha afya, ustawi na taarifa zako za afya',
+        ),
       ),
       MatCareNavItem(
         label: l10n.navAiCare,
         unselectedIcon: Icons.chat_bubble_outline_rounded,
         selectedIcon: Icons.chat_bubble_rounded,
-        semanticsLabel: 'AI Care tab, AI pregnancy assistant',
+        semanticsLabel: l10n.text(
+          'AI Care tab, AI pregnancy assistant',
+          'Kichupo cha MatCare AI, msaidizi wa masuala ya ujauzito',
+        ),
       ),
     ];
     final navItems = items ?? localizedDefaults;

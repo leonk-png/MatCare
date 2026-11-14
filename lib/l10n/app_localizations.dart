@@ -22,36 +22,40 @@ class AppLocalizations {
 
   bool get isSwahili => locale.languageCode == 'sw';
 
+  /// Returns the Kiswahili equivalent when available, with English as fallback.
+  String text(String english, String kiswahili) =>
+      isSwahili ? kiswahili : english;
+
   // ── Navigation ─────────────────────────────────────────────────────────────
   String get navHome => isSwahili ? 'Nyumbani' : 'Home';
-  String get navJourney => isSwahili ? 'Safari Yangu' : 'Journey';
-  String get navFindCare => isSwahili ? 'Tafuta Huduma' : 'Find Care';
+  String get navJourney => isSwahili ? 'Safari yangu' : 'Journey';
+  String get navFindCare => isSwahili ? 'Tafuta huduma' : 'Find Care';
   String get navHealth => isSwahili ? 'Afya' : 'Health';
   String get navAiCare => isSwahili ? 'MatCare AI' : 'MatCare AI';
 
   // ── Settings ───────────────────────────────────────────────────────────────
   String get settingsTitle => isSwahili ? 'Mipangilio' : 'Settings';
   String get settingsSubtitle => isSwahili
-      ? 'Binafsisha uzoefu wako wa MatCare.'
+      ? 'Badilisha jinsi unavyotumia MatCare.'
       : 'Personalize your MatCare experience.';
-  String get preferencesSection => isSwahili ? 'MAPENDELEO' : 'PREFERENCES';
+  String get preferencesSection => isSwahili ? 'CHAGUO' : 'PREFERENCES';
   String get languageTitle => isSwahili ? 'Lugha' : 'Language';
   String get languageCurrent => isSwahili ? 'Kiswahili' : 'English';
   String get languageSubtitle => isSwahili
-      ? 'Chagua kati ya Kiingereza na Kiswahili.'
+      ? 'Chagua kutumia Kiingereza au Kiswahili.'
       : 'Switch between English and Kiswahili.';
-  String get selectLanguage => isSwahili ? 'Chagua Lugha' : 'Select Language';
+  String get selectLanguage => isSwahili ? 'Chagua lugha' : 'Select Language';
   String get english => 'English';
   String get swahili => 'Kiswahili';
   String get accessibilityTitle => isSwahili ? 'Ufikivu' : 'Accessibility';
   String get accessibilitySubtitle => isSwahili
-      ? 'MatCare inafuata mipangilio ya ukubwa wa maandishi na ufikivu wa kifaa chako.'
+      ? 'MatCare hutumia mipangilio ya ukubwa wa maandishi na ufikivu ya kifaa chako.'
       : 'MatCare follows your device text size and accessibility settings.';
   String get notificationsSection => isSwahili ? 'ARIFA' : 'NOTIFICATIONS';
   String get pushNotificationsTitle =>
-      isSwahili ? 'Arifa za simu' : 'Push notifications';
+      isSwahili ? 'Arifa za programu' : 'Push notifications';
   String get pushNotificationsSubtitle => isSwahili
-      ? 'Ruhusu MatCare kukutumia vikumbusho muhimu vya afya.'
+      ? 'Ruhusu MatCare ikutumie vikumbusho muhimu kuhusu afya yako.'
       : 'Allow MatCare to send you important health updates.';
   String get accountSection => isSwahili ? 'AKAUNTI' : 'ACCOUNT';
   String get aboutSection => isSwahili ? 'KUHUSU' : 'ABOUT';
@@ -62,27 +66,29 @@ class AppLocalizations {
 
   // ── Health & Vitals ────────────────────────────────────────────────────────
   String get bloodPressure =>
-      isSwahili ? 'Shinikizo la Damu' : 'Blood Pressure';
+      isSwahili ? 'Shinikizo la damu' : 'Blood Pressure';
   String get weight => isSwahili ? 'Uzito' : 'Weight';
-  String get mood => isSwahili ? 'Hali ya Hisia' : 'Mood';
+  String get mood => isSwahili ? 'Hisia' : 'Mood';
   String get symptoms => isSwahili ? 'Dalili' : 'Symptoms';
-  String get kickCounter => isSwahili ? 'Hesabu ya Mateke' : 'Kick Counter';
-  String get contractions => isSwahili ? 'Kipima Uchungu' : 'Contraction Timer';
+  String get kickCounter =>
+      isSwahili ? 'Kihesabu mateke ya mtoto' : 'Kick Counter';
+  String get contractions => isSwahili
+      ? 'Kipima muda wa mikazo ya uzazi'
+      : 'Contraction Timer';
   String get appointments => isSwahili ? 'Miadi' : 'Appointments';
   String get healthRecords => isSwahili ? 'Rekodi za Afya' : 'Health Records';
-  String get emergencyTitle =>
-      isSwahili ? 'Msaada wa Dharura' : 'Emergency SOS';
+  String get emergencyTitle => isSwahili ? 'Dharura' : 'Emergency SOS';
   String get callAmbulance =>
-      isSwahili ? 'Piga Simu ya Ambulensi' : 'Call Ambulance';
+      isSwahili ? 'Piga simu kuomba ambulensi' : 'Call Ambulance';
   String get emergencyContacts =>
-      isSwahili ? 'Watu wa Dharura' : 'Emergency Contacts';
+      isSwahili ? 'Mawasiliano ya dharura' : 'Emergency Contacts';
 
   // ── Common Actions ─────────────────────────────────────────────────────────
   String get save => isSwahili ? 'Hifadhi' : 'Save';
   String get cancel => isSwahili ? 'Ghairi' : 'Cancel';
   String get delete => isSwahili ? 'Futa' : 'Delete';
   String get close => isSwahili ? 'Funga' : 'Close';
-  String get retry => isSwahili ? 'Jaribu Tena' : 'Retry';
+  String get retry => isSwahili ? 'Jaribu tena' : 'Retry';
   String get loading => isSwahili ? 'Inapakia...' : 'Loading...';
   String get success => isSwahili ? 'Imefaulu' : 'Success';
   String get error => isSwahili ? 'Hitilafu' : 'Error';
@@ -95,19 +101,20 @@ class AppLocalizations {
 
   // ── Home & Journey ─────────────────────────────────────────────────────────
   String get welcomeBack => isSwahili ? 'Karibu tena' : 'Welcome back';
-  String get todaysFocus => isSwahili ? 'Kipau Mbele cha Leo' : "Today's Focus";
-  String get quickActions => isSwahili ? 'Hatua za Haraka' : 'Quick Actions';
-  String get logVitals => isSwahili ? 'Rekodi Afya' : 'Log Vitals';
+  String get todaysFocus => isSwahili ? 'Kipaumbele cha leo' : "Today's Focus";
+  String get quickActions => isSwahili ? 'Vitendo vya haraka' : 'Quick Actions';
+  String get logVitals =>
+      isSwahili ? 'Rekodi vipimo vya afya' : 'Log Vitals';
   String get viewJourney => isSwahili ? 'Tazama Safari Yangu' : 'View Journey';
   String get pregnancyTimeline =>
       isSwahili ? 'Ratiba ya Ujauzito' : 'Pregnancy Timeline';
 
   // ── Auth ───────────────────────────────────────────────────────────────────
   String get signIn => isSwahili ? 'Ingia' : 'Sign in';
-  String get createAccount => isSwahili ? 'Fungua Akaunti' : 'Create Account';
+  String get createAccount => isSwahili ? 'Fungua akaunti' : 'Create Account';
   String get email => isSwahili ? 'Barua pepe' : 'Email';
   String get password => isSwahili ? 'Nenosiri' : 'Password';
-  String get fullName => isSwahili ? 'Jina Kamili' : 'Full Name';
+  String get fullName => isSwahili ? 'Jina kamili' : 'Full Name';
 }
 
 class _AppLocalizationsDelegate

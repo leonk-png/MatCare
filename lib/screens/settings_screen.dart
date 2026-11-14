@@ -378,13 +378,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'Back to profile',
+                        tooltip: context.l10n.text('Back to profile', 'Rudi kwenye wasifu'),
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Settings',
+                        context.l10n.settingsTitle,
                         style: MatCareTheme.headlineWhite(fontSize: 30)
                             .copyWith(color: MatCareTheme.textColor(context)),
                       ),
@@ -394,7 +394,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
-                      'Personalize your MatCare experience.',
+                      context.l10n.settingsSubtitle,
                       style: MatCareTheme.bodyText.copyWith(
                         color: MatCareTheme.mutedColor(context),
                       ),
@@ -586,7 +586,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'Understand what stays here and what is in your account.',
                       () => _info(
                         'Where your data is stored',
-                        'Your profile, pregnancy details, emergency contact, checklists, measurements, symptoms, appointments and medication list are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Existing local records are moved from app preferences into secure storage as you use the app. MatCare does not sync your local profile. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Before replacing or erasing a device, use Export on-device data and save the readable, unencrypted JSON file somewhere private. Uploaded medical documents are stored separately in private cloud storage linked to your signed-in account and can be deleted individually from Health > Medical documents.\n\nFind Care loads visible map tiles from OpenFreeMap, which receives the viewed map area and your network address. When you search for facilities, MatCare sends a rounded map center to its API, which queries OpenStreetMap data. A route preview sends its start and destination to the public OSRM service. These requests do not include your health profile. Reports about MatCare-curated listings are sent to MatCare and stored for review with the facility name, issue category and description you enter; do not include personal or health information. GPS location is requested only after you choose to use your current location. Live AI requests are sent through MatCare’s API to Google Gemini only after you review and accept the in-app disclosure.',
+                        'Your profile, pregnancy details, emergency contact, doctor contact, checklists, measurements, symptoms, appointments, medication list, diary entries and bump photos are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Diary entries and bump photos are not uploaded to MatCare. Existing local records are moved from app preferences into secure storage as you use the app. MatCare does not sync your local profile. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Before replacing or erasing a device, use Export on-device data and save the readable, unencrypted JSON file somewhere private. Uploaded medical documents are stored separately in private cloud storage linked to your signed-in account and can be deleted individually from Health > Medical documents.\n\nFind Care loads visible map tiles from OpenFreeMap, which receives the viewed map area and your network address. When you search for facilities, MatCare sends a rounded map center to its API, which queries OpenStreetMap data. A route preview sends its start and destination to the public OSRM service. These requests do not include your health profile. Reports about MatCare-curated listings are sent to MatCare and stored for review with the facility name, issue category and description you enter; do not include personal or health information. GPS location is requested only after you choose to use your current location. Live AI requests are sent through MatCare’s API to Google Gemini only after you review and accept the in-app disclosure.',
                       ),
                     ),
                     _actionTile(

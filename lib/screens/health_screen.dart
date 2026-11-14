@@ -1,17 +1,33 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/health_record.dart';
 import '../models/maternal_health_data.dart';
+import '../l10n/app_localizations.dart';
 import '../repositories/health_records_repository.dart';
 import '../repositories/matcare_repositories.dart';
 import '../services/clerk_auth_service.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
+
+enum _DoctorContactMethod {
+  call,
+  message,
+  whatsApp;
+
+  String get label => switch (this) {
+    call => 'phone call',
+    message => 'text message',
+    whatsApp => 'WhatsApp',
+  };
+}
 
 /// MatCare Health tab — Material 3 screen.
 /// Synchronizes appointments and medical documents with the Cloudflare Worker API
@@ -42,6 +58,8 @@ class HealthScreen extends StatefulWidget {
 
 class _HealthScreenState extends State<HealthScreen>
     with TickerProviderStateMixin {
+  static const int _maxBumpPhotos = 4;
+  static const int _maxBumpPhotoBytes = 400 * 1024;
   // Palette sampled from the supplied MatCare screenshot.
   Color get _background => MatCareTheme.pageColor(context);
   Color get _surface => MatCareTheme.surfaceColor(context);
@@ -59,6 +77,10 @@ class _HealthScreenState extends State<HealthScreen>
 
   late final TabController _trackerTabs;
   List<AppointmentItem> _savedAppointments = [];
+  DoctorContact? _doctorContact;
+  List<PregnancyDiaryEntry> _diaryEntries = [];
+  List<BumpPhotoEntry> _bumpPhotos = [];
+  final ImagePicker _imagePicker = ImagePicker();
   List<HealthRecord> _healthRecords = [];
   String? _healthRecordsError;
   BloodPressureReading? _latestBp;
@@ -144,6 +166,9 @@ class _HealthScreenState extends State<HealthScreen>
         MaternalHealthStorage.getPendingSyncActions(),
         MaternalHealthStorage.getMedications(),
         MaternalHealthStorage.getLocalDocumentReferences(),
+        MaternalHealthStorage.getDoctorContact(),
+        MaternalHealthStorage.getPregnancyDiaryEntries(),
+        MaternalHealthStorage.getBumpPhotos(),
       ]);
       final appointments = localData[0] as List<AppointmentItem>;
       final bp = localData[1] as BloodPressureReading?;
@@ -156,6 +181,9 @@ class _HealthScreenState extends State<HealthScreen>
       final pendingCount = (localData[8] as List<PendingSyncAction>).length;
       final medications = localData[9] as List<MedicationItem>;
       final documentReferences = localData[10] as List<String>;
+      final doctorContact = localData[11] as DoctorContact?;
+      final diaryEntries = localData[12] as List<PregnancyDiaryEntry>;
+      final bumpPhotos = localData[13] as List<BumpPhotoEntry>;
 
       List<HealthRecord> records = _healthRecords;
       String? recordsError;
@@ -183,6 +211,9 @@ class _HealthScreenState extends State<HealthScreen>
           _pendingSyncCount = pendingCount;
           _medications = medications;
           _medicalDocuments = documentReferences;
+          _doctorContact = doctorContact;
+          _diaryEntries = diaryEntries;
+          _bumpPhotos = bumpPhotos;
           _healthRecords = records;
           _healthRecordsError = recordsError;
           _loading = false;
@@ -251,8 +282,12 @@ class _HealthScreenState extends State<HealthScreen>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  String _t(String english, String kiswahili) =>
+      context.l10n.text(english, kiswahili);
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final latePregnancy = (widget.pregnancyWeek ?? 0) >= 34;
     return Theme(
       data: Theme.of(context).copyWith(
@@ -286,27 +321,54 @@ class _HealthScreenState extends State<HealthScreen>
                             _offlineBanner(),
                           ],
                           const SizedBox(height: 22),
-                          _sectionHeading('Today', 'Your health, at a glance'),
+                          _sectionHeading(
+                            l10n.text('Today', 'Leo'),
+                            l10n.text(
+                              'Your health, at a glance',
+                              'Muhtasari wa afya yako',
+                            ),
+                          ),
                           const SizedBox(height: 12),
                           _todayCard(),
                           const SizedBox(height: 24),
                           _sectionHeading(
-                            'Quick tools',
-                            'Small check-ins make a difference',
+                            l10n.text('Quick tools', 'Zana za haraka'),
+                            l10n.text(
+                              'Small check-ins make a difference',
+                              'Kufuatilia afya yako mara kwa mara husaidia',
+                            ),
                           ),
                           const SizedBox(height: 12),
                           _quickTools(latePregnancy),
                           const SizedBox(height: 24),
                           _sectionHeading(
-                            'Your care team',
-                            'People supporting your pregnancy',
+                            l10n.text('Your care team', 'Watoa huduma wako'),
+                            l10n.text(
+                              'People supporting your pregnancy',
+                              'Wanaokusaidia katika safari ya ujauzito',
+                            ),
                           ),
                           const SizedBox(height: 12),
                           _doctorCard(),
                           const SizedBox(height: 24),
                           _sectionHeading(
-                            'Health management',
-                            'Your records, all in one place',
+                            l10n.text('Pregnancy memories', 'Kumbukumbu za ujauzito'),
+                            l10n.text(
+                              'A private diary and bump photo gallery',
+                              'Shajara ya faragha na picha za safari yako',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _pregnancyDiaryCard(),
+                          const SizedBox(height: 12),
+                          _bumpGalleryCard(),
+                          const SizedBox(height: 24),
+                          _sectionHeading(
+                            l10n.text('Health management', 'Usimamizi wa afya'),
+                            l10n.text(
+                              'Your records, all in one place',
+                              'Rekodi zako za afya, sehemu moja',
+                            ),
                           ),
                           const SizedBox(height: 12),
                           _appointmentsCard(),
@@ -318,8 +380,11 @@ class _HealthScreenState extends State<HealthScreen>
                           _medicalDocumentsCard(),
                           const SizedBox(height: 24),
                           _sectionHeading(
-                            'Preparation & support',
-                            'Feel ready for what comes next',
+                            l10n.text('Preparation & support', 'Maandalizi na usaidizi'),
+                            l10n.text(
+                              'Feel ready for what comes next',
+                              'Jiandae kwa hatua zinazofuata',
+                            ),
                           ),
                           const SizedBox(height: 12),
                           _birthPrepCard(latePregnancy),
@@ -328,7 +393,10 @@ class _HealthScreenState extends State<HealthScreen>
                           const SizedBox(height: 20),
                           Center(
                             child: Text(
-                              'MatCare guidance supports — but does not replace — care from a qualified clinician.',
+                              _t(
+                                'MatCare guidance supports — but does not replace — care from a qualified clinician.',
+                                'Mwongozo wa MatCare unaunga mkono huduma za afya, lakini hauchukui nafasi ya ushauri wa mtaalamu wa afya.',
+                              ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: _muted,
@@ -347,49 +415,90 @@ class _HealthScreenState extends State<HealthScreen>
     );
   }
 
-  Widget _buildHeader() => Row(
-    children: [
-      Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: _surface,
-          border: Border.all(color: _pink),
+  Widget _buildHeader() => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+    child: Row(
+      children: [
+        Container(
+          width: 4,
+          height: 58,
+          decoration: BoxDecoration(
+            color: _pink,
+            borderRadius: BorderRadius.circular(4),
+          ),
         ),
-        child: Icon(Icons.favorite_rounded, color: _softPink),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Your health',
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.w800,
-                fontFamily: 'Georgia',
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _t('HEALTH & WELLNESS', 'AFYA NA USTAWI'),
+                style: TextStyle(
+                  color: _softPink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _t('Your health', 'Afya yako'),
+                style: TextStyle(
+                  fontSize: 26,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _t(
+                  'Care for you and your little one',
+                  'Utunzaji wako na wa mtoto wako',
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Emergency SOS',
+          child: Material(
+            color: _tinted,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: _showSosSheet,
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.emergency_rounded, color: _danger, size: 20),
+                    const SizedBox(width: 4),
+                    Text(
+                      'SOS',
+                      style: TextStyle(
+                        color: _danger,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            SizedBox(height: 2),
-            Text(
-              'A little care for you and your little one',
-              style: TextStyle(color: _muted, fontSize: 12),
-            ),
-          ],
+          ),
         ),
-      ),
-      IconButton.filledTonal(
-        tooltip: 'Emergency SOS',
-        style: IconButton.styleFrom(
-          backgroundColor: _tinted,
-          foregroundColor: _danger,
-        ),
-        onPressed: () => _showSosSheet(),
-        icon: const Icon(Icons.sos_rounded),
-      ),
-    ],
+      ],
+    ),
   );
 
   Widget _sectionHeading(String title, String subtitle) => Column(
@@ -632,36 +741,92 @@ class _HealthScreenState extends State<HealthScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Care contacts',
+                    _doctorContact == null
+                        ? _t('Your doctor', 'Daktari wako')
+                        : _doctorContact!.name,
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'No care provider details saved.',
+                    _doctorContact?.phone ??
+                        _t('No doctor contact saved yet.', 'Bado hujahifadhi namba ya daktari.'),
                     style: TextStyle(color: _muted, fontSize: 12),
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'Add a visit or find a facility to keep your details current.',
+                    _doctorContact == null
+                        ? _t(
+                            'Save a number to call, text, or WhatsApp your doctor.',
+                            'Hifadhi nambari ili kumpigia, kumtumia SMS au WhatsApp daktari wako.',
+                          )
+                        : _t(
+                            'Contact your doctor directly from MatCare.',
+                            'Wasiliana na daktari wako moja kwa moja kupitia MatCare.',
+                          ),
                     style: TextStyle(color: _softPink, fontSize: 11),
                   ),
                 ],
               ),
             ),
+            IconButton(
+              tooltip: _doctorContact == null
+                  ? _t('Add doctor contact', 'Ongeza mawasiliano ya daktari')
+                  : _t('Edit doctor contact', 'Hariri mawasiliano ya daktari'),
+              onPressed: _editDoctorContact,
+              icon: Icon(
+                _doctorContact == null
+                    ? Icons.person_add_alt_1_rounded
+                    : Icons.edit_outlined,
+                color: _softPink,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 15),
+        if (_doctorContact case final contact?) ...[
+          Row(
+            children: [
+              _contactButton(
+                Icons.call_rounded,
+                _t('Call', 'Piga simu'),
+                () => _contactDoctor(contact, _DoctorContactMethod.call),
+              ),
+              const SizedBox(width: 7),
+              _contactButton(
+                Icons.sms_outlined,
+                _t('Message', 'Tuma SMS'),
+                () => _contactDoctor(contact, _DoctorContactMethod.message),
+              ),
+              const SizedBox(width: 7),
+              _contactButton(
+                Icons.chat_rounded,
+                'WhatsApp',
+                () => _contactDoctor(contact, _DoctorContactMethod.whatsApp),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ] else
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _editDoctorContact,
+              icon: const Icon(Icons.add_rounded),
+              label: Text(_t('Add doctor contact', 'Ongeza mawasiliano ya daktari')),
+            ),
+          ),
+        const SizedBox(height: 8),
         Row(
           children: [
             _contactButton(
               Icons.calendar_month_rounded,
-              'Visits',
+              _t('Visits', 'Miadi'),
               () => _showAppointmentForm(),
             ),
             const SizedBox(width: 7),
             _contactButton(
               Icons.search_rounded,
-              'Find care',
+              _t('Find care', 'Tafuta huduma'),
               () => widget.onNavigateTab != null
                   ? widget.onNavigateTab!(2)
                   : Navigator.of(context).pushNamed('/find-care'),
@@ -677,6 +842,493 @@ class _HealthScreenState extends State<HealthScreen>
       ],
     ),
   );
+
+  Future<void> _editDoctorContact() async {
+    final nameController = TextEditingController(
+      text: _doctorContact?.name ?? '',
+    );
+    final phoneController = TextEditingController(
+      text: _doctorContact?.phone ?? '',
+    );
+    final formKey = GlobalKey<FormState>();
+    final contact = await showDialog<DoctorContact>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Doctor contact', 'Mawasiliano ya daktari')),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: nameController,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: _t('Doctor or clinic name', 'Jina la daktari au kliniki'),
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? _t('Enter a name.', 'Weka jina.')
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: _t('Phone number', 'Nambari ya simu'),
+                  hintText: '+254 7xx xxx xxx',
+                  helperText: _t(
+                    'Use the country code for WhatsApp.',
+                    'Weka msimbo wa nchi kwa WhatsApp.',
+                  ),
+                ),
+                validator: (value) {
+                  final digits = (value ?? '').replaceAll(
+                    RegExp(r'\D'),
+                    '',
+                  );
+                  return digits.length < 7
+                      ? _t('Enter a valid phone number.', 'Weka nambari sahihi ya simu.')
+                      : null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_t('Cancel', 'Ghairi')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(
+                dialogContext,
+                DoctorContact(
+                  name: nameController.text.trim(),
+                  phone: phoneController.text.trim(),
+                ),
+              );
+            },
+            child: Text(_t('Save', 'Hifadhi')),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    phoneController.dispose();
+    if (contact == null) return;
+    try {
+      await MaternalHealthStorage.saveDoctorContact(contact);
+      if (mounted) setState(() => _doctorContact = contact);
+    } catch (_) {
+      if (mounted) {
+        _message(
+          _t(
+            'Could not save the doctor contact. Try again.',
+            'Imeshindikana kuhifadhi mawasiliano ya daktari. Jaribu tena.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _contactDoctor(
+    DoctorContact contact,
+    _DoctorContactMethod method,
+  ) async {
+    final number = contact.phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final digits = number.replaceAll(RegExp(r'\D'), '');
+    final uri = switch (method) {
+      _DoctorContactMethod.call => Uri(scheme: 'tel', path: number),
+      _DoctorContactMethod.message => Uri(scheme: 'sms', path: number),
+      _DoctorContactMethod.whatsApp => Uri.https('wa.me', '/$digits'),
+    };
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+          mounted) {
+        _message(
+          'Could not open ${method.label}. Check that it is available on this device.',
+        );
+      }
+    } catch (_) {
+      if (mounted) _message('Could not open ${method.label}. Try again.');
+    }
+  }
+
+  Widget _pregnancyDiaryCard() => _card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _cardTitle(
+          Icons.menu_book_rounded,
+          _t('Pregnancy diary', 'Shajara ya ujauzito'),
+          _t('A private space for your thoughts', 'Mahali pa faragha pa kuandika mawazo yako'),
+        ),
+        const SizedBox(height: 10),
+        if (_diaryEntries.isEmpty)
+          Text(
+            _t(
+              'Save a note about how you are feeling, a moment you want to remember, or a question for your next visit.',
+              'Andika jinsi unavyojisikia, jambo unalotaka kukumbuka, au swali la kuuliza kwenye miadi ijayo.',
+            ),
+            style: TextStyle(color: _muted, fontSize: 12, height: 1.45),
+          )
+        else
+          ..._diaryEntries.take(3).map(_diaryEntryTile),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonalIcon(
+            onPressed: () => _editDiaryEntry(),
+            icon: const Icon(Icons.edit_note_rounded),
+            label: Text(_t('Write in diary', 'Andika kwenye shajara')),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _diaryEntryTile(PregnancyDiaryEntry entry) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(top: 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: _background.withValues(alpha: 0.55),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                DateFormat('d MMM yyyy · h:mm a').format(entry.createdAt),
+                style: TextStyle(color: _softPink, fontSize: 11),
+              ),
+            ),
+            IconButton(
+              tooltip: _t('Edit diary entry', 'Hariri maandishi ya shajara'),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _editDiaryEntry(entry),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+            ),
+            IconButton(
+              tooltip: _t('Delete diary entry', 'Futa maandishi ya shajara'),
+              visualDensity: VisualDensity.compact,
+              onPressed: () => _deleteDiaryEntry(entry),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            ),
+          ],
+        ),
+        Text(
+          entry.text,
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: MatCareTheme.textColor(context), height: 1.4),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _editDiaryEntry([PregnancyDiaryEntry? existing]) async {
+    final controller = TextEditingController(text: existing?.text ?? '');
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          existing == null
+              ? _t('Write in your diary', 'Andika kwenye shajara yako')
+              : _t('Edit entry', 'Hariri maandishi'),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: TextField(
+            controller: controller,
+            autofocus: true,
+            minLines: 5,
+            maxLines: 9,
+            maxLength: 4000,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              hintText: _t(
+                'What would you like to remember today?',
+                'Ungependa kukumbuka nini kuhusu leo?',
+              ),
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_t('Cancel', 'Ghairi')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (controller.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, controller.text.trim());
+            },
+            child: Text(_t('Save entry', 'Hifadhi maandishi')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (text == null || text.isEmpty) return;
+    final entry = PregnancyDiaryEntry(
+      id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      text: text,
+      createdAt: existing?.createdAt ?? DateTime.now(),
+    );
+    try {
+      await MaternalHealthStorage.savePregnancyDiaryEntry(entry);
+      final entries = await MaternalHealthStorage.getPregnancyDiaryEntries();
+      if (mounted) setState(() => _diaryEntries = entries);
+    } catch (_) {
+      if (mounted) {
+        _message(
+          _t(
+            'Could not save your diary entry. Try again.',
+            'Imeshindikana kuhifadhi maandishi. Jaribu tena.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteDiaryEntry(PregnancyDiaryEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Delete this diary entry?', 'Ufute maandishi haya ya shajara?')),
+        content: Text(_t('This entry will be removed from this device.', 'Maandishi haya yatafutwa kwenye kifaa hiki.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_t('Cancel', 'Ghairi')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_t('Delete', 'Futa')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await MaternalHealthStorage.deletePregnancyDiaryEntry(entry.id);
+    final entries = await MaternalHealthStorage.getPregnancyDiaryEntries();
+    if (mounted) setState(() => _diaryEntries = entries);
+  }
+
+  Widget _bumpGalleryCard() => _card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _cardTitle(
+          Icons.photo_library_outlined,
+          _t('Bump gallery', 'Picha za safari ya ujauzito'),
+          _t(
+            'Milestones saved privately on this device',
+            'Kumbukumbu zako za faragha, kwenye kifaa hiki',
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _t(
+            'Up to $_maxBumpPhotos compressed photos. MatCare does not upload them.',
+            'Unaweza kuhifadhi hadi picha $_maxBumpPhotos. MatCare haizipakii mtandaoni.',
+          ),
+          style: TextStyle(color: _muted, fontSize: 11),
+        ),
+        const SizedBox(height: 12),
+        if (_bumpPhotos.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+            decoration: BoxDecoration(
+              color: _background.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _border),
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.photo_camera_back_outlined, color: _muted, size: 30),
+                const SizedBox(height: 7),
+                Text(
+                  _t(
+                    'Your bump memories will appear here.',
+                    'Picha zako za safari ya ujauzito zitaonekana hapa.',
+                  ),
+                  style: TextStyle(color: _muted, fontSize: 12),
+                ),
+              ],
+            ),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _bumpPhotos.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 0.78,
+            ),
+            itemBuilder: (context, index) => _bumpPhotoTile(_bumpPhotos[index]),
+          ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _bumpPhotos.length >= _maxBumpPhotos
+                  ? null
+                  : () => _addBumpPhoto(ImageSource.gallery),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(_t('Choose photo', 'Chagua picha')),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: _bumpPhotos.length >= _maxBumpPhotos
+                  ? null
+                  : () => _addBumpPhoto(ImageSource.camera),
+              icon: const Icon(Icons.camera_alt_outlined),
+              label: Text(_t('Take photo', 'Piga picha')),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _bumpPhotoTile(BumpPhotoEntry photo) => ClipRRect(
+    borderRadius: BorderRadius.circular(14),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.memory(
+          base64Decode(photo.imageBase64),
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => ColoredBox(
+            color: _tinted,
+            child: Icon(Icons.broken_image_outlined, color: _muted),
+          ),
+        ),
+        Positioned(
+          top: 6,
+          right: 6,
+          child: IconButton.filledTonal(
+            tooltip: _t('Delete bump photo', 'Futa picha'),
+            onPressed: () => _deleteBumpPhoto(photo),
+            style: IconButton.styleFrom(
+              backgroundColor: _background.withValues(alpha: 0.9),
+              foregroundColor: MatCareTheme.textColor(context),
+            ),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            color: _background.withValues(alpha: 0.82),
+            child: Text(
+              DateFormat('d MMM yyyy').format(photo.createdAt),
+              style: TextStyle(color: MatCareTheme.textColor(context), fontSize: 11),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _addBumpPhoto(ImageSource source) async {
+    if (_bumpPhotos.length >= _maxBumpPhotos) {
+      _message(
+        _t(
+          'Delete a photo before adding another.',
+          'Futa picha moja kabla ya kuongeza nyingine.',
+        ),
+      );
+      return;
+    }
+    try {
+      final selected = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 70,
+      );
+      if (selected == null) return;
+      final bytes = await selected.readAsBytes();
+      if (bytes.length > _maxBumpPhotoBytes) {
+        if (mounted) {
+          _message(
+            _t(
+              'This photo is too large. Choose a smaller image.',
+              'Picha hii ni kubwa mno. Chagua picha ndogo zaidi.',
+            ),
+          );
+        }
+        return;
+      }
+      final photo = BumpPhotoEntry(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        imageBase64: base64Encode(bytes),
+        caption: '',
+        createdAt: DateTime.now(),
+      );
+      await MaternalHealthStorage.saveBumpPhoto(photo);
+      final photos = await MaternalHealthStorage.getBumpPhotos();
+      if (mounted) setState(() => _bumpPhotos = photos);
+    } catch (_) {
+      if (mounted) {
+        _message(
+          _t(
+            'Could not add this photo. Check the app photo permissions and try again.',
+            'Imeshindikana kuongeza picha. Kagua ruhusa za picha kisha ujaribu tena.',
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _deleteBumpPhoto(BumpPhotoEntry photo) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Delete this bump photo?', 'Ufute picha hii?')),
+        content: Text(
+          _t(
+            'This photo will be removed from this device.',
+            'Picha hii itaondolewa kwenye kifaa hiki.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(_t('Cancel', 'Ghairi')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(_t('Delete', 'Futa')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await MaternalHealthStorage.deleteBumpPhoto(photo.id);
+    final photos = await MaternalHealthStorage.getBumpPhotos();
+    if (mounted) setState(() => _bumpPhotos = photos);
+  }
 
   Widget _contactButton(IconData icon, String label, VoidCallback onTap) =>
       Expanded(

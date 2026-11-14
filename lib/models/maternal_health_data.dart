@@ -132,6 +132,76 @@ class AppointmentItem {
       );
 }
 
+/// A preferred clinician contact stored only on this device.
+class DoctorContact {
+  final String name;
+  final String phone;
+
+  const DoctorContact({required this.name, required this.phone});
+
+  Map<String, dynamic> toJson() => {'name': name, 'phone': phone};
+
+  factory DoctorContact.fromJson(Map<String, dynamic> json) => DoctorContact(
+    name: json['name'] as String,
+    phone: json['phone'] as String,
+  );
+}
+
+/// A private diary note written by the user.
+class PregnancyDiaryEntry {
+  final String id;
+  final String text;
+  final DateTime createdAt;
+
+  const PregnancyDiaryEntry({
+    required this.id,
+    required this.text,
+    required this.createdAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text': text,
+    'createdAt': createdAt.toIso8601String(),
+  };
+
+  factory PregnancyDiaryEntry.fromJson(Map<String, dynamic> json) =>
+      PregnancyDiaryEntry(
+        id: json['id'] as String,
+        text: json['text'] as String,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+      );
+}
+
+/// A compressed bump photo saved as base64 in encrypted local storage.
+class BumpPhotoEntry {
+  final String id;
+  final String imageBase64;
+  final String caption;
+  final DateTime createdAt;
+
+  const BumpPhotoEntry({
+    required this.id,
+    required this.imageBase64,
+    required this.caption,
+    required this.createdAt,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'imageBase64': imageBase64,
+    'caption': caption,
+    'createdAt': createdAt.toIso8601String(),
+  };
+
+  factory BumpPhotoEntry.fromJson(Map<String, dynamic> json) => BumpPhotoEntry(
+    id: json['id'] as String,
+    imageBase64: json['imageBase64'] as String,
+    caption: json['caption'] as String? ?? '',
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
+}
+
 class MedicationItem {
   final String id;
   final String name;
@@ -312,6 +382,9 @@ class MaternalHealthStorage {
   static const String _kKeySymptomsHistory = 'matcare_health_symptoms_history';
   static const String _kKeyAppointment = 'matcare_health_next_appointment';
   static const String _kKeyAppointments = 'matcare_health_appointments';
+  static const String _kKeyDoctorContact = 'matcare_health_doctor_contact';
+  static const String _kKeyPregnancyDiary = 'matcare_pregnancy_diary';
+  static const String _kKeyBumpGallery = 'matcare_bump_gallery';
   static const String _kKeyMedications = 'matcare_health_medications';
   static const String _kKeyDocumentReferences =
       'matcare_health_document_references';
@@ -323,6 +396,107 @@ class MaternalHealthStorage {
   static const String _kKeySyncQueue = 'matcare_health_sync_queue';
 
   static String _storageKey(String key) => key;
+
+  static Future<DoctorContact?> getDoctorContact() async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    final raw = await preferences.getString(_storageKey(_kKeyDoctorContact));
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, dynamic>
+          ? DoctorContact.fromJson(decoded)
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> saveDoctorContact(DoctorContact contact) async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    await preferences.setString(
+      _storageKey(_kKeyDoctorContact),
+      jsonEncode(contact.toJson()),
+    );
+  }
+
+  static Future<List<PregnancyDiaryEntry>> getPregnancyDiaryEntries() async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    final raw = await preferences.getString(_storageKey(_kKeyPregnancyDiary));
+    if (raw == null) return const [];
+    try {
+      final entries = (jsonDecode(raw) as List)
+          .whereType<Map<String, dynamic>>()
+          .map(PregnancyDiaryEntry.fromJson)
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return entries;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> savePregnancyDiaryEntry(
+    PregnancyDiaryEntry entry,
+  ) async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    final entries = await getPregnancyDiaryEntries();
+    final index = entries.indexWhere((item) => item.id == entry.id);
+    if (index >= 0) {
+      entries[index] = entry;
+    } else {
+      entries.insert(0, entry);
+    }
+    await preferences.setString(
+      _storageKey(_kKeyPregnancyDiary),
+      jsonEncode(entries.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  static Future<void> deletePregnancyDiaryEntry(String id) async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    final entries = await getPregnancyDiaryEntries()
+      ..removeWhere((entry) => entry.id == id);
+    await preferences.setString(
+      _storageKey(_kKeyPregnancyDiary),
+      jsonEncode(entries.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  static Future<List<BumpPhotoEntry>> getBumpPhotos() async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    final raw = await preferences.getString(_storageKey(_kKeyBumpGallery));
+    if (raw == null) return const [];
+    try {
+      final photos = (jsonDecode(raw) as List)
+          .whereType<Map<String, dynamic>>()
+          .map(BumpPhotoEntry.fromJson)
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return photos;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> saveBumpPhoto(BumpPhotoEntry photo) async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    final photos = await getBumpPhotos();
+    photos.insert(0, photo);
+    await preferences.setString(
+      _storageKey(_kKeyBumpGallery),
+      jsonEncode(photos.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  static Future<void> deleteBumpPhoto(String id) async {
+    final preferences = await SecureLocalPreferences.getInstance();
+    final photos = await getBumpPhotos()
+      ..removeWhere((photo) => photo.id == id);
+    await preferences.setString(
+      _storageKey(_kKeyBumpGallery),
+      jsonEncode(photos.map((item) => item.toJson()).toList()),
+    );
+  }
 
   static Future<void> _prependHistory(
     SecureLocalPreferences preferences,
