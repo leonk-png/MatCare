@@ -13,7 +13,11 @@ import 'package:flutter_application_2/screens/find_care_screen.dart';
 import 'package:flutter_application_2/services/care_locator_repository.dart';
 
 class _FakeLocator extends CareLocatorRepository {
-  _FakeLocator();
+  _FakeLocator({this.results});
+
+  final List<CareFacility>? results;
+  String? lastCategory;
+
   @override
   Future<List<CareFacility>> search({
     required double latitude,
@@ -21,19 +25,34 @@ class _FakeLocator extends CareLocatorRepository {
     String query = '',
     String? category,
     int radiusMeters = 10000,
-  }) async => [
-    CareFacility(
-      id: 'osm-n1',
-      name: 'Central Hospital',
-      type: CareFacilityType.hospital,
-      address: 'Nairobi',
-      latitude: -1.29,
-      longitude: 36.82,
-      source: 'OpenStreetMap',
-      lastUpdated: DateTime.utc(2026),
-      verified: false,
-    ),
-  ];
+  }) async {
+    lastCategory = category;
+    return results ?? [
+      CareFacility(
+        id: 'osm-n1',
+        name: 'Central Hospital',
+        type: CareFacilityType.hospital,
+        address: 'Nairobi',
+        latitude: -1.29,
+        longitude: 36.82,
+        source: 'OpenStreetMap',
+        lastUpdated: DateTime.utc(2026),
+        verified: false,
+        phone: '+254700000000',
+      ),
+    ];
+  }
+}
+
+class _FailingLocator extends CareLocatorRepository {
+  @override
+  Future<List<CareFacility>> search({
+    required double latitude,
+    required double longitude,
+    String query = '',
+    String? category,
+    int radiusMeters = 10000,
+  }) async => throw const CareLocatorException('Directory is unavailable.');
 }
 
 class _DeniedGeolocator extends GeolocatorPlatform {
@@ -333,6 +352,8 @@ void main() {
       expect(find.text('Find Care'), findsOneWidget);
       expect(find.text('Central Hospital'), findsWidgets);
       expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+      expect(find.text('1 facility'), findsOneWidget);
+      expect(find.textContaining('not emergency dispatch'), findsOneWidget);
       expect(find.byTooltip('Emergency help'), findsOneWidget);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -340,19 +361,55 @@ void main() {
   );
 
   testWidgets(
-    'facility category filters are available and map/list view can switch',
+    'list is the default and common filters stay visible with other types under More',
     (tester) async {
+      final repository = _FakeLocator();
       await tester.pumpWidget(
-        MaterialApp(home: FindCareScreen(repository: _FakeLocator())),
+        MaterialApp(home: FindCareScreen(repository: repository)),
       );
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
       expect(find.text('Pharmacy'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.list_alt));
+      expect(find.text('Hospital'), findsWidgets);
+      expect(find.text('Maternity clinic'), findsOneWidget);
+      expect(find.text('Clinic'), findsOneWidget);
+      expect(find.text('More'), findsOneWidget);
+      expect(
+        tester.widget<SegmentedButton<bool>>(
+          find.byType(SegmentedButton<bool>),
+        ).selected,
+        {false},
+      );
+      await tester.tap(find.text('More'));
       await tester.pump();
-      expect(find.byIcon(Icons.list_alt), findsOneWidget);
+      await tester.tap(find.text('Doctor').last);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(repository.lastCategory, 'doctor');
+      expect(find.text('Doctor'), findsOneWidget);
     },
   );
+
+  testWidgets('failed search keeps filters and offers retry', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: FindCareScreen(repository: _FailingLocator())),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.text('Pharmacy'), findsOneWidget);
+    expect(find.text('Directory is unavailable.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('No facilities found nearby.'), findsNothing);
+  });
+
+  testWidgets('empty results are distinct from a failed request', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: FindCareScreen(repository: _FakeLocator(results: const []))),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.text('No facilities found nearby.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
 
   testWidgets('location permission is requested only after the user asks', (
     tester,

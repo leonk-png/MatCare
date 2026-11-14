@@ -15,7 +15,7 @@ foreach ($line in Get-Content -LiteralPath $envFile) {
 }
 
 $apiBaseUrl = $publicSettings['MATCARE_API_BASE_URL']
-if ([string]::IsNullOrWhiteSpace($apiBaseUrl)) { $apiBaseUrl = 'http://localhost:8787' }
+if ([string]::IsNullOrWhiteSpace($apiBaseUrl)) { $apiBaseUrl = 'http://127.0.0.1:8787' }
 
 $clerkPublishableKey = $publicSettings['CLERK_PUBLISHABLE_KEY']
 if ([string]::IsNullOrWhiteSpace($clerkPublishableKey)) {
