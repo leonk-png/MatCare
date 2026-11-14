@@ -18,7 +18,7 @@
     "@neon/functions": "^0.11.0",
     "@neon/realtime": "^0.2.0",
     "hono": "^4.7.2",
-    "jose": "^6.0.10",
+    "jose": "^6.2.17",
     "pg": "^8.13.3"
   },
   "devDependencies": {
