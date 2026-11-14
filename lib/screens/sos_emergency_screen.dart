@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/maternal_profile.dart';
@@ -19,6 +16,10 @@ class SosEmergencyScreen extends StatefulWidget {
 }
 
 class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
+  static const _policeSourceUrl =
+      'https://www.nationalpolice.go.ke/sites/default/files/2025-12/NPS%20Handbook_2025.pdf';
+  static const _ambulanceSourceUrl =
+      'https://health.go.ke/index.php/president-ruto-launches-national-ambulance-dispatch-centre-strengthen-emergency-care-nationwide';
   final _contactsKey = GlobalKey();
   MaternalProfile? _profile;
   bool _loading = true;
@@ -54,7 +55,6 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
   }
 
   Future<void> _call(String number, String label) async {
-    unawaited(_capturePostHogEvent('emergency_call_requested'));
     _setStatus('Opening your phone app for $label…');
     try {
       final opened = await launchUrl(
@@ -73,7 +73,6 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
 
   Future<void> _textTrustedContact(String number) async {
     const message = 'I need urgent help. Please call me or arrange assistance.';
-    unawaited(_capturePostHogEvent('emergency_message_requested'));
     _setStatus('Opening your messaging app…');
     try {
       final opened = await launchUrl(
@@ -96,15 +95,11 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
     }
   }
 
-  Future<void> _capturePostHogEvent(String event) async {
+  Future<void> _openSource(String url) async {
     try {
-      await const MethodChannel(
-        'com.example.flutter_application_1/posthog_identity',
-      ).invokeMethod<void>('capture', {'event': event});
-    } on MissingPluginException {
-      // PostHog's native client is currently configured for Android only.
-    } on PlatformException {
-      // Analytics must not interrupt an emergency handoff.
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      _setStatus('Could not open the emergency number source.');
     }
   }
 
@@ -133,7 +128,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
         contactName?.isNotEmpty == true && contactPhone?.isNotEmpty == true;
 
     return Scaffold(
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       body: Container(
         decoration: BoxDecoration(
           gradient: MatCareTheme.subtleBackgroundGradient,
@@ -155,7 +150,8 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         Expanded(
                           child: Text(
                             'Emergency SOS',
-                            style: MatCareTheme.headlineWhite(fontSize: 30),
+                            style: MatCareTheme.headlineWhite(fontSize: 30)
+                                .copyWith(color: MatCareTheme.textColor(context)),
                           ),
                         ),
                       ],
@@ -179,7 +175,8 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         height: 64,
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: MatCareTheme.emergency,
+                            backgroundColor: MatCareTheme.emergencyButton,
+                            foregroundColor: MatCareTheme.white,
                           ),
                           onPressed: () => Scrollable.ensureVisible(
                             _contactsKey.currentContext!,
@@ -208,10 +205,30 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                     ),
                     const SizedBox(height: 9),
                     _card([
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(18, 12, 18, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Numbers shown for Kenya. MatCare has no live verification feed.',
+                            style: MatCareTheme.captionText,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Official source pages last reviewed: 13 November 2026. MatCare does not monitor changes; confirm availability locally.',
+                            style: MatCareTheme.captionText,
+                          ),
+                        ),
+                      ),
                       _contactTile(
                         Icons.local_hospital_outlined,
                         'National emergency response',
-                        '999 or 112 · Police, fire and ambulance response',
+                        '999 · Police, fire and ambulance response',
                         'Call 999',
                         () => _call('999', 'national emergency response'),
                         emergency: true,
@@ -223,6 +240,49 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         'Call 922',
                         () => _call('922', 'national ambulance dispatch'),
                         emergency: true,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              ActionChip(
+                                label: const Text('Call 112'),
+                                onPressed: () =>
+                                    _call('112', 'national emergency response'),
+                              ),
+                              ActionChip(
+                                label: const Text('Call 911'),
+                                onPressed: () =>
+                                    _call('911', 'national emergency response'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () => _openSource(_policeSourceUrl),
+                                icon: const Icon(Icons.open_in_new, size: 16),
+                                label: const Text('Police source'),
+                              ),
+                              TextButton.icon(
+                                onPressed: () =>
+                                    _openSource(_ambulanceSourceUrl),
+                                icon: const Icon(Icons.open_in_new, size: 16),
+                                label: const Text('Ambulance source'),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ]),
                     const SizedBox(height: 22),
@@ -262,7 +322,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                 ),
                                 trailing: Icon(
                                   Icons.chevron_right_rounded,
-                                  color: MatCareTheme.secondaryText,
+                                  color: MatCareTheme.mutedColor(context),
                                 ),
                                 onTap: () => _textTrustedContact(contactPhone!),
                               ),
@@ -287,7 +347,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                 ),
                                 trailing: Icon(
                                   Icons.chevron_right_rounded,
-                                  color: MatCareTheme.secondaryText,
+                                  color: MatCareTheme.mutedColor(context),
                                 ),
                                 onTap: () =>
                                     Navigator.of(context).pushNamed('/profile'),
@@ -320,7 +380,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         ),
                         trailing: Icon(
                           Icons.info_outline_rounded,
-                          color: MatCareTheme.secondaryText,
+                          color: MatCareTheme.mutedColor(context),
                         ),
                         onTap: _showLocationInfo,
                       ),
@@ -331,7 +391,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         ),
                         leading: Icon(
                           Icons.medical_services_outlined,
-                          color: MatCareTheme.secondaryText,
+                          color: MatCareTheme.mutedColor(context),
                         ),
                         title: Text(
                           'Maternity care provider not configured',
@@ -377,7 +437,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
           ),
           Icon(
             Icons.info_outline_rounded,
-            color: MatCareTheme.secondaryText,
+            color: MatCareTheme.mutedColor(context),
             size: 18,
           ),
         ],
@@ -393,7 +453,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       border: Border.all(color: MatCareTheme.emergency.withValues(alpha: .5)),
     ),
     child: Text(
-      'For severe bleeding, seizures, trouble breathing, chest pain, or another urgent maternal concern, call emergency services or seek immediate in-person care.',
+      'If you believe someone needs immediate help, call local emergency services or seek in-person care now.',
       style: MatCareTheme.bodyText,
     ),
   );
@@ -401,7 +461,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
   Widget _statusBanner(String status) => Container(
     padding: const EdgeInsets.all(13),
     decoration: BoxDecoration(
-      color: MatCareTheme.inputSurface,
+      color: MatCareTheme.surfaceColor(context),
       borderRadius: BorderRadius.circular(14),
       border: Border.all(
         color: MatCareTheme.primaryPink.withValues(alpha: .65),
@@ -418,10 +478,10 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
   );
 
   Widget _card(List<Widget> children) => Material(
-    color: MatCareTheme.inputSurface,
+    color: MatCareTheme.surfaceColor(context),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
-      side: BorderSide(color: MatCareTheme.border),
+      side: BorderSide(color: MatCareTheme.borderColor(context)),
     ),
     clipBehavior: Clip.antiAlias,
     child: Column(children: children),
@@ -442,7 +502,11 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
     ),
     title: Text(title, style: MatCareTheme.tileLabel),
     subtitle: Text(subtitle, style: MatCareTheme.captionText),
-    trailing: TextButton(onPressed: onTap, child: Text(action)),
+    trailing: TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(foregroundColor: MatCareTheme.accentHeadline),
+      child: Text(action),
+    ),
     onTap: onTap,
   );
 }

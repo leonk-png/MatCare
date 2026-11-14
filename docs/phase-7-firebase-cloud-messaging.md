@@ -28,6 +28,8 @@ Apply migrations in order, including the existing healthcare-facility migration 
 ```powershell
 psql $env:DATABASE_URL -f database/migrations/009_create_healthcare_facilities.sql
 psql $env:DATABASE_URL -f database/migrations/010_create_notifications.sql
+psql $env:DATABASE_URL -f database/migrations/011_create_maternal_health_tracking.sql
+psql $env:DATABASE_URL -f database/migrations/012_create_healthcare_listing_reports.sql
 ```
 
 `device_tokens` has a unique token, owner foreign key, platform constraint, active state, and owner/active indexes. A token conflict cannot transfer ownership to another user. `notification_preferences` has one row per user and conservative disabled defaults. `notification_deliveries` stores only category, status, and a dedupe key; it does not persist notification text or appointment details.

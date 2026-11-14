@@ -214,42 +214,33 @@ class MaternalProfile {
   }) {
     return MaternalProfile(
       userName: userName ?? this.userName,
-      pregnancyDateMethod:
-          pregnancyDateMethod ?? this.pregnancyDateMethod,
+      pregnancyDateMethod: pregnancyDateMethod ?? this.pregnancyDateMethod,
       dueDate: dueDate ?? this.dueDate,
       lastMenstrualPeriod: lastMenstrualPeriod ?? this.lastMenstrualPeriod,
-      pregnancyWeekNumber:
-          pregnancyWeekNumber ?? this.pregnancyWeekNumber,
+      pregnancyWeekNumber: pregnancyWeekNumber ?? this.pregnancyWeekNumber,
       pregnancyTimelineProvenance:
           pregnancyTimelineProvenance ?? this.pregnancyTimelineProvenance,
       conditions: conditions ?? this.conditions,
-      otherConditionDetail:
-          otherConditionDetail ?? this.otherConditionDetail,
-      conditionsProvenance:
-          conditionsProvenance ?? this.conditionsProvenance,
+      otherConditionDetail: otherConditionDetail ?? this.otherConditionDetail,
+      conditionsProvenance: conditionsProvenance ?? this.conditionsProvenance,
       allergiesText: allergiesText ?? this.allergiesText,
-      allergiesProvenance:
-          allergiesProvenance ?? this.allergiesProvenance,
+      allergiesProvenance: allergiesProvenance ?? this.allergiesProvenance,
       heightCm: heightCm ?? this.heightCm,
       preferHeightInFeet: preferHeightInFeet ?? this.preferHeightInFeet,
       heightProvenance: heightProvenance ?? this.heightProvenance,
-      prePregnancyWeightKg:
-          prePregnancyWeightKg ?? this.prePregnancyWeightKg,
+      prePregnancyWeightKg: prePregnancyWeightKg ?? this.prePregnancyWeightKg,
       preferWeightInLbs: preferWeightInLbs ?? this.preferWeightInLbs,
       weightProvenance: weightProvenance ?? this.weightProvenance,
       bloodType: bloodType ?? this.bloodType,
-      bloodTypeProvenance:
-          bloodTypeProvenance ?? this.bloodTypeProvenance,
-      emergencyContactName:
-          emergencyContactName ?? this.emergencyContactName,
+      bloodTypeProvenance: bloodTypeProvenance ?? this.bloodTypeProvenance,
+      emergencyContactName: emergencyContactName ?? this.emergencyContactName,
       emergencyContactPhone:
           emergencyContactPhone ?? this.emergencyContactPhone,
       emergencyContactRelationship:
           emergencyContactRelationship ?? this.emergencyContactRelationship,
       emergencyContactProvenance:
           emergencyContactProvenance ?? this.emergencyContactProvenance,
-      enabledNotifications:
-          enabledNotifications ?? this.enabledNotifications,
+      enabledNotifications: enabledNotifications ?? this.enabledNotifications,
       notificationProvenance:
           notificationProvenance ?? this.notificationProvenance,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
@@ -258,13 +249,13 @@ class MaternalProfile {
 
   /// Default notification preferences as specified in the design.
   static Set<NotificationPreference> get defaultNotifications => {
-        NotificationPreference.appointmentReminders,
-        NotificationPreference.weeklyBabyUpdates,
-      };
+    NotificationPreference.appointmentReminders,
+    NotificationPreference.weeklyBabyUpdates,
+  };
 
   /// Returns an empty profile with default notification preferences pre-set.
   factory MaternalProfile.initial() => MaternalProfile(
-        enabledNotifications: defaultNotifications,
-        notificationProvenance: DataProvenance.skipped,
-      );
+    enabledNotifications: defaultNotifications,
+    notificationProvenance: DataProvenance.skipped,
+  );
 }

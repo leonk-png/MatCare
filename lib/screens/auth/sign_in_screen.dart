@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../services/neon_auth_service.dart';
+import '../../services/clerk_auth_service.dart';
 import '../../services/matcare_notification_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/matcare_widgets.dart' show GoogleBrandMark;
@@ -16,7 +16,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _auth = NeonAuthService();
+  final _auth = ClerkAuthService();
   bool _busy = false;
   bool _passwordVisible = false;
   String? _socialBusyProvider;
@@ -41,13 +41,18 @@ class _SignInScreenState extends State<SignInScreen> {
         password: _passwordController.text,
       );
       final current = await _auth.currentUser();
-      await MatCareNotificationService.instance.syncDeviceToken();
       if (!mounted) {
         return;
       }
       if (current == null) {
         throw StateError('Could not restore the signed-in session.');
       }
+      try {
+        await MatCareNotificationService.instance.syncDeviceToken();
+      } catch (error) {
+        debugPrint('Notification registration after sign-in failed: $error');
+      }
+      if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (_) => false);
     } catch (error) {
       if (!mounted) return;
@@ -72,7 +77,7 @@ class _SignInScreenState extends State<SignInScreen> {
       setState(() {
         final message = error.toString().replaceFirst('Exception: ', '');
         _error = message.toLowerCase().contains('provider')
-            ? 'This social sign-in provider is not configured in Neon Auth yet.'
+            ? 'This social sign-in provider is not configured in Clerk yet.'
             : message;
         _socialBusyProvider = null;
       });
@@ -82,7 +87,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final muted = MatCareTheme.secondaryText;
-    final enabled = NeonAuthService.isAvailable;
+    final enabled = ClerkAuthService.isAvailable;
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: MatCareTheme.screenGradient),
@@ -135,7 +140,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                 loading: _socialBusyProvider == 'google',
                                 enabled:
                                     enabled &&
-                                    NeonAuthService.isGoogleEnabled &&
+                                    ClerkAuthService.isGoogleEnabled &&
                                     !_busy &&
                                     _socialBusyProvider == null,
                                 onPressed: () => _signInSocial('google'),
@@ -147,7 +152,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                 loading: _socialBusyProvider == 'apple',
                                 enabled:
                                     enabled &&
-                                    NeonAuthService.isAppleEnabled &&
+                                    ClerkAuthService.isAppleEnabled &&
                                     !_busy &&
                                     _socialBusyProvider == null,
                                 onPressed: () => _signInSocial('apple'),
@@ -165,8 +170,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.email],
-                                decoration: MatCareTheme.inputDecoration(
-                                  hint: 'you@example.com',
+                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'you@example.com',
                                   prefix: Icon(
                                     Icons.mail_outline,
                                     color: muted,
@@ -189,8 +193,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                 textInputAction: TextInputAction.done,
                                 autofillHints: const [AutofillHints.password],
                                 onFieldSubmitted: (_) => _signIn(),
-                                decoration: MatCareTheme.inputDecoration(
-                                  hint: 'Enter your password',
+                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'Enter your password',
                                   prefix: Icon(
                                     Icons.lock_outline,
                                     color: muted,
@@ -223,7 +226,7 @@ class _SignInScreenState extends State<SignInScreen> {
                               if (!enabled) ...[
                                 const SizedBox(height: 14),
                                 _AuthNotice(
-                                  message: !NeonAuthService.isSupported
+                                  message: !ClerkAuthService.isSupported
                                       ? 'Sign-in is available in the Flutter web app.'
                                       : 'Sign-in is not configured for this build.',
                                 ),
@@ -292,8 +295,8 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                       ],
                     ),
-                    if (!NeonAuthService.isGoogleEnabled ||
-                        !NeonAuthService.isAppleEnabled)
+                    if (!ClerkAuthService.isGoogleEnabled ||
+                        !ClerkAuthService.isAppleEnabled)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
@@ -343,47 +346,48 @@ class _SocialAuthButton extends StatelessWidget {
     final foreground = isGoogle
         ? const Color(0xFF000000)
         : (dark ? Colors.black : Colors.white);
-    final border = isGoogle
-        ? const Color(0xFFDADCE0)
-        : background;
+    final border = isGoogle ? const Color(0xFFDADCE0) : background;
     return OutlinedButton(
       onPressed: enabled ? onPressed : null,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: foreground,
-        backgroundColor: background,
-        minimumSize: const Size.fromHeight(52),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        side: BorderSide(color: border, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(
-          fontSize: 14,
-          height: 1.4,
-          fontWeight: FontWeight.w600,
-        ),
-        overlayColor: isGoogle
-            ? const Color(0xFFF8F9FA)
-            : foreground.withValues(alpha: .08),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ).copyWith(
-        backgroundColor: isGoogle
-            ? WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.pressed)) {
-                  return const Color(0xFFF8F9FA);
-                }
-                return const Color(0xFFFFFFFF);
-              })
-            : null,
-        side: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) {
-            return const BorderSide(color: Color(0xFF4285F4), width: 2);
-          }
-          if (states.contains(WidgetState.disabled)) {
-            return BorderSide(color: border.withValues(alpha: .45));
-          }
-          return BorderSide(color: border, width: 1);
-        }),
-      ),
+      style:
+          OutlinedButton.styleFrom(
+            foregroundColor: foreground,
+            backgroundColor: background,
+            minimumSize: const Size.fromHeight(52),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            side: BorderSide(color: border, width: 1),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+            ),
+            overlayColor: isGoogle
+                ? const Color(0xFFF8F9FA)
+                : foreground.withValues(alpha: .08),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ).copyWith(
+            backgroundColor: isGoogle
+                ? WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.hovered) ||
+                        states.contains(WidgetState.pressed)) {
+                      return const Color(0xFFF8F9FA);
+                    }
+                    return const Color(0xFFFFFFFF);
+                  })
+                : null,
+            side: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.focused)) {
+                return const BorderSide(color: Color(0xFF4285F4), width: 2);
+              }
+              if (states.contains(WidgetState.disabled)) {
+                return BorderSide(color: border.withValues(alpha: .45));
+              }
+              return BorderSide(color: border, width: 1);
+            }),
+          ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,

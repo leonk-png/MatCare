@@ -45,7 +45,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _onPrimaryAction() {
     if (_currentPage == _pageCount - 1) {
-      // Navigate to Sign Up screen on last page
       Navigator.of(context).pushReplacementNamed('/register');
     } else if (_currentPage < _pageCount - 1) {
       _animateToPage(_currentPage + 1);
@@ -104,9 +103,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         horizontal: 20.0,
                         vertical: 8.0,
                       ),
-                      child: Center(
-                        child: _MatCareLogo(),
-                      ),
+                      child: Center(child: _MatCareLogo()),
                     ),
 
                     // Flexible spacer — pushes content to bottom
@@ -143,8 +140,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               pageIndex: _currentPage,
                               totalPages: _pageCount,
                               onPrimaryAction: _onPrimaryAction,
-                              onSignIn: () =>
-                                  Navigator.of(context).pushNamed('/login'),
+                              onSignIn: () => Navigator.of(context).pushNamed('/login'),
+                              onCreateAccount: () =>
+                                  Navigator.of(context).pushNamed('/register'),
                             ),
                           ),
                         ],

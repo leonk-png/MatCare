@@ -63,19 +63,3 @@ export const contractionLogSchema = z.object({
   recordedAt: z.string().trim().datetime().optional(),
 }).strict();
 
-export const subscriptionCheckoutSchema = z.object({
-  planName: z.string().trim().min(1).max(100),
-  provider: z.string().trim().min(1).max(50).default("mock"),
-  returnUrl: z.string().url().optional(),
-}).strict();
-
-export const subscriptionWebhookSchema = z.object({
-  provider: z.string().trim().min(1).max(50),
-  providerReference: z.string().trim().min(1).max(255),
-  status: z.enum(["trialing", "active", "past_due", "cancelled", "expired"]),
-  planName: z.string().trim().min(1).max(100).optional(),
-  startDate: date.optional(),
-  endDate: date.nullable().optional(),
-  userEmail: z.string().email().optional(),
-}).strict();
-

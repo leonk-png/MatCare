@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 
 /// Shared onboarding header: back button, step counter, skip action.
@@ -60,9 +61,7 @@ class OnboardingHeader extends StatelessWidget {
         const SizedBox(height: 12),
 
         // Progress bar.
-        OnboardingProgressBar(
-          progress: currentStep / totalSteps,
-        ),
+        OnboardingProgressBar(progress: currentStep / totalSteps),
       ],
     );
   }
@@ -76,27 +75,29 @@ class OnboardingProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      return Container(
-        height: 3,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: MatCareTheme.progressTrack,
-          borderRadius: BorderRadius.circular(1.5),
-        ),
-        alignment: Alignment.centerLeft,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeInOut,
-          width: constraints.maxWidth * progress.clamp(0.0, 1.0),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Container(
           height: 3,
+          width: double.infinity,
           decoration: BoxDecoration(
-            color: MatCareTheme.primaryPink,
+            color: MatCareTheme.progressTrack,
             borderRadius: BorderRadius.circular(1.5),
           ),
-        ),
-      );
-    });
+          alignment: Alignment.centerLeft,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeInOut,
+            width: constraints.maxWidth * progress.clamp(0.0, 1.0),
+            height: 3,
+            decoration: BoxDecoration(
+              color: MatCareTheme.primaryPink,
+              borderRadius: BorderRadius.circular(1.5),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -119,8 +120,10 @@ class OnboardingHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(firstLine, style: MatCareTheme.headlineWhite(fontSize: fontSize)),
-        Text(secondLine,
-            style: MatCareTheme.headlineAccent(fontSize: fontSize)),
+        Text(
+          secondLine,
+          style: MatCareTheme.headlineAccent(fontSize: fontSize),
+        ),
       ],
     );
   }

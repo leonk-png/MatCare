@@ -27,6 +27,7 @@ class FindCareScreen extends StatefulWidget {
 class _FindCareScreenState extends State<FindCareScreen> {
   final _mapController = MapController();
   final _search = TextEditingController();
+  Timer? _mapSearchDebounce;
   late final CareLocatorRepository _repository =
       widget.repository ?? CareLocatorRepository();
   late final Future<vt.Style> _style = vt.StyleReader(uri: _mapStyle).read();
@@ -40,6 +41,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
   bool _routeLoading = false;
   bool _mapVisible = true;
   String? _error;
+  int _searchRequest = 0;
 
   @override
   void initState() {
@@ -49,6 +51,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
 
   @override
   void dispose() {
+    _mapSearchDebounce?.cancel();
     unawaited(_style.then((style) => style.dispose(), onError: (Object _) {}));
     _search.dispose();
     _mapController.dispose();
@@ -56,19 +59,23 @@ class _FindCareScreenState extends State<FindCareScreen> {
   }
 
   Future<void> _load() async {
+    final request = ++_searchRequest;
+    final center = _center;
+    final query = _search.text.trim();
+    final category = _filter == null ? null : categoryApiValue(_filter);
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final values = await _repository.search(
-        latitude: _center.latitude,
-        longitude: _center.longitude,
-        query: _search.text,
-        category: _filter == null ? null : categoryApiValue(_filter),
+        latitude: center.latitude,
+        longitude: center.longitude,
+        query: query,
+        category: category,
         radiusMeters: 10000,
       );
-      if (mounted) {
+      if (mounted && request == _searchRequest) {
         setState(() {
           _facilities = values;
           _loading = false;
@@ -77,7 +84,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
         });
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && request == _searchRequest) {
         setState(() {
           _error = error is CareLocatorException ? error.message : 'Could not load facilities. Check your connection and try again.';
           _loading = false;
@@ -129,8 +136,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
     });
     try {
       final route = await _repository.route(
-        fromLat: _origin.latitude,
-        fromLon: _origin.longitude,
+        fromLat: _center.latitude,
+        fromLon: _center.longitude,
         toLat: facility.latitude,
         toLon: facility.longitude,
       );
@@ -156,7 +163,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
     final uri = Uri.https('www.openstreetmap.org', '/directions', {
       'engine': 'fossgis_osrm_car',
       'route':
-          '${_origin.latitude},${_origin.longitude};${facility.latitude},${facility.longitude}',
+          '${_center.latitude},${_center.longitude};${facility.latitude},${facility.longitude}',
     });
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
@@ -166,7 +173,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: MatCareTheme.background,
+    backgroundColor: MatCareTheme.pageColor(context),
     body: SafeArea(
       child: Column(
         children: [
@@ -178,47 +185,75 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: MatCareTheme.tintedSurface,
+                      color: MatCareTheme.secondarySurfaceColor(context),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: MatCareTheme.border.withValues(alpha: 0.7)),
+                      border: Border.all(
+                        color: MatCareTheme.borderColor(context).withValues(alpha: 0.7),
+                      ),
                     ),
                     child: TextField(
                       controller: _search,
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _load(),
-                      style: const TextStyle(color: MatCareTheme.white, fontSize: 13.5),
+                      style: TextStyle(
+                        color: MatCareTheme.textColor(context),
+                        fontSize: 13.5,
+                      ),
                       decoration: InputDecoration(
                         hintText: 'Search hospitals, clinics or pharmacies',
-                        hintStyle: const TextStyle(color: MatCareTheme.secondaryText, fontSize: 13),
-                        prefixIcon: const Icon(Icons.search_rounded, color: MatCareTheme.primaryPink, size: 20),
-                        suffixIcon: _search.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18, color: MatCareTheme.secondaryText),
-                                onPressed: () {
-                                  _search.clear();
-                                  _load();
-                                },
-                              )
-                            : null,
+                        hintStyle: TextStyle(
+                          color: MatCareTheme.mutedColor(context),
+                          fontSize: 13,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: MatCareTheme.primaryPink,
+                          size: 20,
+                        ),
+                        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _search,
+                          builder: (context, value, _) => value.text.isEmpty
+                              ? const SizedBox.shrink()
+                              : IconButton(
+                                  icon: Icon(
+                                    Icons.clear_rounded,
+                                    size: 18,
+                                    color: MatCareTheme.mutedColor(context),
+                                  ),
+                                  onPressed: () {
+                                    _search.clear();
+                                    _load();
+                                  },
+                                ),
+                        ),
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: 50,
+                  height: 50,
                   decoration: BoxDecoration(
                     color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: MatCareTheme.primaryPink.withValues(alpha: 0.35)),
+                    border: Border.all(
+                      color: MatCareTheme.primaryPink.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: IconButton(
                     onPressed: _useLocation,
                     tooltip: 'Use my current location',
-                    icon: const Icon(Icons.my_location_rounded, color: MatCareTheme.primaryPink, size: 20),
+                    icon: const Icon(
+                      Icons.my_location_rounded,
+                      color: MatCareTheme.primaryPink,
+                      size: 20,
+                    ),
                   ),
                 ),
               ],
@@ -233,13 +268,19 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(Icons.explore_outlined, size: 14, color: MatCareTheme.blushPink),
+                      const Icon(
+                        Icons.explore_outlined,
+                        size: 14,
+                        color: MatCareTheme.blushPink,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Showing facilities within 10 km of ${_center == _nairobi ? 'Nairobi' : 'your selected area'}',
                           style: TextStyle(
-                            color: MatCareTheme.secondaryText.withValues(alpha: 0.85),
+                            color: MatCareTheme.mutedColor(context).withValues(
+                              alpha: 0.85,
+                            ),
                             fontSize: 11,
                           ),
                           maxLines: 1,
@@ -252,24 +293,31 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 const SizedBox(width: 8),
                 SegmentedButton<bool>(
                   style: ButtonStyle(
-                    visualDensity: VisualDensity.compact,
                     backgroundColor: WidgetStateProperty.resolveWith(
                       (states) => states.contains(WidgetState.selected)
                           ? MatCareTheme.primaryPink.withValues(alpha: 0.22)
-                          : MatCareTheme.inputSurface,
+                          : MatCareTheme.secondarySurfaceColor(context),
                     ),
                     foregroundColor: WidgetStateProperty.resolveWith(
                       (states) => states.contains(WidgetState.selected)
                           ? MatCareTheme.white
-                          : MatCareTheme.secondaryText,
+                          : MatCareTheme.mutedColor(context),
                     ),
-                    side: const WidgetStatePropertyAll(
-                      BorderSide(color: MatCareTheme.border),
+                    side: WidgetStatePropertyAll(
+                      BorderSide(color: MatCareTheme.borderColor(context)),
                     ),
                   ),
                   segments: const [
-                    ButtonSegment(value: true, icon: Icon(Icons.map_outlined, size: 18)),
-                    ButtonSegment(value: false, icon: Icon(Icons.list_alt, size: 18)),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.map_outlined, size: 18),
+                      tooltip: 'Map view',
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.list_alt, size: 18),
+                      tooltip: 'List view',
+                    ),
                   ],
                   selected: {_mapVisible},
                   onSelectionChanged: (v) =>
@@ -300,7 +348,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
           decoration: BoxDecoration(
             color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: MatCareTheme.primaryPink.withValues(alpha: 0.35)),
+            border: Border.all(
+              color: MatCareTheme.primaryPink.withValues(alpha: 0.35),
+            ),
           ),
           child: const Center(
             child: Icon(
@@ -317,12 +367,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
             children: [
               Text(
                 'Find Care',
-                style: MatCareTheme.headlineWhite(fontSize: 24),
+                style: MatCareTheme.headlineWhite(fontSize: 24).copyWith(color: MatCareTheme.textColor(context)),
               ),
               const SizedBox(height: 2),
               Text(
                 'Hospitals, maternity care and pharmacies',
-                style: MatCareTheme.captionText,
+                style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
               ),
             ],
           ),
@@ -331,12 +381,18 @@ class _FindCareScreenState extends State<FindCareScreen> {
           decoration: BoxDecoration(
             color: MatCareTheme.emergency.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: MatCareTheme.emergency.withValues(alpha: 0.40)),
+            border: Border.all(
+              color: MatCareTheme.emergency.withValues(alpha: 0.40),
+            ),
           ),
           child: IconButton(
             tooltip: 'Emergency help',
             onPressed: () => Navigator.of(context).pushNamed('/sos'),
-            icon: const Icon(Icons.emergency_outlined, color: MatCareTheme.emergency, size: 22),
+            icon: const Icon(
+              Icons.emergency_outlined,
+              color: MatCareTheme.emergency,
+              size: 22,
+            ),
           ),
         ),
       ],
@@ -364,7 +420,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
           final type = types[i];
           final label = type == null ? 'All' : type.label;
           final isSelected = _filter == type;
-          final color = type == null ? MatCareTheme.primaryPink : _facilityColor(type);
+          final color = type == null
+              ? MatCareTheme.primaryPink
+              : _facilityColor(type);
           final icon = type == null ? Icons.apps_rounded : _facilityIcon(type);
 
           return Material(
@@ -377,14 +435,17 @@ class _FindCareScreenState extends State<FindCareScreen> {
               borderRadius: BorderRadius.circular(14),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? color.withValues(alpha: 0.22)
-                      : MatCareTheme.tintedSurface,
+                      : MatCareTheme.secondarySurfaceColor(context),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isSelected ? color : MatCareTheme.border,
+                    color: isSelected ? color : MatCareTheme.borderColor(context),
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
@@ -394,15 +455,19 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     Icon(
                       icon,
                       size: 14,
-                      color: isSelected ? color : MatCareTheme.secondaryText,
+                      color: isSelected ? color : MatCareTheme.mutedColor(context),
                     ),
                     const SizedBox(width: 6),
                     Text(
                       label,
                       style: TextStyle(
-                        color: isSelected ? MatCareTheme.white : MatCareTheme.secondaryText,
+                        color: isSelected
+                            ? MatCareTheme.white
+                            : MatCareTheme.mutedColor(context),
                         fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     ),
                   ],
@@ -439,13 +504,13 @@ class _FindCareScreenState extends State<FindCareScreen> {
               const SizedBox(height: 14),
               Text(
                 'No facilities found in this area.',
-                style: MatCareTheme.headlineWhite(fontSize: 18),
+                style: MatCareTheme.headlineWhite(fontSize: 18).copyWith(color: MatCareTheme.textColor(context)),
               ),
               const SizedBox(height: 6),
               Text(
                 'Try broadening your search or search around your current location.',
                 textAlign: TextAlign.center,
-                style: MatCareTheme.bodySecondary,
+                style: MatCareTheme.bodySecondary.copyWith(color: MatCareTheme.mutedColor(context)),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -454,7 +519,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 label: const Text('Search near me'),
                 style: FilledButton.styleFrom(
                   backgroundColor: MatCareTheme.primaryPink,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
             ],
@@ -505,6 +572,15 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 onTap: (_, _) => setState(() => _selected = null),
                 onPositionChanged: (position, _) {
                   _center = position.center;
+                  if (_mapVisible) {
+                    _mapSearchDebounce?.cancel();
+                    _mapSearchDebounce = Timer(
+                      const Duration(milliseconds: 450),
+                      () {
+                        if (mounted) _load();
+                      },
+                    );
+                  }
                 },
               ),
               children: [
@@ -566,7 +642,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF29B6F6).withValues(alpha: 0.5),
+                                color: const Color(0xFF29B6F6)
+                                    .withValues(alpha: 0.5),
                                 blurRadius: 8,
                               ),
                             ],
@@ -599,17 +676,29 @@ class _FindCareScreenState extends State<FindCareScreen> {
               top: 12,
               child: Column(
                 children: [
-                  _mapFab(Icons.add_rounded, () => _mapController.move(
-                    _mapController.camera.center,
-                    _mapController.camera.zoom + 1,
-                  )),
+                  _mapFab(
+                    Icons.add_rounded,
+                    'Zoom in',
+                    () => _mapController.move(
+                      _mapController.camera.center,
+                      _mapController.camera.zoom + 1,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  _mapFab(Icons.remove_rounded, () => _mapController.move(
-                    _mapController.camera.center,
-                    _mapController.camera.zoom - 1,
-                  )),
+                  _mapFab(
+                    Icons.remove_rounded,
+                    'Zoom out',
+                    () => _mapController.move(
+                      _mapController.camera.center,
+                      _mapController.camera.zoom - 1,
+                    ),
+                  ),
                   const SizedBox(height: 6),
-                  _mapFab(Icons.my_location_rounded, _useLocation),
+                  _mapFab(
+                    Icons.my_location_rounded,
+                    'Use my current location',
+                    _useLocation,
+                  ),
                 ],
               ),
             ),
@@ -619,13 +708,23 @@ class _FindCareScreenState extends State<FindCareScreen> {
               child: FilledButton.icon(
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.search_rounded, size: 16),
-                label: const Text('Search this area', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                label: const Text(
+                  'Search this area',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: MatCareTheme.inputSurface.withValues(alpha: 0.90),
+                  backgroundColor: MatCareTheme.secondarySurfaceColor(context).withValues(
+                    alpha: 0.90,
+                  ),
                   foregroundColor: MatCareTheme.white,
-                  side: const BorderSide(color: MatCareTheme.border),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  side: BorderSide(color: MatCareTheme.borderColor(context)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
@@ -642,34 +741,36 @@ class _FindCareScreenState extends State<FindCareScreen> {
     },
   );
 
-  Widget _mapFab(IconData icon, VoidCallback onPressed) => Container(
-    width: 36,
-    height: 36,
-    decoration: BoxDecoration(
-      color: MatCareTheme.inputSurface.withValues(alpha: 0.92),
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: MatCareTheme.border),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.2),
-          blurRadius: 6,
+  Widget _mapFab(IconData icon, String tooltip, VoidCallback onPressed) =>
+      Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          color: MatCareTheme.secondarySurfaceColor(context).withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: MatCareTheme.borderColor(context)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.2),
+              blurRadius: 6,
+            ),
+          ],
         ),
-      ],
-    ),
-    child: IconButton(
-      padding: EdgeInsets.zero,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 18, color: MatCareTheme.white),
-    ),
-  );
+        child: IconButton(
+          padding: EdgeInsets.zero,
+          onPressed: onPressed,
+          tooltip: tooltip,
+          icon: Icon(icon, size: 18, color: MatCareTheme.white),
+        ),
+      );
 
-  LatLng get _origin => _deviceLocation ?? _center;
+  LatLng get _origin => _center;
 
   Widget _selectedMapCard(CareFacility f) {
     final color = _facilityColor(f.type);
     return Container(
       decoration: BoxDecoration(
-        color: MatCareTheme.cardSurface,
+        color: MatCareTheme.surfaceColor(context),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: color.withValues(alpha: 0.4), width: 1.2),
         boxShadow: [
@@ -708,8 +809,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         f.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: MatCareTheme.mainText,
+                        style: TextStyle(
+                          color: MatCareTheme.textColor(context),
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),
@@ -718,7 +819,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         _route == null
                             ? '${f.type.label} · ${_distance(f)}'
                             : 'Route ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · ~${(_route!.durationSeconds / 60).round()} min',
-                        style: MatCareTheme.captionText,
+                        style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
                       ),
                     ],
                   ),
@@ -737,11 +838,16 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => _details(f),
                     icon: const Icon(Icons.info_outline_rounded, size: 14),
-                    label: const Text('Details', style: TextStyle(fontSize: 12)),
+                    label: const Text(
+                      'Details',
+                      style: TextStyle(fontSize: 12),
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: MatCareTheme.white,
-                      side: const BorderSide(color: MatCareTheme.border),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      side: BorderSide(color: MatCareTheme.borderColor(context)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
@@ -754,13 +860,18 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         ? const SizedBox(
                             width: 12,
                             height: 12,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
                         : const Icon(Icons.directions_rounded, size: 14),
                     label: const Text('Route', style: TextStyle(fontSize: 12)),
                     style: FilledButton.styleFrom(
                       backgroundColor: MatCareTheme.primaryPink,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
@@ -774,7 +885,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
   }
 
   Widget _mapError(String message) =>
-      Center(child: Text(message, style: MatCareTheme.captionText));
+      Center(child: Text(message, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context))));
 
   Widget _errorView() => Center(
     child: Padding(
@@ -786,16 +897,20 @@ class _FindCareScreenState extends State<FindCareScreen> {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: MatCareTheme.inputSurface,
+              color: MatCareTheme.secondarySurfaceColor(context),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.cloud_off_rounded, size: 28, color: MatCareTheme.secondaryText),
+            child: Icon(
+              Icons.cloud_off_rounded,
+              size: 28,
+              color: MatCareTheme.mutedColor(context),
+            ),
           ),
           const SizedBox(height: 14),
           Text(
             _error!,
             textAlign: TextAlign.center,
-            style: MatCareTheme.bodyText,
+            style: MatCareTheme.bodyText.copyWith(color: MatCareTheme.mutedColor(context)),
           ),
           const SizedBox(height: 14),
           FilledButton.icon(
@@ -804,7 +919,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
             label: const Text('Try again'),
             style: FilledButton.styleFrom(
               backgroundColor: MatCareTheme.primaryPink,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
         ],
@@ -819,10 +936,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: MatCareTheme.tintedSurface,
+        color: MatCareTheme.secondarySurfaceColor(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isSelected ? color : MatCareTheme.border.withValues(alpha: 0.75),
+          color: isSelected
+              ? color
+              : MatCareTheme.borderColor(context).withValues(alpha: 0.75),
           width: isSelected ? 1.5 : 1.0,
         ),
         boxShadow: [
@@ -855,10 +974,16 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: color.withValues(alpha: 0.32)),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.32),
+                        ),
                       ),
                       child: Center(
-                        child: Icon(_facilityIcon(f.type), color: color, size: 22),
+                        child: Icon(
+                          _facilityIcon(f.type),
+                          color: color,
+                          size: 22,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -883,16 +1008,29 @@ class _FindCareScreenState extends State<FindCareScreen> {
                               ),
                               if (f.verified)
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: MatCareTheme.success.withValues(alpha: 0.15),
+                                    color: MatCareTheme.success.withValues(
+                                      alpha: 0.15,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: MatCareTheme.success.withValues(alpha: 0.35)),
+                                    border: Border.all(
+                                      color: MatCareTheme.success.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    ),
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.verified_rounded, size: 11, color: MatCareTheme.success),
+                                      Icon(
+                                        Icons.verified_rounded,
+                                        size: 11,
+                                        color: MatCareTheme.success,
+                                      ),
                                       SizedBox(width: 3),
                                       Text(
                                         'Verified',
@@ -911,7 +1049,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                           Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2.5,
+                                ),
                                 decoration: BoxDecoration(
                                   color: color.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
@@ -926,12 +1067,20 @@ class _FindCareScreenState extends State<FindCareScreen> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Icon(Icons.navigation_rounded, size: 11, color: MatCareTheme.secondaryText.withValues(alpha: 0.8)),
+                              Icon(
+                                Icons.navigation_rounded,
+                                size: 11,
+                                color: MatCareTheme.mutedColor(context).withValues(
+                                  alpha: 0.8,
+                                ),
+                              ),
                               const SizedBox(width: 2),
                               Text(
                                 _distance(f),
                                 style: TextStyle(
-                                  color: MatCareTheme.secondaryText.withValues(alpha: 0.85),
+                                  color: MatCareTheme.mutedColor(context).withValues(
+                                    alpha: 0.85,
+                                  ),
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -946,7 +1095,11 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Icon(Icons.location_on_outlined, size: 13, color: MatCareTheme.secondaryText.withValues(alpha: 0.7)),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 13,
+                      color: MatCareTheme.mutedColor(context).withValues(alpha: 0.7),
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
@@ -954,7 +1107,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: MatCareTheme.secondaryText.withValues(alpha: 0.8),
+                          color: MatCareTheme.mutedColor(context).withValues(
+                            alpha: 0.8,
+                          ),
                           fontSize: 11.5,
                         ),
                       ),
@@ -965,14 +1120,14 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 Text(
                   'Source: ${f.source}${f.verified ? ' · MatCare verified' : ' · Not verified'}',
                   style: TextStyle(
-                    color: MatCareTheme.secondaryText.withValues(alpha: 0.55),
+                    color: MatCareTheme.mutedColor(context).withValues(alpha: 0.55),
                     fontSize: 10,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Divider(
                   height: 1,
-                  color: MatCareTheme.border.withValues(alpha: 0.5),
+                  color: MatCareTheme.borderColor(context).withValues(alpha: 0.5),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -984,9 +1139,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         _details(f);
                       },
                       icon: const Icon(Icons.info_outline_rounded, size: 14),
-                      label: const Text('Details', style: TextStyle(fontSize: 12)),
+                      label: const Text(
+                        'Details',
+                        style: TextStyle(fontSize: 12),
+                      ),
                       style: TextButton.styleFrom(
-                        foregroundColor: MatCareTheme.secondaryText,
+                        foregroundColor: MatCareTheme.mutedColor(context),
                         visualDensity: VisualDensity.compact,
                       ),
                     ),
@@ -994,13 +1152,24 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     FilledButton.icon(
                       onPressed: () => _makeRoute(f),
                       icon: const Icon(Icons.directions_outlined, size: 15),
-                      label: const Text('Route', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: const Text(
+                        'Route',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       style: FilledButton.styleFrom(
                         backgroundColor: MatCareTheme.primaryPink,
                         foregroundColor: MatCareTheme.white,
                         visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ],
@@ -1044,11 +1213,140 @@ class _FindCareScreenState extends State<FindCareScreen> {
     _ => MatCareTheme.primaryPink,
   };
 
+  Future<void> _reportListing(CareFacility facility) async {
+    if (facility.source != 'MatCare') {
+      final uri = Uri.https('www.openstreetmap.org', '/note/new', {
+        'lat': facility.latitude.toStringAsFixed(6),
+        'lon': facility.longitude.toStringAsFixed(6),
+        'text': 'Please check this facility listing: ${facility.name}',
+      });
+      try {
+        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+          _message('Could not open OpenStreetMap to report this listing.');
+        }
+      } catch (_) {
+        _message('Could not open OpenStreetMap to report this listing.');
+      }
+      return;
+    }
+
+    final detailsController = TextEditingController();
+    String category = 'inaccurate_details';
+    String? validationMessage;
+    ({String category, String details})? report;
+    try {
+      report = await showDialog<({String category, String details})>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Report incorrect listing'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    facility.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: category,
+                    decoration: const InputDecoration(labelText: 'Issue'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'inaccurate_details',
+                        child: Text('Incorrect facility details'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'incorrect_phone',
+                        child: Text('Incorrect phone number'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'incorrect_services',
+                        child: Text('Incorrect listed services'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'moved_or_closed',
+                        child: Text('Moved or closed'),
+                      ),
+                      DropdownMenuItem(value: 'other', child: Text('Other')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => category = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: detailsController,
+                    minLines: 3,
+                    maxLines: 5,
+                    maxLength: 1000,
+                    decoration: InputDecoration(
+                      labelText: 'What should we correct?',
+                      errorText: validationMessage,
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const Text(
+                    'Do not include personal or health information. Reports are sent to MatCare for review.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final details = detailsController.text.trim();
+                  if (details.length < 10) {
+                    setDialogState(
+                      () => validationMessage = 'Enter at least 10 characters.',
+                    );
+                    return;
+                  }
+                  Navigator.pop(dialogContext, (
+                    category: category,
+                    details: details,
+                  ));
+                },
+                child: const Text('Send report'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      detailsController.dispose();
+    }
+    if (report == null || !mounted) return;
+    try {
+      await _repository.reportMatCareFacility(
+        facilityId: facility.id,
+        category: report.category,
+        details: report.details,
+      );
+      if (mounted) _message('Thank you. MatCare received your report.');
+    } catch (error) {
+      if (mounted) {
+        _message(
+          error is CareLocatorException
+              ? error.message
+              : 'The report could not be sent. Please try again.',
+        );
+      }
+    }
+  }
+
   void _details(CareFacility f) {
     final color = _facilityColor(f.type);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: MatCareTheme.cardSurface,
+      backgroundColor: MatCareTheme.surfaceColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -1065,7 +1363,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: MatCareTheme.border,
+                    color: MatCareTheme.borderColor(context),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1083,7 +1381,11 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       border: Border.all(color: color.withValues(alpha: 0.35)),
                     ),
                     child: Center(
-                      child: Icon(_facilityIcon(f.type), color: color, size: 26),
+                      child: Icon(
+                        _facilityIcon(f.type),
+                        color: color,
+                        size: 26,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -1091,12 +1393,18 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(f.name, style: MatCareTheme.headlineWhite(fontSize: 20)),
+                        Text(
+                          f.name,
+                          style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: MatCareTheme.textColor(context)),
+                        ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2.5,
+                              ),
                               decoration: BoxDecoration(
                                 color: color.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(6),
@@ -1113,7 +1421,11 @@ class _FindCareScreenState extends State<FindCareScreen> {
                             const SizedBox(width: 8),
                             Text(
                               _distance(f),
-                              style: const TextStyle(color: MatCareTheme.blushPink, fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                color: MatCareTheme.blushPink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),
@@ -1126,9 +1438,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: MatCareTheme.tintedSurface,
+                  color: MatCareTheme.secondarySurfaceColor(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: MatCareTheme.border),
+                  border: Border.all(color: MatCareTheme.borderColor(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1136,30 +1448,62 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on_rounded, size: 16, color: MatCareTheme.primaryPink),
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 16,
+                          color: MatCareTheme.primaryPink,
+                        ),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(f.address, style: MatCareTheme.bodyText)),
+                        Expanded(
+                          child: Text(f.address, style: MatCareTheme.bodyText.copyWith(color: MatCareTheme.mutedColor(context))),
+                        ),
                       ],
                     ),
                     if (f.phone != null) ...[
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          const Icon(Icons.phone_outlined, size: 16, color: MatCareTheme.success),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Phone: ${f.phone}',
-                              style: const TextStyle(color: MatCareTheme.white, fontSize: 13, fontWeight: FontWeight.w500),
+                      InkWell(
+                        onTap: () =>
+                            launchUrl(Uri(scheme: 'tel', path: f.phone)),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.phone_outlined,
+                              size: 16,
+                              color: MatCareTheme.success,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Phone: ${f.phone}',
+                                style: const TextStyle(
+                                  color: MatCareTheme.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                     const SizedBox(height: 10),
                     Text(
+                      f.services.isEmpty
+                          ? 'Services: not listed by the data source'
+                          : 'Listed services: ${f.services.join(', ')}',
+                      style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      f.lastUpdated.millisecondsSinceEpoch == 0
+                          ? 'Last checked: not provided by source'
+                          : 'Directory timestamp: ${f.lastUpdated.toLocal().toString().substring(0, 16)} (not a clinical verification)',
+                      style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
                       'Source: ${f.source}${f.verified ? ' · Verified by MatCare' : ' · Not verified'}',
-                      style: MatCareTheme.captionText,
+                      style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
                     ),
                     if (f.type == CareFacilityType.hospital) ...[
                       const SizedBox(height: 8),
@@ -1171,12 +1515,19 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.info_outline_rounded, size: 14, color: MatCareTheme.warning),
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 14,
+                              color: MatCareTheme.warning,
+                            ),
                             SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 'Maternity services are not confirmed by this listing.',
-                                style: TextStyle(color: MatCareTheme.warning, fontSize: 11),
+                                style: TextStyle(
+                                  color: MatCareTheme.warning,
+                                  fontSize: 11,
+                                ),
                               ),
                             ),
                           ],
@@ -1189,19 +1540,30 @@ class _FindCareScreenState extends State<FindCareScreen> {
               if (_route != null) ...[
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: MatCareTheme.primaryPink.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.route_rounded, size: 16, color: MatCareTheme.primaryPink),
+                      const Icon(
+                        Icons.route_rounded,
+                        size: 16,
+                        color: MatCareTheme.primaryPink,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Route preview: ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · about ${(_route!.durationSeconds / 60).round()} min (estimate)',
-                          style: const TextStyle(color: MatCareTheme.blushPink, fontSize: 11.5, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            color: MatCareTheme.blushPink,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
@@ -1209,6 +1571,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 ),
               ],
               const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: () => _reportListing(f),
+                icon: const Icon(Icons.flag_outlined, size: 16),
+                label: const Text('Report incorrect listing'),
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
@@ -1223,14 +1591,19 @@ class _FindCareScreenState extends State<FindCareScreen> {
                           ? const SizedBox(
                               width: 14,
                               height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : const Icon(Icons.route_rounded, size: 16),
                       label: const Text('Preview route'),
                       style: FilledButton.styleFrom(
                         backgroundColor: MatCareTheme.primaryPink,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
@@ -1242,9 +1615,11 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       label: const Text('Navigate'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: MatCareTheme.white,
-                        side: const BorderSide(color: MatCareTheme.border),
+                        side: BorderSide(color: MatCareTheme.borderColor(context)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
@@ -1254,7 +1629,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Close', style: TextStyle(color: MatCareTheme.secondaryText)),
+                  child: Text(
+                    'Close',
+                    style: TextStyle(color: MatCareTheme.mutedColor(context)),
+                  ),
                 ),
               ),
             ],
@@ -1263,6 +1641,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
       ),
     );
   }
+
   void _message(String text) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

@@ -6,32 +6,46 @@ class PregnancyTimeline {
   final int day;
   final DateTime? dueDate;
 
-  const PregnancyTimeline({required this.week, required this.day, this.dueDate});
+  const PregnancyTimeline({
+    required this.week,
+    required this.day,
+    this.dueDate,
+  });
 
   String get trimester => week <= 13
       ? 'First trimester'
       : week <= 27
-          ? 'Second trimester'
-          : 'Third trimester';
+      ? 'Second trimester'
+      : 'Third trimester';
 
   int? remainingDays({DateTime? today}) => dueDate == null
       ? null
-      : _dateOnly(dueDate!).difference(_dateOnly(today ?? DateTime.now())).inDays;
+      : _dateOnly(dueDate!)
+            .difference(_dateOnly(today ?? DateTime.now()))
+            .inDays;
 
   double get progress =>
       (((week - 1) * 7 + day) / 280.0).clamp(0.0, 1.0).toDouble();
 }
 
-PregnancyTimeline? pregnancyTimelineFor(MaternalProfile profile, {DateTime? today}) {
+PregnancyTimeline? pregnancyTimelineFor(
+  MaternalProfile profile, {
+  DateTime? today,
+}) {
   final now = _dateOnly(today ?? DateTime.now());
   var dueDate = profile.dueDate;
   if (dueDate == null && profile.lastMenstrualPeriod != null) {
-    dueDate = _dateOnly(profile.lastMenstrualPeriod!).add(const Duration(days: 280));
+    dueDate = _dateOnly(profile.lastMenstrualPeriod!)
+        .add(const Duration(days: 280));
   }
   if (dueDate != null) {
     final elapsed = 280 - _dateOnly(dueDate).difference(now).inDays;
     if (elapsed >= 0 && elapsed <= 280) {
-      return PregnancyTimeline(week: (elapsed ~/ 7) + 1, day: elapsed % 7, dueDate: dueDate);
+      return PregnancyTimeline(
+        week: (elapsed ~/ 7) + 1,
+        day: elapsed % 7,
+        dueDate: dueDate,
+      );
     }
   }
   final week = profile.pregnancyWeekNumber;
@@ -40,4 +54,5 @@ PregnancyTimeline? pregnancyTimelineFor(MaternalProfile profile, {DateTime? toda
       : null;
 }
 
-DateTime _dateOnly(DateTime value) => DateTime(value.year, value.month, value.day);
+DateTime _dateOnly(DateTime value) =>
+    DateTime(value.year, value.month, value.day);

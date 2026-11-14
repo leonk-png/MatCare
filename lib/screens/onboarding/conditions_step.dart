@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
 import '../../widgets/matcare_widgets.dart';
@@ -54,8 +55,9 @@ class _ConditionsStepState extends State<ConditionsStep> {
     final updated = widget.profile.copyWith(
       conditions: _selected,
       otherConditionDetail: otherText.isEmpty ? null : otherText,
-      conditionsProvenance:
-          hasSelection ? DataProvenance.provided : DataProvenance.skipped,
+      conditionsProvenance: hasSelection
+          ? DataProvenance.provided
+          : DataProvenance.skipped,
     );
     widget.onChanged(updated);
   }

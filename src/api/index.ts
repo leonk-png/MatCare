@@ -11,8 +11,9 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 pool.on("error", (error) => console.error("Postgres pool error", error));
 attachDatabasePool(pool);
 
-const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
-const issuer = process.env.NEON_AUTH_BASE_URL;
+const jwksUrl = process.env.AUTH_JWT_JWKS_URL;
+const issuer = process.env.AUTH_JWT_ISSUER;
+const audience = process.env.AUTH_JWT_AUDIENCE;
 const jwks = jwksUrl ? createRemoteJWKSet(new URL(jwksUrl)) : null;
 const app = new Hono<{ Variables: AppVariables }>();
 
@@ -22,7 +23,7 @@ app.get("/health", async (c) => {
 });
 
 app.use("/api/*", async (c, next) => {
-  if (!jwks || !issuer) {
+  if (!jwks || !issuer || !audience) {
     return c.json({ error: "authentication_not_configured" }, 503);
   }
   const authorization = c.req.header("Authorization");
@@ -30,7 +31,7 @@ app.use("/api/*", async (c, next) => {
     return c.json({ error: "unauthorized" }, 401);
   }
   try {
-    const { payload } = await jwtVerify(authorization.slice(7), jwks, { issuer });
+    const { payload } = await jwtVerify(authorization.slice(7), jwks, { issuer, audience });
     const externalAuthId = typeof payload.sub === "string" ? payload.sub : "";
     const email = typeof payload.email === "string" ? payload.email.toLowerCase() : "";
     const fullName = typeof payload.name === "string" ? payload.name : null;

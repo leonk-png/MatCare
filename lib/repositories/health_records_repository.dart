@@ -38,7 +38,9 @@ class WorkerHealthRecordsRepository implements HealthRecordsRepository {
     );
     final items = rows['items'];
     if (items is! List) {
-      throw const FormatException('Health records response is missing its items list.');
+      throw const FormatException(
+        'Health records response is missing its items list.',
+      );
     }
     return items
         .map((item) => HealthRecord.fromJson(_asJsonObject(item)))
@@ -80,8 +82,9 @@ class WorkerHealthRecordsRepository implements HealthRecordsRepository {
   }
 
   @override
-  Future<Uint8List> download(String id) =>
-      _client.downloadFile('/api/health-records/${Uri.encodeComponent(id)}/download');
+  Future<Uint8List> download(String id) => _client.downloadFile(
+    '/api/health-records/${Uri.encodeComponent(id)}/download',
+  );
 
   @override
   Future<void> delete(String id) =>

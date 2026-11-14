@@ -36,9 +36,7 @@ class LocaleController extends ValueNotifier<Locale> {
   Future<void> setLanguageCode(String code) =>
       setLocale(Locale(code == 'sw' ? 'sw' : 'en'));
 
-  Future<void> toggleLanguage() =>
-      setLanguageCode(isSwahili ? 'en' : 'sw');
+  Future<void> toggleLanguage() => setLanguageCode(isSwahili ? 'en' : 'sw');
 }
 
 final matCareLocaleController = LocaleController();
-

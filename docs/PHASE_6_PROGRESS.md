@@ -78,8 +78,10 @@ The Health tab uses a `HealthRecordsRepository` backed by `WorkerApiClient`.
 It shows server records, category and file metadata, upload state, retry/empty
 states, details, save-to-device download and a delete confirmation. The picker
 supports PDF/JPEG/PNG/WebP. Uploads require both
-`MATCARE_API_BASE_URL` and a signed-in identity provider session using the `matcare-api`
-JWT template. If the Worker URL is missing, the app disables cloud uploads and
+`MATCARE_API_BASE_URL` and a signed-in Neon Auth session. Configure the Worker's issuer
+and audience to the exact Neon Auth base URL, including `/neondb/auth`, and its JWKS URL
+to that base URL plus `/.well-known/jwks.json`. Verify real staging token claims before
+production. If the Worker URL is missing, the app disables cloud uploads and
 explains the missing setup; older local-only records remain labeled as local.
 
 Configure the application with:
@@ -96,8 +98,8 @@ credentials in Dart defines.
 
 1. Apply migration 008 to a development Neon database.
 2. In `backend/.dev.vars` (ignored by git), set a development-only
-   `DATABASE_URL`. Set the identity provider issuer and JWKS URL in local Wrangler vars and
-   use a test identity provider session/JWT template.
+   `DATABASE_URL`. Set the test Neon Auth issuer, audience, and JWKS URL in local
+   Wrangler vars and use a test account.
 3. Run `cd backend; npm run dev`. Wrangler supplies local R2 emulation for the
    `MATCARE_FILES` binding.
 4. Set `MATCARE_API_BASE_URL` in Flutter and sign in. Test with non-sensitive

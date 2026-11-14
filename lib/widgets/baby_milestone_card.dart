@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../data/weekly_milestones.dart';
 import '../theme/app_theme.dart';
 
@@ -68,9 +69,9 @@ class _BabyMilestoneCardState extends State<BabyMilestoneCard>
     final m = milestoneForWeek(widget.week);
     final pink = MatCareTheme.primaryPink;
     final blush = MatCareTheme.blushPink;
-    final surface = MatCareTheme.tintedSurface;
-    final ink = MatCareTheme.mainText;
-    final muted = MatCareTheme.secondaryText;
+    final surface = MatCareTheme.secondarySurfaceColor(context);
+    final ink = MatCareTheme.textColor(context);
+    final muted = MatCareTheme.mutedColor(context);
 
     return FadeTransition(
       opacity: _fade,
@@ -145,7 +146,7 @@ class _BabyMilestoneCardState extends State<BabyMilestoneCard>
               ),
 
               const SizedBox(height: 18),
-              Divider(color: MatCareTheme.border, height: 1),
+              Divider(color: MatCareTheme.borderColor(context), height: 1),
               const SizedBox(height: 14),
 
               // ── Highlights ───────────────────────────────────────────────
@@ -265,12 +266,12 @@ class _BabyMilestoneCardState extends State<BabyMilestoneCard>
       );
 
   ButtonStyle _outlineStyle(Color pink) => OutlinedButton.styleFrom(
-        foregroundColor: pink,
-        side: BorderSide(color: pink.withValues(alpha: .25)),
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-      );
+    foregroundColor: pink,
+    side: BorderSide(color: pink.withValues(alpha: .25)),
+    minimumSize: const Size(0, 44),
+    padding: const EdgeInsets.symmetric(horizontal: 5),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+  );
 }
 
 /// Animated emoji orb — pulses gently to draw attention.
@@ -295,9 +296,10 @@ class _EmojiOrbState extends State<_EmojiOrb>
       vsync: this,
       duration: const Duration(milliseconds: 1800),
     )..repeat(reverse: true);
-    _size = Tween(begin: 0.92, end: 1.0).animate(
-      CurvedAnimation(parent: _pulse, curve: Curves.easeInOut),
-    );
+    _size = Tween(
+      begin: 0.92,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut));
   }
 
   @override
@@ -308,21 +310,21 @@ class _EmojiOrbState extends State<_EmojiOrb>
 
   @override
   Widget build(BuildContext context) => ScaleTransition(
-        scale: _size,
-        child: Container(
-          width: 94,
-          height: 94,
-          decoration: BoxDecoration(
-            color: widget.color.withValues(alpha: .28),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: widget.color.withValues(alpha: .45),
-              width: 2,
-            ),
-          ),
-          child: Center(
-            child: Text(widget.emoji, style: const TextStyle(fontSize: 46)),
-          ),
+    scale: _size,
+    child: Container(
+      width: 94,
+      height: 94,
+      decoration: BoxDecoration(
+        color: widget.color.withValues(alpha: .28),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: widget.color.withValues(alpha: .45),
+          width: 2,
         ),
-      );
+      ),
+      child: Center(
+        child: Text(widget.emoji, style: const TextStyle(fontSize: 46)),
+      ),
+    ),
+  );
 }

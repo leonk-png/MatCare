@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
@@ -121,8 +118,6 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
       final finalProfile = _profile.copyWith(onboardingComplete: true);
       await OnboardingStorage.saveProfileDraft(finalProfile);
       await OnboardingStorage.markOnboardingComplete();
-      unawaited(_capturePostHogEvent('health_onboarding_completed'));
-
       if (!mounted) return;
       // Navigate to Home screen
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
@@ -140,18 +135,6 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
           _saving = false;
         });
       }
-    }
-  }
-
-  Future<void> _capturePostHogEvent(String event) async {
-    try {
-      await const MethodChannel(
-        'com.example.flutter_application_1/posthog_identity',
-      ).invokeMethod<void>('capture', {'event': event});
-    } on MissingPluginException {
-      // PostHog's native client is currently configured for Android only.
-    } on PlatformException {
-      // Analytics must not interrupt a successful onboarding flow.
     }
   }
 

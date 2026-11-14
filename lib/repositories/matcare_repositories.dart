@@ -209,8 +209,7 @@ Map<String, Object?> _appointmentToApi(AppointmentItem value) => {
   'title': value.title,
   'appointmentType': value.provider.isEmpty ? 'antenatal' : value.provider,
   'appointmentDate': value.dateTime.toIso8601String().substring(0, 10),
-  'appointmentTime':
-      '${value.dateTime.hour.toString().padLeft(2, '0')}:${value.dateTime.minute.toString().padLeft(2, '0')}:00',
+  'appointmentTime': null,
   'location': value.facility,
   'notes': value.notes,
 };

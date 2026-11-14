@@ -4,7 +4,7 @@ import { authorize } from "../src/middleware/auth.js";
 import { Hono } from "hono";
 import type { Database } from "../src/types/context.js";
 
-const ENV = { APP_ENV: "test", API_VERSION: "1", CORS_ORIGINS: "https://matcare.example", DATABASE_URL: "postgres://test", AUTH_JWT_ISSUER: "https://issuer.example", AUTH_JWT_JWKS_URL: "https://issuer.example/.well-known/jwks.json" } as unknown as Env;
+const ENV = { APP_ENV: "test", API_VERSION: "1", CORS_ORIGINS: "https://matcare.example", DATABASE_URL: "postgres://test", AUTH_JWT_ISSUER: "https://issuer.example", AUTH_JWT_AUDIENCE: "https://api.example", AUTH_JWT_JWKS_URL: "https://issuer.example/.well-known/jwks.json" } as unknown as Env;
 const pregnancy = { id: "11111111-1111-4111-8111-111111111111", pregnancy_start_date: "2026-01-01", estimated_due_date: "2026-10-08", pregnancy_status: "active" };
 const appointment = { id: "22222222-2222-4222-8222-222222222222", pregnancy_profile_id: pregnancy.id, title: "Antenatal visit", appointment_type: "antenatal", appointment_date: "2026-12-01", appointment_time: null, location: "Clinic", notes: null, status: "scheduled" };
 
@@ -53,7 +53,13 @@ describe("MatCare Worker API", () => {
 
   it("keeps protected routes disabled when identity provider is not configured", async () => {
     const { app } = harness();
-    const response = await app.request("/api/profile", { headers: { Authorization: "Bearer token" } }, { ...ENV, AUTH_JWT_ISSUER: "", AUTH_JWT_JWKS_URL: "" });
+    const response = await app.request("/api/profile", { headers: { Authorization: "Bearer token" } }, { ...ENV, AUTH_JWT_ISSUER: "", AUTH_JWT_AUDIENCE: "", AUTH_JWT_JWKS_URL: "" });
+    expect(response.status).toBe(503);
+  });
+
+  it("keeps protected routes disabled when the JWT audience is not configured", async () => {
+    const { app } = harness();
+    const response = await app.request("/api/profile", { headers: { Authorization: "Bearer token" } }, { ...ENV, AUTH_JWT_AUDIENCE: "" });
     expect(response.status).toBe(503);
   });
 

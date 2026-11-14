@@ -8,6 +8,7 @@ const ENV = {
   CORS_ORIGINS: "https://matcare.example",
   DATABASE_URL: "postgres://test",
   AUTH_JWT_ISSUER: "https://issuer.example",
+  AUTH_JWT_AUDIENCE: "https://api.example",
   AUTH_JWT_JWKS_URL: "https://issuer.example/.well-known/jwks.json",
 } as unknown as Env;
 

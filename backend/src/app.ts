@@ -4,6 +4,7 @@ import { createDatabase } from "./config/database.js";
 import { authentication, type TokenVerifier } from "./middleware/auth.js";
 import { createPrivateRoutes } from "./services/private-api.js";
 import { createHealthRecordRoutes } from "./services/health-records-api.js";
+import { createAccountRoutes } from "./services/account-api.js";
 import { createHealthcareRoutes } from "./services/healthcare-api.js";
 import { createAiRoutes } from "./services/ai-api.js";
 import { createNotificationRoutes, sendFcm, type PushSender } from "./services/notifications-api.js";
@@ -36,9 +37,10 @@ export function createApp(options: AppOptions = {}) {
 
   app.get("/api/health", (c) => success(c, { status: "ok", environment: c.env.APP_ENV ?? "development", version: c.env.API_VERSION ?? "1" }));
 
-  // Facility discovery and subscription webhooks are public
+  // Facility discovery is public. The subscription webhook is public but
+  // fail-closed until a provider and signature verifier are configured.
   app.route("/api", createHealthcareRoutes(options));
-  app.route("/api", createSubscriptionWebhookRoute((c) => c.env.DATABASE_URL ? (options.databaseFactory ?? createDatabase)(c.env.DATABASE_URL) : null));
+  app.route("/api", createSubscriptionWebhookRoute());
 
   const auth = authentication(options.verifyToken);
   app.use("/api/*", auth);
@@ -52,14 +54,16 @@ export function createApp(options: AppOptions = {}) {
     };
   };
 
-  app.route("/api", createPrivateRoutes(resolvePrivateContext));
-  app.route("/api", createMaternalHealthRoutes(resolvePrivateContext));
-  app.route("/api", createSubscriptionRoutes(resolvePrivateContext));
-  app.route("/api", createAiRoutes(options));
-
   const storageFactory = options.storageFactory
     ? (c: RequestContext) => options.storageFactory!(c.env)
     : undefined;
+
+  app.route("/api", createPrivateRoutes(resolvePrivateContext));
+  app.route("/api", createAccountRoutes(resolvePrivateContext, storageFactory));
+  app.route("/api", createMaternalHealthRoutes(resolvePrivateContext));
+  app.route("/api", createSubscriptionRoutes());
+  app.route("/api", createAiRoutes(options));
+
   app.route("/api", createHealthRecordRoutes(resolvePrivateContext, storageFactory));
   app.route("/api", createNotificationRoutes({
     resolve: resolvePrivateContext,

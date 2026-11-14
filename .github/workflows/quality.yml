@@ -1,0 +1,135 @@
+name: Quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan full Git history for secrets
+        shell: bash
+        run: |
+          set +e
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/repo" \
+            -w /repo \
+            ghcr.io/trufflesecurity/trufflehog:3.99.8-amd64@sha256:c5a6d39125c510894e5eab61456f0a26b7b4a92d5c46d895e70272bee4690346 \
+            git file:///repo --trust-local-git-config --no-verification \
+            --results=unverified --fail --fail-on-scan-errors --no-update \
+            >/tmp/matcare-secret-scan.log 2>&1
+          scan_status=$?
+          rm -f /tmp/matcare-secret-scan.log
+          if [ "$scan_status" -eq 0 ]; then
+            echo "No secrets detected in Git history."
+          elif [ "$scan_status" -eq 183 ]; then
+            echo "::error::Potential secrets detected. Scanner output was suppressed to protect credentials."
+            exit 1
+          else
+            echo "::error::Secret scan failed (exit code $scan_status)."
+            exit "$scan_status"
+          fi
+
+  flutter:
+    name: Flutter analysis and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
+        with:
+          channel: stable
+          cache: true
+      - name: Install Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze
+      - name: Run widget and unit tests
+        run: flutter test
+
+  platform-builds:
+    name: Unsigned ${{ matrix.target }} build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: Android debug APK
+            command: flutter build apk --debug
+          - os: macos-latest
+            target: iOS without code signing
+            command: flutter build ios --no-codesign
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up supported JDK for Android builds
+        if: matrix.target == 'Android debug APK'
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
+        with:
+          channel: stable
+          cache: true
+      - name: Install Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Verify Android release network policy
+        if: matrix.target == 'Android debug APK'
+        run: python scripts/verify_android_network_policy.py
+      - name: Build platform target
+        run: ${{ matrix.command }}
+
+  worker:
+    name: Worker checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+      - name: Install locked app build dependencies
+        run: npm ci
+        working-directory: .
+      - name: Audit app build dependencies
+        run: npm audit --audit-level=high
+        working-directory: .
+      - name: Rebuild Neon auth bridge
+        run: npm run build:auth-bridge
+        working-directory: .
+      - name: Verify checked-in auth bridge bundle
+        run: git diff --exit-code -- web/neon_auth_bridge.bundle.js
+        working-directory: .
+      - name: Build root Neon configuration
+        run: npm run build
+        working-directory: .
+      - name: Install locked Worker dependencies
+        run: npm ci
+      - name: Audit Worker dependencies
+        run: npm audit --audit-level=high
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Run Worker tests
+        run: npm test

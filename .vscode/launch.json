@@ -2,14 +2,15 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "MatCare (Chrome, Neon Auth)",
+      "name": "MatCare (Chrome, Clerk)",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
       "deviceId": "chrome",
       "preLaunchTask": "MatCare: prepare app",
       "toolArgs": [
-        "--dart-define-from-file=config/flutter_auth_defines.json"
+        "--dart-define-from-file=config/flutter_auth_defines.json",
+        "--dart-define=MATCARE_API_BASE_URL=http://localhost:8787"
       ]
     }
   ]

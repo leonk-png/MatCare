@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../theme/app_theme.dart';
 import '../../models/maternal_profile.dart';
 import '../../widgets/matcare_widgets.dart';
@@ -63,10 +64,7 @@ class _BloodTypeStepState extends State<BloodTypeStep> {
           ),
           const SizedBox(height: 32),
 
-          BloodTypeGrid(
-            selectedType: _selected?.display,
-            onSelect: _onSelect,
-          ),
+          BloodTypeGrid(selectedType: _selected?.display, onSelect: _onSelect),
 
           const SizedBox(height: 28),
           Container(
@@ -87,7 +85,7 @@ class _BloodTypeStepState extends State<BloodTypeStep> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Knowing your blood type and Rh factor helps your healthcare team prevent complications like Rh incompatibility during delivery.',
+                    'Optional: enter your blood type as shown on a medical record. Skip this if you do not know it.',
                     style: MatCareTheme.captionText.copyWith(height: 1.4),
                   ),
                 ),

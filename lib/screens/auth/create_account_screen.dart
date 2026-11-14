@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../services/neon_auth_service.dart';
+import '../../services/clerk_auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/matcare_widgets.dart' show GoogleBrandMark;
 
@@ -16,9 +16,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _auth = NeonAuthService();
+  final _verificationCodeController = TextEditingController();
+  final _auth = ClerkAuthService();
   bool _busy = false;
   bool _passwordVisible = false;
+  bool _verificationPending = false;
   String? _socialBusyProvider;
   String? _error;
 
@@ -27,6 +29,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _verificationCodeController.dispose();
     super.dispose();
   }
 
@@ -61,8 +64,26 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = _friendlyError(error);
+        if (error is ClerkEmailVerificationPending) {
+          _verificationPending = true;
+          _error = 'We sent a verification code to your email.';
+        } else {
+          _error = _friendlyError(error);
+        }
       });
+    }
+  }
+
+  Future<void> _verifyEmail() async {
+    if (_busy || _verificationCodeController.text.trim().isEmpty) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      await _auth.verifySignUp(_verificationCodeController.text);
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil('/health-onboarding', (_) => false);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _busy = false; _error = _friendlyError(error); });
     }
   }
 
@@ -92,7 +113,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         text.contains('already been taken')) {
       return 'An account with this email already exists. Try signing in.';
     }
-    if (text.contains('NEON_AUTH_BASE_URL')) return text;
+    if (text.contains('CLERK_PUBLISHABLE_KEY')) return text;
     if (text.contains('web build')) {
       return 'Email signup is currently available in the web app.';
     }
@@ -102,7 +123,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final muted = MatCareTheme.secondaryText;
-    final enabled = NeonAuthService.isAvailable;
+    final enabled = ClerkAuthService.isSignUpAvailable;
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(gradient: MatCareTheme.screenGradient),
@@ -183,8 +204,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 icon: Icons.g_mobiledata_rounded,
                                 loading: _socialBusyProvider == 'google',
                                 enabled:
-                                    enabled &&
-                                    NeonAuthService.isGoogleEnabled &&
+                                    ClerkAuthService.isGoogleEnabled &&
                                     !_busy &&
                                     _socialBusyProvider == null,
                                 onPressed: () => _signInSocial('google'),
@@ -195,8 +215,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 icon: Icons.apple,
                                 loading: _socialBusyProvider == 'apple',
                                 enabled:
-                                    enabled &&
-                                    NeonAuthService.isAppleEnabled &&
+                                    ClerkAuthService.isAppleEnabled &&
                                     !_busy &&
                                     _socialBusyProvider == null,
                                 onPressed: () => _signInSocial('apple'),
@@ -211,8 +230,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 textCapitalization: TextCapitalization.words,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.name],
-                                decoration: MatCareTheme.inputDecoration(
-                                  hint: 'How should we call you?',
+                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'How should we call you?',
                                   prefix: Icon(
                                     Icons.person_outline,
                                     color: muted,
@@ -223,6 +241,18 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                     ? 'Enter your name.'
                                     : null,
                               ),
+                              if (_verificationPending) ...[
+                                const SizedBox(height: 16),
+                                Text('EMAIL VERIFICATION CODE', style: MatCareTheme.fieldLabel),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _verificationCodeController,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.done,
+                                  onFieldSubmitted: (_) => _verifyEmail(),
+                                  decoration: MatCareTheme.inputDecoration(context: context, hint: 'Enter the code from your email'),
+                                ),
+                              ],
                               const SizedBox(height: 16),
                               Text(
                                 'EMAIL ADDRESS',
@@ -234,8 +264,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.email],
-                                decoration: MatCareTheme.inputDecoration(
-                                  hint: 'you@example.com',
+                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'you@example.com',
                                   prefix: Icon(
                                     Icons.mail_outline,
                                     color: muted,
@@ -261,8 +290,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 ],
                                 onFieldSubmitted: (_) => _signUp(),
                                 decoration:
-                                    MatCareTheme.inputDecoration(
-                                      hint: 'At least 8 characters',
+                                    MatCareTheme.inputDecoration(context: context, hint: 'At least 8 characters',
                                       prefix: Icon(
                                         Icons.lock_outline,
                                         color: muted,
@@ -296,9 +324,11 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               if (!enabled) ...[
                                 const SizedBox(height: 14),
                                 Text(
-                                  !NeonAuthService.isSupported
+                                  !ClerkAuthService.isSupported
                                       ? 'Account creation is available in the Flutter web app.'
-                                      : 'Account creation is not configured for this build.',
+                                      : !ClerkAuthService.isAvailable
+                                      ? 'Add your Clerk publishable key to enable account access.'
+                                      : 'New account creation is disabled for this build.',
                                   textAlign: TextAlign.center,
                                   style: MatCareTheme.captionText,
                                 ),
@@ -312,7 +342,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                           _socialBusyProvider != null ||
                                           !enabled
                                       ? null
-                                      : _signUp,
+                                      : _verificationPending ? _verifyEmail : _signUp,
                                   style: FilledButton.styleFrom(
                                     backgroundColor: MatCareTheme.primaryPink,
                                     foregroundColor: Colors.white,
@@ -328,8 +358,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                             color: Colors.white,
                                           ),
                                         )
-                                      : const Text(
-                                          'Create account',
+                                      : Text(
+                                          _verificationPending ? 'Verify email' : 'Create account',
                                           style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w600,
@@ -342,6 +372,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 'By continuing, you agree to keep your account information accurate.',
                                 textAlign: TextAlign.center,
                                 style: MatCareTheme.captionText,
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.of(context)
+                                    .pushNamedAndRemoveUntil(
+                                      '/health-onboarding',
+                                      (_) => false,
+                                    ),
+                                child: const Text('Continue with on-device setup'),
                               ),
                             ],
                           ),
@@ -407,47 +445,48 @@ class _RegisterSocialButton extends StatelessWidget {
     final foreground = isGoogle
         ? const Color(0xFF000000)
         : (dark ? Colors.black : Colors.white);
-    final border = isGoogle
-        ? const Color(0xFFDADCE0)
-        : background;
+    final border = isGoogle ? const Color(0xFFDADCE0) : background;
     return OutlinedButton(
       onPressed: enabled ? onPressed : null,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: foreground,
-        backgroundColor: background,
-        minimumSize: const Size.fromHeight(52),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        side: BorderSide(color: border, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(
-          fontSize: 14,
-          height: 1.4,
-          fontWeight: FontWeight.w600,
-        ),
-        overlayColor: isGoogle
-            ? const Color(0xFFF8F9FA)
-            : foreground.withValues(alpha: .08),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ).copyWith(
-        backgroundColor: isGoogle
-            ? WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.pressed)) {
-                  return const Color(0xFFF8F9FA);
-                }
-                return const Color(0xFFFFFFFF);
-              })
-            : null,
-        side: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.focused)) {
-            return const BorderSide(color: Color(0xFF4285F4), width: 2);
-          }
-          if (states.contains(WidgetState.disabled)) {
-            return BorderSide(color: border.withValues(alpha: .45));
-          }
-          return BorderSide(color: border, width: 1);
-        }),
-      ),
+      style:
+          OutlinedButton.styleFrom(
+            foregroundColor: foreground,
+            backgroundColor: background,
+            minimumSize: const Size.fromHeight(52),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            side: BorderSide(color: border, width: 1),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+            ),
+            overlayColor: isGoogle
+                ? const Color(0xFFF8F9FA)
+                : foreground.withValues(alpha: .08),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ).copyWith(
+            backgroundColor: isGoogle
+                ? WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.hovered) ||
+                        states.contains(WidgetState.pressed)) {
+                      return const Color(0xFFF8F9FA);
+                    }
+                    return const Color(0xFFFFFFFF);
+                  })
+                : null,
+            side: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.focused)) {
+                return const BorderSide(color: Color(0xFF4285F4), width: 2);
+              }
+              if (states.contains(WidgetState.disabled)) {
+                return BorderSide(color: border.withValues(alpha: .45));
+              }
+              return BorderSide(color: border, width: 1);
+            }),
+          ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
 
@@ -51,7 +50,9 @@ class FormInput extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showLabel) ...[
-          Text(label.toUpperCase(), style: MatCareTheme.fieldLabel),
+          Text(label.toUpperCase(), style: MatCareTheme.fieldLabel.copyWith(
+            color: Theme.of(context).colorScheme.primary,
+          )),
           const SizedBox(height: 8),
         ],
         TextFormField(
@@ -67,9 +68,12 @@ class FormInput extends StatelessWidget {
           inputFormatters: inputFormatters,
           readOnly: readOnly,
           onTap: onTap,
-          style: MatCareTheme.inputText,
+          style: MatCareTheme.inputText.copyWith(
+            color: MatCareTheme.textColor(context),
+          ),
           decoration: MatCareTheme.inputDecoration(
             hint: hint,
+            context: context,
             suffix: suffixIcon,
             prefix: prefixIcon,
           ),
@@ -97,7 +101,7 @@ class SegmentedUnitSelector extends StatelessWidget {
     return Container(
       height: 44,
       decoration: BoxDecoration(
-        color: MatCareTheme.tintedSurface,
+        color: MatCareTheme.secondarySurfaceColor(context),
         borderRadius: MatCareTheme.chipRadius,
       ),
       child: Row(
@@ -121,7 +125,7 @@ class SegmentedUnitSelector extends StatelessWidget {
                   style: TextStyle(
                     color: isSelected
                         ? MatCareTheme.white
-                        : MatCareTheme.secondaryText,
+                        : MatCareTheme.mutedColor(context),
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     fontSize: 14,
                   ),
@@ -158,17 +162,17 @@ class MatCareChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? MatCareTheme.primaryPink
-              : MatCareTheme.tintedSurface,
+              : MatCareTheme.secondarySurfaceColor(context),
           borderRadius: MatCareTheme.chipRadius,
           border: Border.all(
-            color: selected ? MatCareTheme.primaryPink : MatCareTheme.border,
+            color: selected ? MatCareTheme.primaryPink : MatCareTheme.borderColor(context),
             width: 1.2,
           ),
         ),
         child: Text(
           label,
           style: MatCareTheme.chipLabel.copyWith(
-            color: selected ? MatCareTheme.white : MatCareTheme.mainText,
+            color: selected ? MatCareTheme.white : MatCareTheme.textColor(context),
           ),
         ),
       ),
@@ -311,7 +315,7 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
                   // Label
                   Text(
                     label,
-                    style: GoogleFonts.inter(
+                    style: const TextStyle(fontFamily: 'sans-serif').copyWith(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: fg,
@@ -393,16 +397,18 @@ class NotificationPreferenceTile extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: MatCareTheme.tintedSurface,
+          color: MatCareTheme.secondarySurfaceColor(context),
           borderRadius: MatCareTheme.tileRadius,
           border: Border.all(
-            color: selected ? MatCareTheme.primaryPink : MatCareTheme.border,
+            color: selected ? MatCareTheme.primaryPink : MatCareTheme.borderColor(context),
             width: 1.2,
           ),
         ),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: MatCareTheme.tileLabel)),
+            Expanded(child: Text(label, style: MatCareTheme.tileLabel.copyWith(
+              color: MatCareTheme.textColor(context),
+            ))),
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: 24,
@@ -413,7 +419,7 @@ class NotificationPreferenceTile extends StatelessWidget {
                 border: Border.all(
                   color: selected
                       ? MatCareTheme.primaryPink
-                      : MatCareTheme.border,
+                      : MatCareTheme.borderColor(context),
                   width: 1.5,
                 ),
               ),
@@ -478,19 +484,19 @@ class BloodTypeGrid extends StatelessWidget {
             decoration: BoxDecoration(
               color: selected
                   ? MatCareTheme.primaryPink
-                  : MatCareTheme.inputSurface,
+                  : MatCareTheme.secondarySurfaceColor(context),
               borderRadius: MatCareTheme.tileRadius,
               border: Border.all(
                 color: selected
                     ? MatCareTheme.primaryPink
-                    : MatCareTheme.border,
+                    : MatCareTheme.borderColor(context),
                 width: 1.2,
               ),
             ),
             child: Text(
               t,
               style: TextStyle(
-                color: MatCareTheme.white,
+                color: selected ? MatCareTheme.white : MatCareTheme.textColor(context),
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                 fontSize: 14,
               ),

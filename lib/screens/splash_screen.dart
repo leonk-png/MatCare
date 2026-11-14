@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/onboarding_storage.dart';
+import '../services/clerk_auth_service.dart';
 import '../theme/app_theme.dart';
 
 /// Splash screen that reads the onboarding completion flag
@@ -26,8 +27,14 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     String route = '/onboarding';
     try {
+      final user = ClerkAuthService.isAvailable
+          ? await ClerkAuthService().currentUser()
+          : null;
       final completedIntro = await OnboardingStorage.isOnboardingComplete();
-      if (completedIntro) {
+      if (user != null) {
+        final profile = await OnboardingStorage.loadProfileDraft();
+        route = profile.onboardingComplete ? '/home' : '/health-onboarding';
+      } else if (completedIntro) {
         final profile = await OnboardingStorage.loadProfileDraft();
         route = profile.onboardingComplete ? '/home' : '/health-onboarding';
       }

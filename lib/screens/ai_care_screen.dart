@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../services/ai_assistant_service.dart';
 import '../services/onboarding_storage.dart';
@@ -77,7 +74,6 @@ class _AiCareScreenState extends State<AiCareScreen> {
       _followUps = [];
     });
     _scrollToEnd();
-    unawaited(_capturePostHogEvent('ai_assistant_message_sent'));
     try {
       final reply = await service.reply(
         message: message,
@@ -103,7 +99,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
       await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: MatCareTheme.inputSurface,
+          backgroundColor: MatCareTheme.secondarySurfaceColor(context),
           title: const Text('Use Gemini for this chat?'),
           content: const SingleChildScrollView(
             child: Text(
@@ -174,18 +170,6 @@ class _AiCareScreenState extends State<AiCareScreen> {
     return 'MatCare AI could not respond. Check your connection or try again.';
   }
 
-  Future<void> _capturePostHogEvent(String event) async {
-    try {
-      await const MethodChannel(
-        'com.example.flutter_application_1/posthog_identity',
-      ).invokeMethod<void>('capture', {'event': event});
-    } on MissingPluginException {
-      // PostHog's native client is currently configured for Android only.
-    } on PlatformException {
-      // Analytics must not interrupt a message request.
-    }
-  }
-
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
@@ -215,10 +199,15 @@ class _AiCareScreenState extends State<AiCareScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       body: Container(
         decoration: BoxDecoration(
-          gradient: MatCareTheme.subtleBackgroundGradient,
+          color: MatCareTheme.isLight(context)
+              ? MatCareTheme.pageColor(context)
+              : null,
+          gradient: MatCareTheme.isLight(context)
+              ? null
+              : MatCareTheme.subtleBackgroundGradient,
         ),
         child: SafeArea(
           child: Center(
@@ -227,7 +216,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
               child: Column(
                 children: [
                   _header(),
-                  Divider(height: 1, color: MatCareTheme.border),
+                  Divider(height: 1, color: MatCareTheme.borderColor(context)),
                   Expanded(
                     child: _messages.isEmpty ? _welcome() : _conversation(),
                   ),
@@ -263,11 +252,11 @@ class _AiCareScreenState extends State<AiCareScreen> {
             children: [
               Text(
                 'MatCare AI',
-                style: MatCareTheme.headlineWhite(fontSize: 22),
+                style: MatCareTheme.headlineWhite(fontSize: 22).copyWith(color: MatCareTheme.textColor(context)),
               ),
               Text(
                 'Pregnancy education assistant',
-                style: MatCareTheme.captionText,
+                style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
               ),
             ],
           ),
@@ -283,17 +272,17 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 _service = _service.sendsToExternalProvider
                     ? const DemoAiAssistantService()
                     : (WorkerApiClient.canUseRemoteApi
-                        ? WorkerAiAssistantService.fromAppConfig()
-                        : const DemoAiAssistantService());
+                          ? WorkerAiAssistantService.fromAppConfig()
+                          : const DemoAiAssistantService());
                 _error = null;
               });
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: MatCareTheme.inputSurface,
+                color: MatCareTheme.secondarySurfaceColor(context),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: MatCareTheme.border),
+                border: Border.all(color: MatCareTheme.borderColor(context)),
               ),
               child: Text(
                 _service.sendsToExternalProvider ? 'Gemini' : 'Demo',
@@ -311,7 +300,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
           onPressed: _messages.isEmpty || _sending ? null : _newChat,
           icon: Icon(
             Icons.edit_note_rounded,
-            color: MatCareTheme.secondaryText,
+            color: MatCareTheme.mutedColor(context),
           ),
         ),
       ],
@@ -326,12 +315,12 @@ class _AiCareScreenState extends State<AiCareScreen> {
         const SizedBox(height: 10),
         Text(
           'How can I support you today?',
-          style: MatCareTheme.headlineWhite(fontSize: 29),
+          style: MatCareTheme.headlineWhite(fontSize: 29).copyWith(color: MatCareTheme.textColor(context)),
         ),
         const SizedBox(height: 8),
         Text(
           'Ask questions about your pregnancy, prepare for your next appointment, or explore trusted maternal health information.',
-          style: MatCareTheme.bodyText,
+          style: MatCareTheme.bodyText.copyWith(color: MatCareTheme.mutedColor(context)),
         ),
         const SizedBox(height: 22),
         ..._welcomePrompts.map((item) => _suggestionCard(item)),
@@ -344,9 +333,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
   Widget _suggestionCard(_Prompt prompt) => Container(
     margin: const EdgeInsets.only(bottom: 10),
     decoration: BoxDecoration(
-      color: MatCareTheme.inputSurface,
+      color: MatCareTheme.secondarySurfaceColor(context),
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: MatCareTheme.border),
+      border: Border.all(color: MatCareTheme.borderColor(context)),
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -368,15 +357,15 @@ class _AiCareScreenState extends State<AiCareScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(prompt.title, style: MatCareTheme.chipLabel),
+                  Text(prompt.title, style: MatCareTheme.chipLabel.copyWith(color: MatCareTheme.textColor(context))),
                   const SizedBox(height: 3),
-                  Text(prompt.description, style: MatCareTheme.captionText),
+                  Text(prompt.description, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context))),
                 ],
               ),
             ),
             Icon(
               Icons.arrow_forward_rounded,
-              color: MatCareTheme.secondaryText,
+              color: MatCareTheme.mutedColor(context),
               size: 18,
             ),
           ],
@@ -417,7 +406,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 ? MatCareTheme.primaryPink
                 : message.urgent
                 ? MatCareTheme.emergency.withValues(alpha: .16)
-                : MatCareTheme.inputSurface,
+                : MatCareTheme.secondarySurfaceColor(context),
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(16),
               topRight: const Radius.circular(16),
@@ -429,7 +418,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 : Border.all(
                     color: message.urgent
                         ? MatCareTheme.emergency
-                        : MatCareTheme.border,
+                        : MatCareTheme.borderColor(context),
                   ),
           ),
           child: Column(
@@ -457,7 +446,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
               Text(
                 message.text,
                 style: TextStyle(
-                  color: isUser ? MatCareTheme.white : MatCareTheme.mainText,
+                  color: isUser ? MatCareTheme.white : MatCareTheme.textColor(context),
                   height: 1.45,
                   fontSize: 14,
                 ),
@@ -481,7 +470,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
       children: [
         Icon(Icons.error_outline_rounded, color: MatCareTheme.emergency),
         const SizedBox(width: 8),
-        Expanded(child: Text(_error!, style: MatCareTheme.captionText)),
+        Expanded(child: Text(_error!, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)))),
         if (_service.sendsToExternalProvider)
           TextButton(
             onPressed: () {
@@ -511,8 +500,8 @@ class _AiCareScreenState extends State<AiCareScreen> {
             (text) => ActionChip(
               label: Text(text),
               onPressed: () => _send(text),
-              backgroundColor: MatCareTheme.inputSurface,
-              side: BorderSide(color: MatCareTheme.border),
+              backgroundColor: MatCareTheme.secondarySurfaceColor(context),
+              side: BorderSide(color: MatCareTheme.borderColor(context)),
               labelStyle: TextStyle(
                 color: MatCareTheme.accentHeadline,
                 fontSize: 12,
@@ -531,8 +520,8 @@ class _AiCareScreenState extends State<AiCareScreen> {
       12 + MediaQuery.of(context).viewInsets.bottom,
     ),
     decoration: BoxDecoration(
-      color: MatCareTheme.background,
-      border: Border(top: BorderSide(color: MatCareTheme.border)),
+      color: MatCareTheme.pageColor(context),
+      border: Border(top: BorderSide(color: MatCareTheme.borderColor(context))),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -544,9 +533,8 @@ class _AiCareScreenState extends State<AiCareScreen> {
             minLines: 1,
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
-            style: MatCareTheme.inputText,
-            decoration: MatCareTheme.inputDecoration(
-              hint: 'Ask MatCare anything about maternal health…',
+            style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
+            decoration: MatCareTheme.inputDecoration(context: context, hint: 'Ask MatCare anything about maternal health…',
               suffix: _controller.text.isEmpty
                   ? null
                   : IconButton(
@@ -554,7 +542,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
                       onPressed: _sending ? null : _controller.clear,
                       icon: Icon(
                         Icons.close_rounded,
-                        color: MatCareTheme.secondaryText,
+                        color: MatCareTheme.mutedColor(context),
                       ),
                     ),
             ),
@@ -605,7 +593,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
         Expanded(
           child: Text(
             'MatCare AI provides health education and general guidance. It does not replace professional medical care. For urgent or concerning symptoms, contact a qualified healthcare professional or local emergency service.',
-            style: MatCareTheme.captionText,
+            style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
           ),
         ),
       ],
@@ -624,9 +612,9 @@ class _TypingIndicator extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: MatCareTheme.inputSurface,
+          color: MatCareTheme.secondarySurfaceColor(context),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: MatCareTheme.border),
+          border: Border.all(color: MatCareTheme.borderColor(context)),
         ),
         child: SizedBox(
           width: 24,

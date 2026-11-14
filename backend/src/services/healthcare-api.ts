@@ -1,13 +1,18 @@
 import { Hono } from "hono";
 import { createDatabase } from "../config/database.js";
 import type { Database } from "../types/context.js";
-import { HttpError, success } from "../utils/responses.js";
+import { HttpError, readJson, success } from "../utils/responses.js";
+import { z } from "zod";
 
 type Context = { Bindings: Env };
 type Category = "hospital" | "clinic" | "maternity" | "pharmacy" | "doctor";
-type Facility = { id: string; name: string; type: Category; address: string; latitude: number; longitude: number; source: "OpenStreetMap" | "MatCare"; verified: boolean; phone?: string; website?: string; lastUpdated?: string };
-type Options = { databaseFactory?: (url: string) => Database; fetcher?: typeof fetch; cache?: Cache };
+type Facility = { id: string; name: string; type: Category; address: string; latitude: number; longitude: number; source: "OpenStreetMap" | "MatCare"; verified: boolean; phone?: string; website?: string; services?: string[]; lastUpdated?: string };
+type Options = { databaseFactory?: (url: string) => Database; fetcher?: typeof fetch; cache?: Cache; reportRateLimiter?: (key: string, env: Env) => Promise<boolean> };
 const categories = new Set<Category>(["hospital", "clinic", "maternity", "pharmacy", "doctor"]);
+const listingReportSchema = z.object({
+  category: z.enum(["inaccurate_details", "incorrect_phone", "incorrect_services", "moved_or_closed", "other"]),
+  details: z.string().trim().min(10).max(1000),
+}).strict();
 const endpoint = "https://overpass-api.de/api/interpreter";
 
 function coordinate(value: string | undefined, min: number, max: number): number {
@@ -33,7 +38,9 @@ function osmFacilities(data: unknown): Facility[] {
   return elements.flatMap((element) => {
     const tags = element.tags ?? {}; const type = classify(tags); const point = element.center ?? (element.lat !== undefined && element.lon !== undefined ? { lat: element.lat, lon: element.lon } : undefined);
     if (!type || !point) return [];
-    return [{ id: `osm-${element.type[0]}${element.id}`, name: tags.name?.trim() || `Unnamed ${type} facility`, type, address: [tags["addr:street"], tags["addr:city"], tags["addr:suburb"]].filter(Boolean).join(", ") || "Address not provided", latitude: point.lat, longitude: point.lon, source: "OpenStreetMap" as const, verified: false, ...(tags.phone ? { phone: tags.phone } : {}), ...(tags.website ? { website: tags.website } : {}) }];
+    const specialties = (tags["healthcare:speciality"] ?? "").split(/[;,]/).map((item) => item.trim()).filter(Boolean);
+    const services = [...specialties, ...(tags["healthcare"] === "maternity" ? ["Maternity care"] : []), ...(tags.emergency === "yes" ? ["Emergency services"] : [])];
+    return [{ id: `osm-${element.type[0]}${element.id}`, name: tags.name?.trim() || `Unnamed ${type} facility`, type, address: [tags["addr:street"], tags["addr:city"], tags["addr:suburb"]].filter(Boolean).join(", ") || "Address not provided", latitude: point.lat, longitude: point.lon, source: "OpenStreetMap" as const, verified: false, lastUpdated: new Date().toISOString(), ...(services.length ? { services } : {}), ...(tags.phone ? { phone: tags.phone } : {}), ...(tags.website ? { website: tags.website } : {}) }];
   });
 }
 function query(lat: number, lon: number, radiusM: number, id?: { type: string; id: number }): string {
@@ -122,7 +129,7 @@ export function createHealthcareRoutes(options: Options = {}) {
     let local: Facility[] = [];
     try { local = await curated(getDb(c.env, options), lat, lon, radiusM, category); } catch { /* Continue with OpenStreetMap results. */ }
     const term = q.toLocaleLowerCase();
-    const facilities = [...local, ...osm].filter((f) => (!category || f.type === category) && (!term || `${f.name} ${f.type} ${f.address}`.toLocaleLowerCase().includes(term))).slice(0, 100);
+    const facilities = [...local, ...osm].filter((f) => (!category || f.type === category) && (!term || `${f.name} ${f.type} ${f.address} ${(f.services ?? []).join(" ")}`.toLocaleLowerCase().includes(term))).slice(0, 100);
     if (sourceError && facilities.length === 0) throw sourceError;
     return success(c, { facilities, center: { latitude: qLat, longitude: qLon }, radiusMeters: radiusM });
   });
@@ -137,6 +144,30 @@ export function createHealthcareRoutes(options: Options = {}) {
     const match = /^osm-([nwr])(\d+)$/.exec(id); if (!match) throw new HttpError(400, "INVALID_FACILITY_ID", "The facility id is invalid.");
     const data = await cached(c.req.raw, 300, async () => osmFacilities(await overpass(options.fetcher ?? fetch, query(0, 0, 0, { type: ({ n: "node", w: "way", r: "relation" })[match[1]]!, id: Number(match[2]) }))), options.cache);
     return success(c, { facility: data[0] ?? null });
+  });
+  app.post("/healthcare/:id/report", async (c) => {
+    const ip = c.req.header("cf-connecting-ip") ?? "local-client";
+    const allowed = options.reportRateLimiter
+      ? await options.reportRateLimiter(ip, c.env)
+      : (await c.env.LISTING_REPORT_LIMITER.limit({ key: ip })).success;
+    if (!allowed) throw new HttpError(429, "REPORT_RATE_LIMITED", "Too many reports were submitted. Please wait and try again.");
+
+    const id = c.req.param("id");
+    const uuid = id.startsWith("matcare-") ? id.slice("matcare-".length) : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(uuid)) {
+      throw new HttpError(400, "INVALID_FACILITY_ID", "Only MatCare-curated facility listings can be reported here.");
+    }
+    const report = await readJson(c, listingReportSchema);
+    if (!c.env.DATABASE_URL) throw new HttpError(503, "DATABASE_NOT_CONFIGURED", "The facility report service is not available right now.");
+    const db = (options.databaseFactory ?? createDatabase)(c.env.DATABASE_URL);
+    const inserted = await db.query<{ id: string }>(
+      `INSERT INTO healthcare_listing_reports (facility_id, facility_name, category, details)
+       SELECT id, name, $2, $3 FROM healthcare_facilities WHERE id = $1::uuid AND active = TRUE
+       RETURNING id::text`,
+      [uuid, report.category, report.details],
+    );
+    if (!inserted.rows[0]) throw new HttpError(404, "FACILITY_NOT_FOUND", "This facility listing is no longer available.");
+    return success(c, { received: true }, "Thank you. MatCare received your listing report.", 201);
   });
   return app;
 }

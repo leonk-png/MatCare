@@ -3,13 +3,14 @@ import { createApp } from "../src/app.js";
 import type { Database } from "../src/types/context.js";
 import type { StorageService } from "../src/services/storage.js";
 
-const ENV = { APP_ENV: "test", API_VERSION: "1", CORS_ORIGINS: "", DATABASE_URL: "postgres://test", AUTH_JWT_ISSUER: "https://issuer.example", AUTH_JWT_JWKS_URL: "https://issuer.example/jwks" } as unknown as Env;
+const ENV = { APP_ENV: "test", API_VERSION: "1", CORS_ORIGINS: "", DATABASE_URL: "postgres://test", AUTH_JWT_ISSUER: "https://issuer.example", AUTH_JWT_AUDIENCE: "https://api.example", AUTH_JWT_JWKS_URL: "https://issuer.example/jwks" } as unknown as Env;
 type StoredRecord = { id: string; user_id: string; storage_key: string; title: string; record_type: string; original_filename: string; mime_type: string; file_size: number; uploaded_at: string; deleted_at: string | null };
 
 class RecordDatabase implements Database {
   calls: Array<{ text: string; params: unknown[] }> = [];
   records = new Map<string, StoredRecord>();
   failInsert = false;
+  failMetadataDelete = false;
 
   async query<Row>(text: string, params: unknown[] = []): Promise<{ rows: Row[] }> {
     this.calls.push({ text, params });
@@ -22,6 +23,10 @@ class RecordDatabase implements Database {
       this.records.set(row.id, row);
       const metadata = { id: row.id, pregnancy_profile_id: null, title: row.title, record_type: row.record_type, uploaded_at: row.uploaded_at, created_at: row.uploaded_at, updated_at: row.uploaded_at, original_filename: row.original_filename, mime_type: row.mime_type, file_size: row.file_size };
       rows = [metadata];
+    } else if (text.includes("DELETE FROM health_records")) {
+      if (this.failMetadataDelete) throw new Error("database unavailable");
+      const row = this.records.get(String(params[0]));
+      if (row && row.user_id === params[1] && row.deleted_at !== null) this.records.delete(row.id);
     } else if (text.includes("UPDATE health_records")) {
       const row = this.records.get(String(params[0]));
       if (row && row.user_id === params[1]) { row.deleted_at = row.deleted_at ?? "2026-11-06T10:00:00.000Z"; rows = [{ storage_key: row.storage_key }]; }
@@ -45,6 +50,7 @@ class MemoryStorage implements StorageService {
   async upload(key: string, bytes: Uint8Array): Promise<void> { if (this.failUpload) throw new Error("R2 down"); this.objects.set(key, bytes); }
   async download(key: string) { const bytes = this.objects.get(key); return bytes ? { body: new Blob([new Uint8Array(bytes).buffer]).stream(), httpMetadata: { contentType: "image/jpeg" } } : null; }
   async delete(key: string): Promise<void> { if (this.failDelete) throw new Error("R2 down"); this.objects.delete(key); }
+  async deletePrefix(prefix: string): Promise<void> { for (const key of [...this.objects.keys()]) if (key.startsWith(prefix)) await this.delete(key); }
 }
 
 function multipartRequest(fields: Record<string, string>, file?: { name: string; type: string; bytes: Uint8Array }): RequestInit {
@@ -136,6 +142,7 @@ describe("private health records", () => {
     expect((await request("/health-records?page=2&pageSize=1&category=scan")).status).toBe(200);
     expect((await request(`/health-records/${recordId}`, { method: "DELETE" })).status).toBe(200);
     expect(storage.objects.size).toBe(0);
+    expect(db.records.has(recordId)).toBe(false);
     const scopedQueries = db.calls.filter((call) => call.text.includes("health_records"));
     expect(scopedQueries.filter((call) => /SELECT|UPDATE/.test(call.text)).every((call) => call.text.includes("user_id"))).toBe(true);
   });
@@ -151,5 +158,13 @@ describe("private health records", () => {
     storage.failDelete = true;
     expect((await request(`/health-records/${recordId}`, { method: "DELETE" })).status).toBe(503);
     expect((await request(`/health-records/${recordId}`, { method: "DELETE" })).status).toBe(503);
+    storage.failDelete = false;
+    db.failMetadataDelete = true;
+    expect((await request(`/health-records/${recordId}`, { method: "DELETE" })).status).toBe(503);
+    expect(db.records.get(recordId)?.deleted_at).not.toBeNull();
+    db.failMetadataDelete = false;
+    expect((await request(`/health-records/${recordId}`, { method: "DELETE" })).status).toBe(200);
+    expect(db.records.has(recordId)).toBe(false);
+    expect(storage.objects.size).toBe(0);
   });
 });

@@ -191,6 +191,11 @@ export function createHealthRecordRoutes(
     if (!record) throw new HttpError(404, "NOT_FOUND", "Health record not found.");
     try { await storageFactory(c).delete(record.storage_key); }
     catch { throw new HttpError(503, "FILE_DELETE_PENDING", "The document was hidden, but storage cleanup could not finish. Retry deletion later."); }
+    try {
+      await db.query("DELETE FROM health_records WHERE id = $1 AND user_id = $2 AND deleted_at IS NOT NULL", [id, userId]);
+    } catch {
+      throw new HttpError(503, "RECORD_DELETE_PENDING", "The file was removed, but its details could not be cleared. Retry deletion later.");
+    }
     return success(c, { id, deleted: true }, "Document permanently deleted");
   });
   return routes;

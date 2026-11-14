@@ -6,6 +6,7 @@ const ENV = {
   API_VERSION: "1",
   CORS_ORIGINS: "",
   AUTH_JWT_ISSUER: "https://issuer.example",
+  AUTH_JWT_AUDIENCE: "https://api.example",
   AUTH_JWT_JWKS_URL: "https://issuer.example/.well-known/jwks.json",
   GEMINI_API_KEY: "test-secret",
   GEMINI_MODEL: "gemini-test-model",

@@ -1,14 +1,14 @@
 # MatCare Cloudflare Worker API
 
-This folder contains the Cloudflare Worker API. It runs on Cloudflare Workers, uses Hono
-for routing, and connects to the existing Neon PostgreSQL schema with Neon’s
-serverless driver. The current Neon Function under the repository root remains
-separate and unchanged.
+This folder contains MatCare's Cloudflare Worker API. It runs on Cloudflare
+Workers, uses Hono for routing, and connects to Neon PostgreSQL with Neon's
+serverless driver. The root Neon CLI configuration is a separate development
+tool; it is not the API used by the Flutter app.
 
 ## Requirements
 
 - Node.js 20 or later and npm
-- A Neon database with `database/migrations/001` through `006` applied
+- A Neon database with `database/migrations/001` through `012` applied
 - Separate private R2 buckets for development and production
 - A Cloudflare account for deployment (not needed for local tests)
 
@@ -34,10 +34,12 @@ checks do not use it. Replace the placeholder with a Neon pooled connection
 string before testing any authenticated, database-backed endpoint.
 
 It returns `success`, `data.status`, `data.environment`, and `data.version`. It
-does not query the database. Protected routes return HTTP 503 until both identity provider
-JWT public settings (`AUTH_JWT_ISSUER` and `AUTH_JWT_JWKS_URL`) are configured
-in `wrangler.jsonc` under `vars`. For local identity provider development, use a dedicated
-local Wrangler environment or local variables; never add credentials to source.
+does not query the database. Protected routes return HTTP 503 until identity provider
+JWT settings (`AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, and `AUTH_JWT_JWKS_URL`) are configured
+for deployment in `wrangler.jsonc` under `vars`. Development defaults are empty and fail
+closed. To test protected routes locally, supply your own provider's values using Wrangler
+`--var` arguments or a dedicated local config; never commit project-specific endpoints or
+credentials. The public care-locator routes and health check remain available without auth.
 
 ## Routes
 
@@ -59,6 +61,7 @@ All responses use `{ success, data, message }` for success and
 | GET | `/api/health-records/:id` | Authenticated | Owner-only metadata |
 | GET | `/api/health-records/:id/download` | Authenticated | Streams the private file after ownership verification |
 | DELETE | `/api/health-records/:id` | Authenticated | Soft-hides metadata, then permanently deletes the R2 object |
+| POST | `/api/healthcare/:id/report` | Public | Validates and rate-limits reports for MatCare-curated listings; OSM listings use the upstream note editor |
 | POST | `/api/ai/chat` | Authenticated | Educational Gemini response; bounded input/context and per-user rate limit |
 | GET, PUT | `/api/health/profile-details` | Authenticated | Blood type, height, allergies, pre-existing conditions, emergency contacts |
 | GET | `/api/health/vitals` | Authenticated | Recent summary of BP, weight, mood, symptoms, and kicks |
@@ -68,10 +71,10 @@ All responses use `{ success, data, message }` for success and
 | GET, POST | `/api/health/symptoms` | Authenticated | Owner-scoped symptom logs |
 | GET, POST | `/api/health/kicks` | Authenticated | Owner-scoped kick counter logs |
 | GET, POST | `/api/health/contractions` | Authenticated | Owner-scoped contraction timer logs |
-| GET | `/api/subscription` | Authenticated | Current active/trialing user subscription status |
-| POST | `/api/subscription/checkout` | Authenticated | Initiate subscription checkout session |
-| POST | `/api/subscription/cancel` | Authenticated | Cancel active user subscription |
-| POST | `/api/subscription/webhook` | Public | Provider webhook ingestion for subscription status |
+| GET | `/api/subscription` | Authenticated | Returns 503 until a payment provider is configured; no subscription status is reported |
+| POST | `/api/subscription/checkout` | Authenticated | Returns 503 until a payment provider integration is configured |
+| POST | `/api/subscription/cancel` | Authenticated | Returns 503 until a payment provider integration is configured |
+| POST | `/api/subscription/webhook` | Public | Returns 503 until a provider and signed-webhook verification are configured; does not write subscription state |
 
 
 POST/PUT bodies are JSON. Appointment dates and pregnancy dates use
@@ -91,7 +94,7 @@ npx wrangler secret put DATABASE_URL
 For the production environment, add the database secret to its separately
 named Worker with `npx wrangler secret put DATABASE_URL --env production`.
 
-`APP_ENV`, `API_VERSION`, `CORS_ORIGINS`, and the identity provider issuer/JWKS URLs are
+`APP_ENV`, `API_VERSION`, `CORS_ORIGINS`, and the identity provider issuer, audience, and JWKS URL are
 non-secret Worker variables in `wrangler.jsonc`. Restrict `CORS_ORIGINS` to the
 web clients you actually host. Native Flutter requests do not rely on CORS.
 The identity provider secret key is not used for verifying JWTs and is deliberately not a
@@ -111,9 +114,13 @@ enabled. The `production` environment uses a separate
 before creating or deploying either resource. Keep both buckets private; do not
 configure an R2 custom domain or public bucket access.
 
-For authenticated calls, Phase 4 must provide identity provider’s issuer and JWKS URL and
-configure a identity provider JWT template named `matcare-api` with an email claim. The
-Worker verifies signature, issuer, expiry, and token subject. The database
+For authenticated calls, set issuer to the Clerk instance URL, audience to
+`matcare-api`, and JWKS URL to the Clerk instance's `/.well-known/jwks.json`.
+The Flutter client requests the Clerk JWT template named `matcare-api`. The
+template must include `aud: "matcare-api"`, `email: "{{user.primary_email_address}}"`,
+and `name: "{{user.full_name}}"`. The Worker verifies signature, issuer, audience,
+expiry, and token subject. Before production, verify a token minted by the configured Clerk
+instance contains these claims and that its `iss` and `aud` match these values. The database
 identity always comes from that verified subject; request bodies cannot select
 a user id. Until configuration is present, protected routes fail closed.
 
@@ -126,26 +133,36 @@ npm run lint
 npm run dev
 ```
 
-To deploy, set the Cloudflare account with `npx wrangler login`, configure the
-production Worker variables and `DATABASE_URL` secret, then run:
+To deploy production, set the Cloudflare account with `npx wrangler login`,
+configure the production Worker variables and secrets, then run. The script
+explicitly targets the `production` environment and its separate R2 bucket:
 
 ```sh
 npm run deploy
 ```
+
+`npm run deploy:dev` explicitly deploys the top-level development Worker. Review
+its bindings before use; it targets the development R2 bucket and rate limits.
+Production issuer, audience, JWKS, and CORS variables are intentionally blank in the
+checked-in config; set the owner-approved production values before enabling
+protected routes. A dry run packages code and displays bindings but does not
+validate credentials, provider connectivity, or production service behavior.
 
 `wrangler.jsonc` enables Worker logs and sampled traces. No production secret,
 database migration, or deployment is performed by these setup instructions.
 
 ## Current limitations
 
-- Phase 4 must configure identity provider’s JWT template and production issuer/JWKS URLs.
+- Production Clerk issuer, audience, and JWKS values must be configured and checked
+  against a real staging token before protected routes are enabled.
 - Flutter API repositories are available but existing screens still use local
   repositories by default. Supply `MATCARE_API_BASE_URL` to Flutter and pass a
-  valid identity provider session token before opting into the Worker repositories.
+  valid Clerk `matcare-api` token before opting into the Worker repositories.
 - The Phase 2 schema has no fields for maternal measurements, allergies,
   medications, or health conditions. These remain local and are not sent here.
 - The schema has no separate appointment provider/facility fields; the API maps
   the app’s provider to `appointment_type` and facility to `location`.
 - Email must be present in the identity provider JWT on first profile creation because the
   existing `users.email` column is required. This can be revisited in Phase 4.
+- Subscription reads, checkout, cancellation, and webhooks fail closed. Choose and integrate a payment provider, verify webhook signatures, and reconcile any existing subscription rows before enabling these routes. The previous mock checkout path could grant active status without payment; it has been removed.
 - No remote account, Neon, identity provider or Cloudflare resource was changed.

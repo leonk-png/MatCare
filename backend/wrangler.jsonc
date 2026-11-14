@@ -9,8 +9,9 @@
     "APP_ENV": "development",
     "API_VERSION": "1",
     "CORS_ORIGINS": "http://localhost:3000,http://localhost:8080",
-    "AUTH_JWT_ISSUER": "https://ep-aged-water-be80ztc2.neonauth.c-9.us-east-2.aws.neon.tech",
-    "AUTH_JWT_JWKS_URL": "https://ep-aged-water-be80ztc2.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth/.well-known/jwks.json",
+    "AUTH_JWT_ISSUER": "https://evolved-mule-466.clerk.accounts.dev",
+    "AUTH_JWT_AUDIENCE": "matcare-api",
+    "AUTH_JWT_JWKS_URL": "https://evolved-mule-466.clerk.accounts.dev/.well-known/jwks.json",
     "MAX_UPLOAD_BYTES": "15728640",
     "GEMINI_MODEL": "gemini-3.8-flash"
   },
@@ -19,6 +20,7 @@
   ],
   "ratelimits": [
     { "name": "HEALTHCARE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LISTING_REPORT_LIMITER", "namespace_id": "1007", "simple": { "limit": 5, "period": 60 } },
     { "name": "AI_CHAT_LIMITER", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } },
     { "name": "NOTIFICATION_LIMITER", "namespace_id": "1005", "simple": { "limit": 5, "period": 60 } }
   ],
@@ -30,6 +32,7 @@
         "API_VERSION": "1",
         "CORS_ORIGINS": "",
         "AUTH_JWT_ISSUER": "",
+        "AUTH_JWT_AUDIENCE": "",
         "AUTH_JWT_JWKS_URL": "",
         "MAX_UPLOAD_BYTES": "15728640",
         "GEMINI_MODEL": "gemini-3.8-flash"
@@ -39,6 +42,7 @@
       ],
       "ratelimits": [
         { "name": "HEALTHCARE_LIMITER", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } },
+        { "name": "LISTING_REPORT_LIMITER", "namespace_id": "1008", "simple": { "limit": 5, "period": 60 } },
         { "name": "AI_CHAT_LIMITER", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } },
         { "name": "NOTIFICATION_LIMITER", "namespace_id": "1006", "simple": { "limit": 5, "period": 60 } }
       ],

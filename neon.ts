@@ -1,8 +1,8 @@
 import { defineConfig } from "@neon/config/v1";
 
 export default defineConfig({
-  // Managed Better Auth is enabled for MatCare email/password sign-up.
-  auth: true,
+  // MatCare uses Clerk for identity; Neon is only used for database/realtime.
+  auth: false,
   preview: { realtime: true },
   functions: {
     matcareapi: {
