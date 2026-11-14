@@ -10,7 +10,9 @@ import '../models/care_facility.dart';
 // an explicit HTTPS URL, enforced by _validateBaseUrl below.
 const _apiBaseUrl = String.fromEnvironment(
   'MATCARE_API_BASE_URL',
-  defaultValue: kReleaseMode ? '' : 'http://localhost:8787',
+  // Match the local Worker's explicit IPv4 bind. `localhost` may resolve to
+  // IPv6 first on some Windows/browser setups while Wrangler listens on IPv4.
+  defaultValue: kReleaseMode ? '' : 'http://127.0.0.1:8787',
 );
 final http.Client _sharedLocatorHttpClient = http.Client();
 
@@ -112,8 +114,8 @@ class CareLocatorRepository {
     } on Exception {
       throw CareLocatorException(
         'The care directory could not be reached. Check your connection and '
-        'try again. If you are running MatCare locally, start the API with '
-        '`npm run dev` from the backend folder.',
+        'try again. If you are running MatCare locally, start the API from '
+        'the project root with `npm run dev`.',
       );
     }
     final body = _json(response);

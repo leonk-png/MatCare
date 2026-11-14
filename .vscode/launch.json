@@ -10,7 +10,7 @@
       "preLaunchTask": "MatCare: prepare app",
       "toolArgs": [
         "--dart-define-from-file=config/flutter_auth_defines.json",
-        "--dart-define=MATCARE_API_BASE_URL=http://localhost:8787"
+        "--dart-define=MATCARE_API_BASE_URL=http://127.0.0.1:8787"
       ]
     }
   ]
