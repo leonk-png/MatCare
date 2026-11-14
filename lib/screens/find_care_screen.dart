@@ -27,11 +27,11 @@ class FindCareScreen extends StatefulWidget {
 class _FindCareScreenState extends State<FindCareScreen> {
   final _mapController = MapController();
   final _search = TextEditingController();
-  Timer? _mapSearchDebounce;
   late final CareLocatorRepository _repository =
       widget.repository ?? CareLocatorRepository();
   late final Future<vt.Style> _style = vt.StyleReader(uri: _mapStyle).read();
   LatLng _center = _nairobi;
+  LatLng? _resultsCenter;
   LatLng? _deviceLocation;
   List<CareFacility> _facilities = const [];
   CareFacilityType? _filter;
@@ -39,7 +39,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
   CareRoute? _route;
   bool _loading = false;
   bool _routeLoading = false;
-  bool _mapVisible = true;
+  bool _mapVisible = false;
+  bool _mapSearchPending = false;
   String? _error;
   int _searchRequest = 0;
 
@@ -51,7 +52,6 @@ class _FindCareScreenState extends State<FindCareScreen> {
 
   @override
   void dispose() {
-    _mapSearchDebounce?.cancel();
     unawaited(_style.then((style) => style.dispose(), onError: (Object _) {}));
     _search.dispose();
     _mapController.dispose();
@@ -76,11 +76,29 @@ class _FindCareScreenState extends State<FindCareScreen> {
         radiusMeters: 10000,
       );
       if (mounted && request == _searchRequest) {
+        final sortedValues = [...values]
+          ..sort((a, b) {
+            final aDistance = Geolocator.distanceBetween(
+              center.latitude,
+              center.longitude,
+              a.latitude,
+              a.longitude,
+            );
+            final bDistance = Geolocator.distanceBetween(
+              center.latitude,
+              center.longitude,
+              b.latitude,
+              b.longitude,
+            );
+            return aDistance.compareTo(bDistance);
+          });
         setState(() {
-          _facilities = values;
+          _facilities = sortedValues;
+          _resultsCenter = center;
           _loading = false;
           _selected = null;
           _route = null;
+          _mapSearchPending = false;
         });
       }
     } catch (error) {
@@ -120,8 +138,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
       setState(() {
         _deviceLocation = LatLng(position.latitude, position.longitude);
         _center = _deviceLocation!;
+        _mapSearchPending = false;
       });
-      _mapController.move(_center, 13);
+      if (_mapVisible) _mapController.move(_center, 13);
       await _load();
     } catch (_) {
       _message('Could not get your location. You can search the map manually.');
@@ -168,6 +187,15 @@ class _FindCareScreenState extends State<FindCareScreen> {
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
       _message('Could not open a navigation app.');
+    }
+  }
+
+  Future<void> _callFacility(CareFacility facility) async {
+    final phone = facility.phone?.trim();
+    if (phone == null || phone.isEmpty) return;
+    final launched = await launchUrl(Uri(scheme: 'tel', path: phone));
+    if (!launched && mounted) {
+      _message('Could not open the phone app.');
     }
   }
 
@@ -266,26 +294,41 @@ class _FindCareScreenState extends State<FindCareScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.explore_outlined,
-                        size: 14,
-                        color: MatCareTheme.blushPink,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Showing facilities within 10 km of ${_center == _nairobi ? 'Nairobi' : 'your selected area'}',
-                          style: TextStyle(
-                            color: MatCareTheme.mutedColor(context).withValues(
-                              alpha: 0.85,
-                            ),
-                            fontSize: 11,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      Text(
+                        _loading && _facilities.isEmpty
+                            ? 'Finding nearby care…'
+                            : '${_facilities.length} ${_facilities.length == 1 ? 'facility' : 'facilities'}',
+                        style: TextStyle(
+                          color: MatCareTheme.textColor(context),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                         ),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.explore_outlined,
+                            size: 13,
+                            color: MatCareTheme.blushPink,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              'Within 10 km of ${_resultsCenter == null || _resultsCenter == _nairobi ? 'Nairobi' : 'your selected area'}',
+                              style: TextStyle(
+                                color: MatCareTheme.mutedColor(context)
+                                    .withValues(alpha: 0.85),
+                                fontSize: 10.5,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -326,12 +369,21 @@ class _FindCareScreenState extends State<FindCareScreen> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Facility directory only · not emergency dispatch. Tap SOS for urgent help.',
+                style: TextStyle(
+                  color: MatCareTheme.mutedColor(context).withValues(alpha: 0.8),
+                  fontSize: 10.5,
+                ),
+              ),
+            ),
+          ),
           Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? _errorView()
-                : _content(),
+            child: _content(),
           ),
         ],
       ),
@@ -400,153 +452,250 @@ class _FindCareScreenState extends State<FindCareScreen> {
   );
 
   Widget _filters() {
-    final types = [
+    final types = <CareFacilityType?>[
       null,
       CareFacilityType.hospital,
       CareFacilityType.maternityClinic,
-      CareFacilityType.pharmacy,
       CareFacilityType.clinic,
-      CareFacilityType.doctor,
+      CareFacilityType.pharmacy,
     ];
 
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: types.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final type = types[i];
-          final label = type == null ? 'All' : type.label;
-          final isSelected = _filter == type;
-          final color = type == null
-              ? MatCareTheme.primaryPink
-              : _facilityColor(type);
-          final icon = type == null ? Icons.apps_rounded : _facilityIcon(type);
-
-          return Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () {
-                setState(() => _filter = type);
-                _load();
-              },
-              borderRadius: BorderRadius.circular(14),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? color.withValues(alpha: 0.22)
-                      : MatCareTheme.secondarySurfaceColor(context),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isSelected ? color : MatCareTheme.borderColor(context),
-                    width: isSelected ? 1.5 : 1.0,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      icon,
-                      size: 14,
-                      color: isSelected ? color : MatCareTheme.mutedColor(context),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final type in types) _categoryChip(type, type?.label ?? 'All'),
+          Builder(
+            builder: (context) {
+              final doctorSelected = _filter == CareFacilityType.doctor;
+              return PopupMenuButton<CareFacilityType>(
+                tooltip: 'More facility types',
+                onSelected: (type) => _setFilter(type),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: CareFacilityType.doctor,
+                    child: Row(
+                      children: [
+                        Icon(_facilityIcon(CareFacilityType.doctor), size: 18),
+                        const SizedBox(width: 8),
+                        const Text('Doctor'),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: isSelected
-                            ? MatCareTheme.white
-                            : MatCareTheme.mutedColor(context),
-                        fontSize: 12,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                  ),
+                ],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: doctorSelected
+                          ? MatCareTheme.warning.withValues(alpha: 0.20)
+                          : MatCareTheme.secondarySurfaceColor(context),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: doctorSelected
+                            ? MatCareTheme.warning
+                            : MatCareTheme.borderColor(context),
+                        width: doctorSelected ? 1.5 : 1,
                       ),
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          doctorSelected
+                              ? _facilityIcon(CareFacilityType.doctor)
+                              : Icons.more_horiz_rounded,
+                          size: 14,
+                          color: doctorSelected
+                              ? MatCareTheme.warning
+                              : MatCareTheme.mutedColor(context),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          doctorSelected ? 'Doctor' : 'More',
+                          style: TextStyle(
+                            color: doctorSelected
+                                ? MatCareTheme.white
+                                : MatCareTheme.mutedColor(context),
+                            fontSize: 12,
+                            fontWeight: doctorSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ],
       ),
     );
   }
 
-  Widget _content() {
-    if (_facilities.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: MatCareTheme.primaryPink.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+  Widget _categoryChip(CareFacilityType? type, String label) {
+    final isSelected = _filter == type;
+    final color = type == null ? MatCareTheme.primaryPink : _facilityColor(type);
+    final icon = type == null ? Icons.apps_rounded : _facilityIcon(type);
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _setFilter(type),
+          borderRadius: BorderRadius.circular(14),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? color.withValues(alpha: 0.22)
+                  : MatCareTheme.secondarySurfaceColor(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isSelected ? color : MatCareTheme.borderColor(context),
+                width: isSelected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 14,
+                  color: isSelected ? color : MatCareTheme.mutedColor(context),
                 ),
-                child: const Icon(
-                  Icons.location_searching_rounded,
-                  size: 32,
-                  color: MatCareTheme.primaryPink,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'No facilities found in this area.',
-                style: MatCareTheme.headlineWhite(fontSize: 18).copyWith(color: MatCareTheme.textColor(context)),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Try broadening your search or search around your current location.',
-                textAlign: TextAlign.center,
-                style: MatCareTheme.bodySecondary.copyWith(color: MatCareTheme.mutedColor(context)),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _useLocation,
-                icon: const Icon(Icons.my_location_rounded, size: 16),
-                label: const Text('Search near me'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: MatCareTheme.primaryPink,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: isSelected
+                        ? MatCareTheme.white
+                        : MatCareTheme.mutedColor(context),
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
+
+  void _setFilter(CareFacilityType? type) {
+    if (_filter == type) return;
+    setState(() => _filter = type);
+    _load();
+  }
+
+  Widget _content() {
+    if (_loading && _facilities.isEmpty && !_mapVisible) {
+      return const Center(child: CircularProgressIndicator());
     }
     return Column(
       children: [
+        if (_error != null && _facilities.isNotEmpty) _errorBanner(),
+        if (_loading && _facilities.isNotEmpty)
+          const LinearProgressIndicator(minHeight: 2),
         if (_mapVisible)
-          Expanded(flex: 6, child: _map())
-        else
-          const SizedBox.shrink(),
+          Expanded(flex: 6, child: _map()),
         if (_mapVisible) const SizedBox(height: 8),
         Expanded(
           flex: _mapVisible ? 4 : 10,
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            itemCount: _facilities.length,
-            itemBuilder: (_, i) => _facilityCard(_facilities[i]),
-          ),
+          child: _facilities.isEmpty
+              ? (_loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : (_error == null ? _emptyView() : _errorView()))
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  itemCount: _facilities.length,
+                  itemBuilder: (_, i) => _facilityCard(_facilities[i]),
+                ),
         ),
       ],
     );
   }
+
+  Widget _emptyView() => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.location_searching_rounded,
+            size: 38,
+            color: MatCareTheme.primaryPink,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            _search.text.trim().isEmpty && _filter == null
+                ? 'No facilities found nearby.'
+                : 'No facilities match this search.',
+            textAlign: TextAlign.center,
+            style: MatCareTheme.headlineWhite(fontSize: 17).copyWith(
+              color: MatCareTheme.textColor(context),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Try another search, change the filters, or search near your current location.',
+            textAlign: TextAlign.center,
+            style: MatCareTheme.bodySecondary.copyWith(
+              color: MatCareTheme.mutedColor(context),
+            ),
+          ),
+          if (_search.text.isNotEmpty || _filter != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                _search.clear();
+                setState(() => _filter = null);
+                _load();
+              },
+              icon: const Icon(Icons.clear_all_rounded, size: 16),
+              label: const Text('Clear search and filters'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  Widget _errorBanner() => Material(
+    color: MatCareTheme.emergency.withValues(alpha: 0.10),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off_outlined, size: 17, color: MatCareTheme.emergency),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _facilities.isEmpty
+                  ? 'Could not load facilities. ${_error!}'
+                  : 'Could not refresh results. Showing the last loaded facilities.',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: MatCareTheme.textColor(context),
+                fontSize: 11,
+              ),
+            ),
+          ),
+          TextButton(onPressed: _load, child: const Text('Retry')),
+        ],
+      ),
+    ),
+  );
 
   Widget _map() => FutureBuilder<vt.Style>(
     future: _style,
@@ -570,16 +719,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 minZoom: 3,
                 maxZoom: 19,
                 onTap: (_, _) => setState(() => _selected = null),
-                onPositionChanged: (position, _) {
+                onPositionChanged: (position, hasGesture) {
                   _center = position.center;
-                  if (_mapVisible) {
-                    _mapSearchDebounce?.cancel();
-                    _mapSearchDebounce = Timer(
-                      const Duration(milliseconds: 450),
-                      () {
-                        if (mounted) _load();
-                      },
-                    );
+                  if (hasGesture && !_mapSearchPending && mounted) {
+                    setState(() => _mapSearchPending = true);
                   }
                 },
               ),
@@ -702,32 +845,32 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 ],
               ),
             ),
-            Positioned(
-              left: 12,
-              top: 12,
-              child: FilledButton.icon(
-                onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.search_rounded, size: 16),
-                label: const Text(
-                  'Search this area',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: MatCareTheme.secondarySurfaceColor(context).withValues(
-                    alpha: 0.90,
+            if (_mapSearchPending)
+              Positioned(
+                left: 12,
+                top: 12,
+                child: FilledButton.icon(
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.search_rounded, size: 16),
+                  label: const Text(
+                    'Search this area',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
-                  foregroundColor: MatCareTheme.white,
-                  side: BorderSide(color: MatCareTheme.borderColor(context)),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MatCareTheme.secondarySurfaceColor(context)
+                        .withValues(alpha: 0.95),
+                    foregroundColor: MatCareTheme.white,
+                    side: BorderSide(color: MatCareTheme.borderColor(context)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
-            ),
             if (_selected != null)
               Positioned(
                 left: 12,
@@ -763,8 +906,6 @@ class _FindCareScreenState extends State<FindCareScreen> {
           icon: Icon(icon, size: 18, color: MatCareTheme.white),
         ),
       );
-
-  LatLng get _origin => _center;
 
   Widget _selectedMapCard(CareFacility f) {
     final color = _facilityColor(f.type);
@@ -889,30 +1030,26 @@ class _FindCareScreenState extends State<FindCareScreen> {
 
   Widget _errorView() => Center(
     child: Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: MatCareTheme.secondarySurfaceColor(context),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.cloud_off_rounded,
-              size: 28,
-              color: MatCareTheme.mutedColor(context),
-            ),
+          Icon(
+            Icons.cloud_off_rounded,
+            size: 28,
+            color: MatCareTheme.mutedColor(context),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           Text(
             _error!,
             textAlign: TextAlign.center,
-            style: MatCareTheme.bodyText.copyWith(color: MatCareTheme.mutedColor(context)),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: MatCareTheme.bodyText.copyWith(
+              color: MatCareTheme.mutedColor(context),
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _load,
             icon: const Icon(Icons.refresh_rounded, size: 16),
@@ -1133,6 +1270,13 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
+                    if (f.phone != null && f.phone!.trim().isNotEmpty)
+                      IconButton(
+                        tooltip: 'Call ${f.name}',
+                        onPressed: () => _callFacility(f),
+                        icon: const Icon(Icons.call_outlined, size: 18),
+                        visualDensity: VisualDensity.compact,
+                      ),
                     TextButton.icon(
                       onPressed: () {
                         setState(() => _selected = f);
@@ -1183,9 +1327,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
   }
 
   String _distance(CareFacility f) {
+    final origin = _resultsCenter ?? _center;
     final meters = Geolocator.distanceBetween(
-      _origin.latitude,
-      _origin.longitude,
+      origin.latitude,
+      origin.longitude,
       f.latitude,
       f.longitude,
     );
