@@ -14,6 +14,7 @@ import '../l10n/app_localizations.dart';
 import '../repositories/health_records_repository.dart';
 import '../repositories/matcare_repositories.dart';
 import '../services/clerk_auth_service.dart';
+import '../services/health_records_cache.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
 
@@ -147,10 +148,15 @@ class _HealthScreenState extends State<HealthScreen>
       final repo = _resolveAppointmentRepository();
       Future<List<AppointmentItem>> loadAppointments() async {
         try {
-          return await repo.listAppointments();
+          final appointments = await repo.listAppointments();
+          if (repo is WorkerAppointmentRepository) {
+            await MaternalHealthStorage.cacheRemoteAppointments(appointments);
+            return await MaternalHealthStorage.getAppointments();
+          }
+          return appointments;
         } catch (_) {
           debugPrint('Failed to load remote appointments.');
-          return MaternalHealthStorage.getAppointments();
+          return await MaternalHealthStorage.getAppointments();
         }
       }
 
@@ -169,6 +175,7 @@ class _HealthScreenState extends State<HealthScreen>
         MaternalHealthStorage.getDoctorContact(),
         MaternalHealthStorage.getPregnancyDiaryEntries(),
         MaternalHealthStorage.getBumpPhotos(),
+        HealthRecordsCache.read(),
       ]);
       final appointments = localData[0] as List<AppointmentItem>;
       final bp = localData[1] as BloodPressureReading?;
@@ -184,18 +191,21 @@ class _HealthScreenState extends State<HealthScreen>
       final doctorContact = localData[11] as DoctorContact?;
       final diaryEntries = localData[12] as List<PregnancyDiaryEntry>;
       final bumpPhotos = localData[13] as List<BumpPhotoEntry>;
+      final cachedRecords = localData[14] as List<HealthRecord>;
 
-      List<HealthRecord> records = _healthRecords;
+      List<HealthRecord> records = cachedRecords;
       String? recordsError;
       final recordsRepo = _resolveHealthRecordsRepository();
       if (recordsRepo != null) {
         try {
           records = await recordsRepo.list();
+          await HealthRecordsCache.write(records);
         } catch (_) {
           recordsError = 'Could not load cloud medical documents. Check your connection and retry.';
+          records = cachedRecords;
         }
       } else {
-        records = [];
+        records = cachedRecords;
       }
 
       if (mounted) {
@@ -233,6 +243,7 @@ class _HealthScreenState extends State<HealthScreen>
     if (repository == null) return;
     try {
       final records = await repository.list();
+      await HealthRecordsCache.write(records);
       if (!mounted) return;
       setState(() {
         _healthRecords = records;
@@ -240,7 +251,10 @@ class _HealthScreenState extends State<HealthScreen>
       });
     } catch (_) {
       if (!mounted) return;
+      final cachedRecords = await HealthRecordsCache.read();
+      if (!mounted) return;
       setState(() {
+        _healthRecords = cachedRecords;
         _healthRecordsError = 'Could not load cloud medical documents. Check your connection and retry.';
       });
     }
@@ -352,7 +366,10 @@ class _HealthScreenState extends State<HealthScreen>
                           _doctorCard(),
                           const SizedBox(height: 24),
                           _sectionHeading(
-                            l10n.text('Pregnancy memories', 'Kumbukumbu za ujauzito'),
+                            l10n.text(
+                              'Pregnancy memories',
+                              'Kumbukumbu za ujauzito',
+                            ),
                             l10n.text(
                               'A private diary and bump photo gallery',
                               'Shajara ya faragha na picha za safari yako',
@@ -380,7 +397,10 @@ class _HealthScreenState extends State<HealthScreen>
                           _medicalDocumentsCard(),
                           const SizedBox(height: 24),
                           _sectionHeading(
-                            l10n.text('Preparation & support', 'Maandalizi na usaidizi'),
+                            l10n.text(
+                              'Preparation & support',
+                              'Maandalizi na usaidizi',
+                            ),
                             l10n.text(
                               'Feel ready for what comes next',
                               'Jiandae kwa hatua zinazofuata',
@@ -749,7 +769,10 @@ class _HealthScreenState extends State<HealthScreen>
                   SizedBox(height: 3),
                   Text(
                     _doctorContact?.phone ??
-                        _t('No doctor contact saved yet.', 'Bado hujahifadhi namba ya daktari.'),
+                        _t(
+                          'No doctor contact saved yet.',
+                          'Bado hujahifadhi namba ya daktari.',
+                        ),
                     style: TextStyle(color: _muted, fontSize: 12),
                   ),
                   SizedBox(height: 3),
@@ -812,7 +835,9 @@ class _HealthScreenState extends State<HealthScreen>
             child: OutlinedButton.icon(
               onPressed: _editDoctorContact,
               icon: const Icon(Icons.add_rounded),
-              label: Text(_t('Add doctor contact', 'Ongeza mawasiliano ya daktari')),
+              label: Text(
+                _t('Add doctor contact', 'Ongeza mawasiliano ya daktari'),
+              ),
             ),
           ),
         const SizedBox(height: 8),
@@ -864,7 +889,10 @@ class _HealthScreenState extends State<HealthScreen>
                 controller: nameController,
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
-                  labelText: _t('Doctor or clinic name', 'Jina la daktari au kliniki'),
+                  labelText: _t(
+                    'Doctor or clinic name',
+                    'Jina la daktari au kliniki',
+                  ),
                 ),
                 validator: (value) => value == null || value.trim().isEmpty
                     ? _t('Enter a name.', 'Weka jina.')
@@ -883,12 +911,12 @@ class _HealthScreenState extends State<HealthScreen>
                   ),
                 ),
                 validator: (value) {
-                  final digits = (value ?? '').replaceAll(
-                    RegExp(r'\D'),
-                    '',
-                  );
+                  final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
                   return digits.length < 7
-                      ? _t('Enter a valid phone number.', 'Weka nambari sahihi ya simu.')
+                      ? _t(
+                          'Enter a valid phone number.',
+                          'Weka nambari sahihi ya simu.',
+                        )
                       : null;
                 },
               ),
@@ -964,7 +992,10 @@ class _HealthScreenState extends State<HealthScreen>
         _cardTitle(
           Icons.menu_book_rounded,
           _t('Pregnancy diary', 'Shajara ya ujauzito'),
-          _t('A private space for your thoughts', 'Mahali pa faragha pa kuandika mawazo yako'),
+          _t(
+            'A private space for your thoughts',
+            'Mahali pa faragha pa kuandika mawazo yako',
+          ),
         ),
         const SizedBox(height: 10),
         if (_diaryEntries.isEmpty)
@@ -1105,8 +1136,15 @@ class _HealthScreenState extends State<HealthScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(_t('Delete this diary entry?', 'Ufute maandishi haya ya shajara?')),
-        content: Text(_t('This entry will be removed from this device.', 'Maandishi haya yatafutwa kwenye kifaa hiki.')),
+        title: Text(
+          _t('Delete this diary entry?', 'Ufute maandishi haya ya shajara?'),
+        ),
+        content: Text(
+          _t(
+            'This entry will be removed from this device.',
+            'Maandishi haya yatafutwa kwenye kifaa hiki.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -1242,7 +1280,10 @@ class _HealthScreenState extends State<HealthScreen>
             color: _background.withValues(alpha: 0.82),
             child: Text(
               DateFormat('d MMM yyyy').format(photo.createdAt),
-              style: TextStyle(color: MatCareTheme.textColor(context), fontSize: 11),
+              style: TextStyle(
+                color: MatCareTheme.textColor(context),
+                fontSize: 11,
+              ),
             ),
           ),
         ),
@@ -1700,15 +1741,18 @@ class _HealthScreenState extends State<HealthScreen>
             Icon(
               _pendingSyncCount > 0
                   ? Icons.cloud_queue_rounded
-                  : Icons.cloud_done_rounded,
+                  : Icons.phone_android_rounded,
               size: 13,
               color: _pendingSyncCount > 0 ? MatCareTheme.warning : _green,
             ),
             const SizedBox(width: 4),
             Text(
               _pendingSyncCount > 0
-                  ? '$_pendingSyncCount unsynced'
-                  : (isOnline ? 'Cloud synced' : 'Saved locally'),
+                  ? '$_pendingSyncCount waiting to sync'
+                  : _t(
+                      'Saved securely on this device',
+                      'Imehifadhiwa kwa usalama kwenye kifaa hiki',
+                    ),
               style: TextStyle(
                 color: _pendingSyncCount > 0 ? MatCareTheme.warning : _green,
                 fontSize: 10,
@@ -1944,6 +1988,17 @@ class _HealthScreenState extends State<HealthScreen>
               _healthRecordsError!,
               style: TextStyle(color: _orange, fontSize: 11, height: 1.4),
             ),
+            if (_healthRecords.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _t(
+                    'Showing the last saved document list. Uploaded files remain in private cloud storage.',
+                    'Inaonyesha orodha ya mwisho ya nyaraka iliyohifadhiwa. Faili zilizopakiwa bado ziko kwenye hifadhi salama ya mtandaoni.',
+                  ),
+                  style: TextStyle(color: _muted, fontSize: 10, height: 1.4),
+                ),
+              ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -1978,7 +2033,7 @@ class _HealthScreenState extends State<HealthScreen>
                 ),
                 trailing: IconButton(
                   tooltip: 'Delete document',
-                  onPressed: recordsRepo == null
+                  onPressed: recordsRepo == null || _healthRecordsError != null
                       ? null
                       : () => _deleteCloudDocument(record, recordsRepo),
                   icon: const Icon(Icons.close, size: 18),

@@ -219,6 +219,130 @@ class SecureLocalPreferences {
     return data;
   });
 
+  /// Exports the original preference value types for an encrypted restore file.
+  Future<Map<String, Object?>> exportBackupData() => _exclusive(() async {
+    final preferences = await SharedPreferences.getInstance();
+    for (final key in preferences.getKeys().where(_isMatCareDataKey).toList()) {
+      await _readUnlocked(key);
+    }
+
+    final data = <String, Object?>{
+      '_exportMetadata': {
+        'schemaVersion': 1,
+        'exportedAtUtc': DateTime.now().toUtc().toIso8601String(),
+      },
+    };
+    final language = preferences.get(languageKey);
+    if (language is String) data[languageKey] = language;
+
+    final secureValues = await _storage.readAll();
+    for (final entry in secureValues.entries) {
+      if (!entry.key.startsWith(_secureKeyPrefix)) continue;
+      final key = entry.key.substring(_secureKeyPrefix.length);
+      if (_legacyKeys.contains(key) || key.startsWith('__restore_stage_')) {
+        continue;
+      }
+      try {
+        data[key] = jsonDecode(entry.value);
+      } on FormatException {
+        data[key] = entry.value;
+      }
+    }
+    return data;
+  });
+
+  /// Replaces only MatCare-owned local values from a validated backup.
+  Future<void> restoreBackupData(
+    Map<String, dynamic> data,
+  ) => _exclusive(() async {
+    final metadata = data['_exportMetadata'];
+    if (metadata is! Map || metadata['schemaVersion'] != 1) {
+      throw const FormatException('Unsupported MatCare backup version.');
+    }
+
+    final values = <String, Object?>{};
+    for (final entry in data.entries) {
+      final key = entry.key;
+      if (key == '_exportMetadata') continue;
+      if (key == languageKey) {
+        if (entry.value is! String || !{'en', 'sw'}.contains(entry.value)) {
+          throw const FormatException('Invalid language setting in backup.');
+        }
+        values[key] = entry.value;
+        continue;
+      }
+      if (!_isMatCareDataKey(key) || _legacyKeys.contains(key)) {
+        throw const FormatException('Backup contains an unknown data key.');
+      }
+      values[key] = entry.value;
+    }
+
+    final preferences = await SharedPreferences.getInstance();
+    for (final key in preferences.getKeys().where(_isMatCareDataKey).toList()) {
+      await _readUnlocked(key);
+    }
+    final priorLanguage = preferences.get(languageKey);
+    final secureValues = await _storage.readAll();
+    final priorSecureValues = <String, String>{
+      for (final entry in secureValues.entries)
+        if (entry.key.startsWith(_secureKeyPrefix) &&
+            !entry.key.startsWith(_secureKey('__restore_stage_')))
+          entry.key: entry.value,
+    };
+    final stagedKeys = <String>[];
+    final encodedValues = <String, String>{
+      for (final entry in values.entries)
+        if (entry.key != languageKey) entry.key: jsonEncode(entry.value),
+    };
+
+    try {
+      for (final entry in encodedValues.entries) {
+        final stageKey = _secureKey('__restore_stage_${entry.key}');
+        await _storage.write(key: stageKey, value: entry.value);
+        stagedKeys.add(stageKey);
+      }
+
+      for (final key in priorSecureValues.keys) {
+        await _storage.delete(key: key);
+      }
+      for (final entry in encodedValues.entries) {
+        final stageKey = _secureKey('__restore_stage_${entry.key}');
+        final stagedValue = await _storage.read(key: stageKey);
+        if (stagedValue == null) {
+          throw const FormatException('Could not stage backup data.');
+        }
+        await _storage.write(key: _secureKey(entry.key), value: stagedValue);
+      }
+      if (values[languageKey] case final String language) {
+        await preferences.setString(languageKey, language);
+      } else {
+        await preferences.remove(languageKey);
+      }
+    } catch (_) {
+      final currentValues = await _storage.readAll();
+      for (final key in currentValues.keys.where(
+        (key) =>
+            key.startsWith(_secureKeyPrefix) &&
+            !key.startsWith(_secureKey('__restore_stage_')),
+      )) {
+        await _storage.delete(key: key);
+      }
+      for (final entry in priorSecureValues.entries) {
+        await _storage.write(key: entry.key, value: entry.value);
+      }
+      if (priorLanguage is String) {
+        await preferences.setString(languageKey, priorLanguage);
+      } else {
+        await preferences.remove(languageKey);
+      }
+      rethrow;
+    } finally {
+      for (final stageKey in stagedKeys) {
+        await _storage.delete(key: stageKey);
+      }
+    }
+  });
+
   Future<void> deleteAll() => _exclusive(() async {
     final preferences = await SharedPreferences.getInstance();
     for (final key in preferences.getKeys().where(_isMatCareDataKey).toList()) {

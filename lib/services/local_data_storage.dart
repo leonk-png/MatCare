@@ -12,6 +12,17 @@ class LocalDataStorage {
     return const JsonEncoder.withIndent('  ').convert(data);
   }
 
+  static Future<String> exportBackupJson() async {
+    final data = await (await SecureLocalPreferences.getInstance())
+        .exportBackupData();
+    return const JsonEncoder.withIndent('  ').convert(data);
+  }
+
+  static Future<void> restoreBackupData(Map<String, dynamic> data) =>
+      SecureLocalPreferences.getInstance().then(
+        (storage) => storage.restoreBackupData(data),
+      );
+
   /// Removes profile, tracker, emergency-contact, checklist, sync-queue, and
   /// MatCare preference values while preserving unrelated app preferences.
   static Future<void> deleteAll() async {

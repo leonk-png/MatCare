@@ -382,6 +382,10 @@ class MaternalHealthStorage {
   static const String _kKeySymptomsHistory = 'matcare_health_symptoms_history';
   static const String _kKeyAppointment = 'matcare_health_next_appointment';
   static const String _kKeyAppointments = 'matcare_health_appointments';
+  static const String _kKeyRemoteAppointmentCache =
+      'matcare_health_appointments_remote_cache';
+  static const String _kKeyAppointmentTombstones =
+      'matcare_health_appointment_tombstones';
   static const String _kKeyDoctorContact = 'matcare_health_doctor_contact';
   static const String _kKeyPregnancyDiary = 'matcare_pregnancy_diary';
   static const String _kKeyBumpGallery = 'matcare_bump_gallery';
@@ -424,20 +428,19 @@ class MaternalHealthStorage {
     final raw = await preferences.getString(_storageKey(_kKeyPregnancyDiary));
     if (raw == null) return const [];
     try {
-      final entries = (jsonDecode(raw) as List)
-          .whereType<Map<String, dynamic>>()
-          .map(PregnancyDiaryEntry.fromJson)
-          .toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final entries =
+          (jsonDecode(raw) as List)
+              .whereType<Map<String, dynamic>>()
+              .map(PregnancyDiaryEntry.fromJson)
+              .toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return entries;
     } catch (_) {
       return const [];
     }
   }
 
-  static Future<void> savePregnancyDiaryEntry(
-    PregnancyDiaryEntry entry,
-  ) async {
+  static Future<void> savePregnancyDiaryEntry(PregnancyDiaryEntry entry) async {
     final preferences = await SecureLocalPreferences.getInstance();
     final entries = await getPregnancyDiaryEntries();
     final index = entries.indexWhere((item) => item.id == entry.id);
@@ -467,11 +470,12 @@ class MaternalHealthStorage {
     final raw = await preferences.getString(_storageKey(_kKeyBumpGallery));
     if (raw == null) return const [];
     try {
-      final photos = (jsonDecode(raw) as List)
-          .whereType<Map<String, dynamic>>()
-          .map(BumpPhotoEntry.fromJson)
-          .toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final photos =
+          (jsonDecode(raw) as List)
+              .whereType<Map<String, dynamic>>()
+              .map(BumpPhotoEntry.fromJson)
+              .toList()
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return photos;
     } catch (_) {
       return const [];
@@ -906,28 +910,7 @@ class MaternalHealthStorage {
 
   static Future<AppointmentItem?> getNextAppointment() async {
     final prefs = await SecureLocalPreferences.getInstance();
-    final rawAppointments = await prefs.getString(
-      _storageKey(_kKeyAppointments),
-    );
-    final rawLegacyNext = await prefs.getString(_storageKey(_kKeyAppointment));
-    List<AppointmentItem> appointments = [];
-    try {
-      if (rawAppointments != null) {
-        appointments = (jsonDecode(rawAppointments) as List)
-            .map(
-              (item) => AppointmentItem.fromJson(item as Map<String, dynamic>),
-            )
-            .toList();
-      } else if (rawLegacyNext != null) {
-        appointments = [
-          AppointmentItem.fromJson(
-            jsonDecode(rawLegacyNext) as Map<String, dynamic>,
-          ),
-        ];
-      }
-    } catch (_) {
-      appointments = [];
-    }
+    final appointments = await getAppointments();
     appointments.sort((a, b) => a.dateTime.compareTo(b.dateTime));
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -949,6 +932,7 @@ class MaternalHealthStorage {
 
   static Future<void> saveAppointment(AppointmentItem appointment) async {
     final prefs = await SecureLocalPreferences.getInstance();
+    await _updateAppointmentTombstones(prefs, appointment.id, add: false);
     final appointments = await getAppointments();
     final index = appointments.indexWhere((item) => item.id == appointment.id);
     if (index >= 0) {
@@ -967,28 +951,152 @@ class MaternalHealthStorage {
   static Future<List<AppointmentItem>> getAppointments() async {
     final prefs = await SecureLocalPreferences.getInstance();
     final raw = await prefs.getString(_storageKey(_kKeyAppointments));
+    final remoteRaw = await prefs.getString(
+      _storageKey(_kKeyRemoteAppointmentCache),
+    );
+    final tombstones = await _readAppointmentTombstones(prefs);
+    var saved = _decodeAppointments(raw);
     if (raw == null) {
-      final legacy = await getNextAppointment();
-      return legacy == null ? [] : [legacy];
+      final legacyRaw = await prefs.getString(_storageKey(_kKeyAppointment));
+      if (legacyRaw != null) {
+        try {
+          saved = [
+            AppointmentItem.fromJson(
+              jsonDecode(legacyRaw) as Map<String, dynamic>,
+            ),
+          ];
+        } catch (_) {
+          saved = [];
+        }
+      }
     }
+    final remote = _decodeAppointments(remoteRaw)
+        .where((appointment) => !tombstones.contains(appointment.id));
+    final merged = <AppointmentItem>[];
+    final ids = <String>{};
+    final fingerprints = <String>{};
+    for (final appointment in [...saved, ...remote]) {
+      final fingerprint = _appointmentFingerprint(appointment);
+      if (ids.contains(appointment.id) || fingerprints.contains(fingerprint)) {
+        continue;
+      }
+      ids.add(appointment.id);
+      fingerprints.add(fingerprint);
+      merged.add(appointment);
+    }
+    merged.sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    return merged;
+  }
+
+  static List<AppointmentItem> _decodeAppointments(String? raw) {
+    if (raw == null) return [];
     try {
       final values = (jsonDecode(raw) as List)
           .map((item) => AppointmentItem.fromJson(item as Map<String, dynamic>))
           .toList();
-      values.sort((a, b) => a.dateTime.compareTo(b.dateTime));
       return values;
     } catch (_) {
       return [];
     }
   }
 
+  static String _appointmentFingerprint(AppointmentItem appointment) {
+    final date = appointment.dateTime;
+    final provider = appointment.provider.trim().toLowerCase();
+    return '${appointment.title.trim().toLowerCase()}|${date.year}-${date.month}-${date.day}|${appointment.facility.trim().toLowerCase()}|${provider.isEmpty ? 'antenatal' : provider}';
+  }
+
+  static Future<void> cacheRemoteAppointments(
+    List<AppointmentItem> appointments,
+  ) async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    final tombstones = await _readAppointmentTombstones(prefs);
+    final visible =
+        appointments
+            .where((appointment) => !tombstones.contains(appointment.id))
+            .toList()
+          ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    final localAppointments = _decodeAppointments(
+      await prefs.getString(_storageKey(_kKeyAppointments)),
+    );
+    var localChanged = false;
+    for (var index = 0; index < localAppointments.length; index++) {
+      final local = localAppointments[index];
+      if (RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(local.id)) continue;
+      AppointmentItem? match;
+      for (final remote in visible) {
+        if (_appointmentFingerprint(remote) == _appointmentFingerprint(local)) {
+          match = remote;
+          break;
+        }
+      }
+      if (match == null) continue;
+      localAppointments[index] = AppointmentItem(
+        id: match.id,
+        title: local.title,
+        provider: local.provider,
+        facility: local.facility,
+        dateTime: local.dateTime,
+        notes: local.notes,
+      );
+      localChanged = true;
+    }
+    if (localChanged) {
+      await prefs.setString(
+        _storageKey(_kKeyAppointments),
+        jsonEncode(localAppointments.map((item) => item.toJson()).toList()),
+      );
+    }
+    await prefs.setString(
+      _storageKey(_kKeyRemoteAppointmentCache),
+      jsonEncode(visible.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  static Future<Set<String>> _readAppointmentTombstones(
+    SecureLocalPreferences prefs,
+  ) async {
+    final raw = await prefs.getString(_storageKey(_kKeyAppointmentTombstones));
+    if (raw == null) return <String>{};
+    try {
+      return (jsonDecode(raw) as List).whereType<String>().toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  static Future<void> _updateAppointmentTombstones(
+    SecureLocalPreferences prefs,
+    String id, {
+    required bool add,
+  }) async {
+    final ids = await _readAppointmentTombstones(prefs);
+    if (add) {
+      ids.add(id);
+    } else {
+      ids.remove(id);
+    }
+    await prefs.setString(
+      _storageKey(_kKeyAppointmentTombstones),
+      jsonEncode(ids.toList()),
+    );
+  }
+
   static Future<void> deleteAppointment(String id) async {
     final prefs = await SecureLocalPreferences.getInstance();
+    await _updateAppointmentTombstones(prefs, id, add: true);
     final appointments = await getAppointments();
     appointments.removeWhere((item) => item.id == id);
     await prefs.setString(
       _storageKey(_kKeyAppointments),
       jsonEncode(appointments.map((item) => item.toJson()).toList()),
+    );
+    final cached = _decodeAppointments(
+      await prefs.getString(_storageKey(_kKeyRemoteAppointmentCache)),
+    )..removeWhere((appointment) => appointment.id == id);
+    await prefs.setString(
+      _storageKey(_kKeyRemoteAppointmentCache),
+      jsonEncode(cached.map((item) => item.toJson()).toList()),
     );
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);

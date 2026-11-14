@@ -19,6 +19,17 @@ class HealthRecord {
   final DateTime uploadedAt;
   final String? pregnancyProfileId;
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'record_type': category,
+    'original_filename': fileName,
+    'mime_type': mimeType,
+    'file_size': fileSize,
+    'uploaded_at': uploadedAt.toIso8601String(),
+    'pregnancy_profile_id': pregnancyProfileId,
+  };
+
   factory HealthRecord.fromJson(Map<String, dynamic> json) => HealthRecord(
     id: json['id'] as String,
     title: json['title'] as String,

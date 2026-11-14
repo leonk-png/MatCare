@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 
@@ -8,12 +5,14 @@ import '../l10n/app_localizations.dart';
 import '../services/locale_controller.dart';
 import '../services/local_data_storage.dart';
 import '../services/clerk_auth_service.dart';
+import '../services/encrypted_local_backup.dart';
 import '../theme/app_theme.dart';
 
 import 'package:app_settings/app_settings.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import '../services/matcare_notification_service.dart';
+import '../services/onboarding_storage.dart';
 import '../services/worker_api_client.dart';
 
 /// App preferences and account-backed notification controls.
@@ -184,13 +183,87 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
+  Future<String?> _requestBackupPassword({bool confirmPassword = false}) async {
+    final password = TextEditingController();
+    final confirmation = TextEditingController();
+    String? validationError;
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(confirmPassword ? 'Protect your backup' : 'Open backup'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: password,
+                obscureText: true,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Backup password',
+                  helperText: 'Use at least 12 characters.',
+                ),
+              ),
+              if (confirmPassword) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmation,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Confirm backup password',
+                  ),
+                ),
+              ],
+              if (validationError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  validationError!,
+                  style: TextStyle(color: MatCareTheme.emergency),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = password.text;
+                if (value.trim().length < 12) {
+                  setDialogState(
+                    () => validationError = 'Use at least 12 characters.',
+                  );
+                  return;
+                }
+                if (confirmPassword && value != confirmation.text) {
+                  setDialogState(
+                    () => validationError = 'The passwords do not match.',
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, value);
+              },
+              child: Text(confirmPassword ? 'Continue' : 'Unlock backup'),
+            ),
+          ],
+        ),
+      ),
+    );
+    password.dispose();
+    confirmation.dispose();
+    return result;
+  }
+
   Future<void> _exportLocalData() async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Export your local data?'),
+        title: const Text('Create an encrypted backup?'),
         content: const Text(
-          'This saves your MatCare profile and health records as readable JSON. Choose a private location because other apps or people with access to the saved file may be able to read it.',
+          'This backup includes your on-device profile, appointments, health records, emergency contact, diary entries and bump photos. It is encrypted with a password you choose. MatCare cannot recover a forgotten password.',
         ),
         actions: [
           TextButton(
@@ -199,28 +272,112 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save JSON file'),
+            child: const Text('Continue'),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
+    final password = await _requestBackupPassword(confirmPassword: true);
+    if (password == null) return;
+    if (mounted) setState(() => _saving = true);
     try {
-      final json = await LocalDataStorage.exportJson();
+      final json = await LocalDataStorage.exportBackupJson();
+      final backup = await EncryptedLocalBackup.encryptJson(
+        json,
+        password: password,
+      );
+      if (!mounted) return;
+      setState(() => _saving = false);
       final output = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save MatCare data export',
-        fileName: 'matcare-data-export.json',
+        dialogTitle: 'Save encrypted MatCare backup',
+        fileName: 'matcare-backup.matcarebackup',
         type: FileType.custom,
-        allowedExtensions: const ['json'],
-        bytes: Uint8List.fromList(utf8.encode(json)),
+        allowedExtensions: const ['matcarebackup'],
+        bytes: backup,
       );
       if (mounted && output != null) {
-        _message('Local MatCare data saved as JSON. Keep the file private.');
+        _message('Encrypted backup saved. Keep the password somewhere safe.');
       }
     } catch (_) {
       if (mounted) {
-        _message('Could not save the data export. Please try again.');
+        _message('Could not create the encrypted backup. Please try again.');
       }
+    } finally {
+      if (mounted && _saving) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _restoreLocalBackup() async {
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['matcarebackup'],
+        withData: true,
+      );
+      if (picked == null || picked.files.isEmpty) return;
+      final file = picked.files.single;
+      final bytes = file.bytes;
+      if (file.size > EncryptedLocalBackup.maxFileBytes || bytes == null) {
+        _message('This backup is too large or could not be read.');
+        return;
+      }
+
+      final password = await _requestBackupPassword();
+      if (password == null) return;
+      if (mounted) setState(() => _saving = true);
+      final data = await EncryptedLocalBackup.decryptJson(
+        bytes,
+        password: password,
+      );
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Replace on-device MatCare data?'),
+          content: const Text(
+            'Restoring replaces the MatCare data currently saved on this device with the backup. It does not change uploaded cloud medical documents or account data.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Restore backup'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+
+      if (mounted) setState(() => _saving = true);
+      await LocalDataStorage.restoreBackupData(data);
+      if (!mounted) return;
+      await matCareLocaleController.load();
+      if (mounted) {
+        final completed = await OnboardingStorage.isOnboardingComplete();
+        if (!mounted) return;
+        setState(() => _saving = false);
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          completed ? '/home' : '/health-onboarding',
+          (_) => false,
+        );
+      }
+    } on FormatException {
+      if (mounted) {
+        _message('Could not open this backup. Check the password and file.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _message(
+          'Could not restore the backup. Your existing data is unchanged.',
+        );
+      }
+    } finally {
+      if (mounted && _saving) setState(() => _saving = false);
     }
   }
 
@@ -378,7 +535,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Row(
                     children: [
                       IconButton(
-                        tooltip: context.l10n.text('Back to profile', 'Rudi kwenye wasifu'),
+                        tooltip: context.l10n.text(
+                          'Back to profile',
+                          'Rudi kwenye wasifu',
+                        ),
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
@@ -579,6 +739,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ]),
                   const SizedBox(height: 22),
+                  _section('OFFLINE ACCESS', [
+                    _actionTile(
+                      Icons.offline_bolt_outlined,
+                      'Saved for offline use',
+                      'Appointments, health measurements and your emergency contact stay encrypted on this device.',
+                      () => _info(
+                        'Available without a connection',
+                        'Appointments, health measurements, your profile and emergency contact are saved in encrypted device storage. The app can show these saved details when you are offline. Uploaded cloud medical documents stay in your account; only their last saved list is available offline.',
+                      ),
+                    ),
+                    _actionTile(
+                      Icons.sos_rounded,
+                      'Open Emergency SOS',
+                      'View emergency numbers and your saved trusted contact.',
+                      () => Navigator.of(context).pushNamed('/sos'),
+                    ),
+                  ]),
+                  const SizedBox(height: 22),
                   _section('PRIVACY & DATA', [
                     _actionTile(
                       Icons.privacy_tip_outlined,
@@ -586,14 +764,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'Understand what stays here and what is in your account.',
                       () => _info(
                         'Where your data is stored',
-                        'Your profile, pregnancy details, emergency contact, doctor contact, checklists, measurements, symptoms, appointments, medication list, diary entries and bump photos are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Diary entries and bump photos are not uploaded to MatCare. Existing local records are moved from app preferences into secure storage as you use the app. MatCare does not sync your local profile. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Before replacing or erasing a device, use Export on-device data and save the readable, unencrypted JSON file somewhere private. Uploaded medical documents are stored separately in private cloud storage linked to your signed-in account and can be deleted individually from Health > Medical documents.\n\nFind Care loads visible map tiles from OpenFreeMap, which receives the viewed map area and your network address. When you search for facilities, MatCare sends a rounded map center to its API, which queries OpenStreetMap data. A route preview sends its start and destination to the public OSRM service. These requests do not include your health profile. Reports about MatCare-curated listings are sent to MatCare and stored for review with the facility name, issue category and description you enter; do not include personal or health information. GPS location is requested only after you choose to use your current location. Live AI requests are sent through MatCare’s API to Google Gemini only after you review and accept the in-app disclosure.',
+                        'Your profile, pregnancy details, emergency contact, doctor contact, checklists, measurements, symptoms, appointments, medication list, diary entries and bump photos are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Diary entries and bump photos are not uploaded to MatCare. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Create an encrypted backup before replacing or erasing your device. The backup password is required to restore it; MatCare cannot recover a forgotten password. Uploaded medical documents are stored separately in private cloud storage linked to your signed-in account and can be deleted individually from Health > Medical documents.\n\nFind Care loads visible map tiles from OpenFreeMap, which receives the viewed map area and your network address. When you search for facilities, MatCare sends a rounded map center to its API, which queries OpenStreetMap data. A route preview sends its start and destination to the public OSRM service. These requests do not include your health profile. Reports about MatCare-curated listings are sent to MatCare and stored for review with the facility name, issue category and description you enter; do not include personal or health information. GPS location is requested only after you choose to use your current location. Live AI requests are sent through MatCare’s API to Google Gemini only after you review and accept the in-app disclosure.',
                       ),
                     ),
                     _actionTile(
                       Icons.download_outlined,
-                      'Export on-device data',
-                      'Save your local MatCare data as a JSON file.',
+                      'Create encrypted backup',
+                      'Protect your local data with a password before saving it.',
                       _exportLocalData,
+                    ),
+                    _actionTile(
+                      Icons.restore_outlined,
+                      'Restore encrypted backup',
+                      'Restore a backup file saved earlier on this or another device.',
+                      _restoreLocalBackup,
                     ),
                     _actionTile(
                       Icons.delete_forever_outlined,
