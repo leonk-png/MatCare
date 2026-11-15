@@ -11,32 +11,55 @@ const _publishableKey = String.fromEnvironment(
 );
 const _googleEnabled = bool.fromEnvironment(
   'MATCARE_AUTH_GOOGLE_ENABLED',
-  defaultValue: false,
+  defaultValue: ClerkBuildConfig.googleAuthEnabled,
 );
 const _appleEnabled = bool.fromEnvironment(
   'MATCARE_AUTH_APPLE_ENABLED',
-  defaultValue: false,
+  defaultValue: ClerkBuildConfig.appleAuthEnabled,
 );
 const _accountCreationEnabled = bool.fromEnvironment(
   'MATCARE_ACCOUNT_CREATION_ENABLED',
-  defaultValue: false,
+  defaultValue: ClerkBuildConfig.accountCreationEnabled,
 );
 const _accountDeletionEnabled = bool.fromEnvironment(
   'MATCARE_ACCOUNT_DELETION_ENABLED',
-  defaultValue: false,
+  defaultValue: ClerkBuildConfig.accountDeletionEnabled,
 );
 
 class ClerkAuthUser {
-  const ClerkAuthUser({required this.id, required this.email, this.name});
+  const ClerkAuthUser({
+    required this.id,
+    required this.email,
+    this.name,
+    this.firstName,
+    this.lastName,
+    this.imageUrl,
+  });
+
   final String id;
   final String email;
   final String? name;
+  final String? firstName;
+  final String? lastName;
+  final String? imageUrl;
 
   factory ClerkAuthUser.fromJson(Map<String, dynamic> json) => ClerkAuthUser(
     id: json['id'] as String,
     email: json['email'] as String? ?? '',
     name: json['name'] as String?,
+    firstName: json['firstName'] as String?,
+    lastName: json['lastName'] as String?,
+    imageUrl: json['imageUrl'] as String?,
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'name': name,
+    'firstName': firstName,
+    'lastName': lastName,
+    'imageUrl': imageUrl,
+  };
 }
 
 class ClerkAuthService {
@@ -66,14 +89,13 @@ class ClerkAuthService {
     if (!isSignUpAvailable) {
       throw StateError('Account creation is disabled for this build.');
     }
-    final response = jsonDecode(
-      await bridge.signUp(_key, email, password, name),
-    );
+    final raw = await bridge.signUp(_key, email, password, name);
+    final response = jsonDecode(raw);
     if (response is Map<String, dynamic> &&
         response['status'] == 'verification_pending') {
       throw const ClerkEmailVerificationPending();
     }
-    return _requiredUser(jsonEncode(response));
+    return _requiredUser(raw);
   }
 
   Future<ClerkAuthUser> verifySignUp(String code) async =>
@@ -83,6 +105,20 @@ class ClerkAuthService {
     required String email,
     required String password,
   }) async => _requiredUser(await bridge.signIn(_key, email, password));
+
+  Future<void> requestPasswordReset(String email) async {
+    if (!isAvailable) {
+      throw StateError('Clerk is not configured for this build.');
+    }
+    await bridge.requestPasswordReset(_key, email.trim());
+  }
+
+  Future<ClerkAuthUser> completePasswordReset({
+    required String code,
+    required String newPassword,
+  }) async => _requiredUser(
+    await bridge.completePasswordReset(_key, code.trim(), newPassword),
+  );
 
   Future<void> signInSocial({
     required String provider,
@@ -100,6 +136,7 @@ class ClerkAuthService {
   }
 
   Future<ClerkAuthUser?> currentUser() async {
+    if (!isAvailable) return null;
     final decoded = jsonDecode(await bridge.currentUser(_key));
     if (decoded is! Map<String, dynamic> || decoded['user'] == null) {
       return null;
@@ -111,7 +148,21 @@ class ClerkAuthService {
     return ClerkAuthUser.fromJson(user);
   }
 
+  Future<ClerkAuthUser> updateUserProfile({required String name}) async {
+    if (!isAvailable) {
+      throw StateError('Clerk is not configured for this build.');
+    }
+    final raw = await bridge.updateUserProfile(_key, name.trim());
+    return _requiredUser(raw);
+  }
+
+  Future<void> openUserProfile() async {
+    if (!isAvailable) return;
+    await bridge.openUserProfile(_key);
+  }
+
   Future<String?> accessToken() async {
+    if (!isAvailable) return null;
     final decoded = jsonDecode(await bridge.accessToken(_key));
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Clerk returned an invalid token response.');

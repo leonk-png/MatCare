@@ -7,7 +7,10 @@ import 'package:http/http.dart' as http;
 import 'clerk_auth_service.dart';
 
 typedef AccessTokenProvider = Future<String?> Function();
-const _apiBaseUrl = String.fromEnvironment('MATCARE_API_BASE_URL');
+const _apiBaseUrl = String.fromEnvironment(
+  'MATCARE_API_BASE_URL',
+  defaultValue: 'http://127.0.0.1:8787',
+);
 final http.Client _sharedHttpClient = http.Client();
 
 class WorkerApiException implements Exception {

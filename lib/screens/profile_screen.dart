@@ -29,6 +29,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   MaternalProfile? _profile;
+  ClerkAuthUser? _clerkUser;
   bool _loading = true, _saving = false;
 
   UserProfileRepository _resolveRepository() {
@@ -49,15 +50,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _load() async {
     MaternalProfile value;
+    ClerkAuthUser? clerkUser;
     try {
       final repo = _resolveRepository();
       value = await repo.getProfile();
     } catch (_) {
       value = await OnboardingStorage.loadProfileDraft();
     }
+    if (ClerkAuthService.isAvailable) {
+      try {
+        clerkUser = await ClerkAuthService().currentUser();
+      } catch (_) {}
+    }
     if (mounted) {
       setState(() {
         _profile = value;
+        _clerkUser = clerkUser;
         _loading = false;
       });
     }
@@ -305,15 +313,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context.l10n.text('Sign in or create an account', 'Ingia au fungua akaunti'),
                         context.l10n.text('Connect this app to your Clerk account', 'Unganisha programu hii na akaunti yako ya Clerk'),
                         () => Navigator.of(context).pushNamed('/login'),
+                      )
+                    else ...[
+                      _row(
+                        Icons.manage_accounts_outlined,
+                        'Clerk account management',
+                        _clerkUser != null
+                            ? 'Signed in as ${_clerkUser!.email}'
+                            : 'Manage security, email, and social accounts',
+                        () async {
+                          try {
+                            await ClerkAuthService().openUserProfile();
+                          } catch (_) {}
+                        },
                       ),
-                    _row(
-                      Icons.logout_rounded,
-                      context.l10n.text('Log out', 'Toka kwenye akaunti'),
-                      ClerkAuthService.isAvailable
-                          ? context.l10n.text('Sign out of your MatCare account', 'Toka kwenye akaunti yako ya MatCare')
-                          : context.l10n.text('Return to the welcome screen; keep your saved data', 'Rudi kwenye ukurasa wa mwanzo; taarifa zako zitahifadhiwa'),
-                      _logOut,
-                    ),
+                      _row(
+                        Icons.logout_rounded,
+                        context.l10n.text('Log out', 'Toka kwenye akaunti'),
+                        _clerkUser != null
+                            ? 'Sign out of ${_clerkUser!.email}'
+                            : context.l10n.text('Sign out of your MatCare account', 'Toka kwenye akaunti yako ya MatCare'),
+                        _logOut,
+                      ),
+                    ],
                     _row(
                       Icons.delete_forever_outlined,
                       'Delete local MatCare data',
@@ -340,8 +362,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _header(MaternalProfile p) {
-    final name = _name(p);
+    final name = _clerkUser?.name ?? _name(p);
     final initial = name?.isNotEmpty == true ? name![0].toUpperCase() : null;
+    final hasAvatar = _clerkUser?.imageUrl != null && _clerkUser!.imageUrl!.isNotEmpty;
+
     return Material(
       color: MatCareTheme.surfaceColor(context),
       shape: RoundedRectangleBorder(
@@ -355,19 +379,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             CircleAvatar(
               radius: 29,
               backgroundColor: MatCareTheme.primaryPink.withValues(alpha: .2),
-              child: initial == null
-                  ? const Icon(
-                      Icons.person_rounded,
-                      color: MatCareTheme.primaryPink,
-                    )
-                  : Text(
-                      initial,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        color: MatCareTheme.primaryPink,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+              backgroundImage: hasAvatar ? NetworkImage(_clerkUser!.imageUrl!) : null,
+              child: hasAvatar
+                  ? null
+                  : (initial == null
+                      ? const Icon(
+                          Icons.person_rounded,
+                          color: MatCareTheme.primaryPink,
+                        )
+                      : Text(
+                          initial,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            color: MatCareTheme.primaryPink,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -383,10 +410,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    'Personal details stay private on this device.',
-                    style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
-                  ),
+                  if (_clerkUser?.email.isNotEmpty == true)
+                    Text(
+                      _clerkUser!.email,
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.primaryPink,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    )
+                  else
+                    Text(
+                      'Personal details stay private on this device.',
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -534,7 +572,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     }
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil('/onboarding', (_) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
   Future<void> _deleteProfile() async {
@@ -573,7 +611,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil('/onboarding', (_) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
   void _privacy() => _info(

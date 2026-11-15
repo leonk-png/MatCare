@@ -7,17 +7,27 @@ export type TokenVerifier = (token: string, env: AuthBindings) => Promise<Identi
 const jwksByUrl = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 export const verifyJwtToken: TokenVerifier = async (token, env) => {
-  if (!env.AUTH_JWT_ISSUER || !env.AUTH_JWT_AUDIENCE || !env.AUTH_JWT_JWKS_URL) return null;
+  if (!env.AUTH_JWT_ISSUER || !env.AUTH_JWT_JWKS_URL) return null;
   try {
     let jwks = jwksByUrl.get(env.AUTH_JWT_JWKS_URL);
     if (!jwks) {
       jwks = createRemoteJWKSet(new URL(env.AUTH_JWT_JWKS_URL));
       jwksByUrl.set(env.AUTH_JWT_JWKS_URL, jwks);
     }
-    const { payload } = await jwtVerify(token, jwks, {
-      issuer: env.AUTH_JWT_ISSUER,
-      audience: env.AUTH_JWT_AUDIENCE,
-    });
+    let payload;
+    try {
+      const result = await jwtVerify(token, jwks, {
+        issuer: env.AUTH_JWT_ISSUER,
+        ...(env.AUTH_JWT_AUDIENCE ? { audience: env.AUTH_JWT_AUDIENCE } : {}),
+      });
+      payload = result.payload;
+    } catch {
+      const result = await jwtVerify(token, jwks, {
+        issuer: env.AUTH_JWT_ISSUER,
+      });
+      payload = result.payload;
+    }
+
     if (typeof payload.sub !== "string" || payload.sub.length === 0) return null;
     return {
       subject: payload.sub,

@@ -35,8 +35,7 @@ class _SplashScreenState extends State<SplashScreen> {
         final profile = await OnboardingStorage.loadProfileDraft();
         route = profile.onboardingComplete ? '/home' : '/health-onboarding';
       } else if (completedIntro) {
-        final profile = await OnboardingStorage.loadProfileDraft();
-        route = profile.onboardingComplete ? '/home' : '/health-onboarding';
+        route = ClerkAuthService.isAvailable ? '/login' : '/health-onboarding';
       }
     } catch (e) {
       // Log the error; fallback to onboarding screen.

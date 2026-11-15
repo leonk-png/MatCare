@@ -53,7 +53,14 @@ class _SignInScreenState extends State<SignInScreen> {
         debugPrint('Notification registration after sign-in failed: $error');
       }
       if (!mounted) return;
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (_) => false);
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final redirectTo = (args is Map<String, dynamic>)
+          ? args['redirectTo'] as String?
+          : null;
+      final target = (redirectTo != null && redirectTo.isNotEmpty)
+          ? redirectTo
+          : '/home';
+      Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -82,6 +89,224 @@ class _SignInScreenState extends State<SignInScreen> {
         _socialBusyProvider = null;
       });
     }
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final emailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final codeController = TextEditingController();
+    final newPasswordController = TextEditingController();
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        bool busy = false;
+        bool stepCode = false;
+        bool newPasswordVisible = false;
+        String? dialogError;
+
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> sendCode() async {
+              final email = emailController.text.trim();
+              if (email.isEmpty || !email.contains('@')) {
+                setDialogState(
+                  () => dialogError = 'Enter a valid email address.',
+                );
+                return;
+              }
+              setDialogState(() {
+                busy = true;
+                dialogError = null;
+              });
+              try {
+                await _auth.requestPasswordReset(email);
+                if (!dialogContext.mounted) return;
+                setDialogState(() {
+                  busy = false;
+                  stepCode = true;
+                });
+              } catch (e) {
+                if (!dialogContext.mounted) return;
+                setDialogState(() {
+                  busy = false;
+                  dialogError = e.toString().replaceFirst('Exception: ', '');
+                });
+              }
+            }
+
+            Future<void> completeReset() async {
+              final code = codeController.text.trim();
+              final pass = newPasswordController.text;
+              if (code.isEmpty) {
+                setDialogState(
+                  () => dialogError =
+                      'Enter the verification code from your email.',
+                );
+                return;
+              }
+              if (pass.length < 8) {
+                setDialogState(
+                  () => dialogError = 'Password must be at least 8 characters.',
+                );
+                return;
+              }
+              setDialogState(() {
+                busy = true;
+                dialogError = null;
+              });
+              try {
+                await _auth.completePasswordReset(
+                  code: code,
+                  newPassword: pass,
+                );
+                if (!dialogContext.mounted) return;
+                Navigator.of(dialogContext).pop();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Password updated successfully! Welcome back.',
+                    ),
+                  ),
+                );
+                final args = ModalRoute.of(context)?.settings.arguments;
+                final redirectTo = (args is Map<String, dynamic>)
+                    ? args['redirectTo'] as String?
+                    : null;
+                final target = (redirectTo != null && redirectTo.isNotEmpty)
+                    ? redirectTo
+                    : '/home';
+                Navigator.of(context)
+                    .pushNamedAndRemoveUntil(target, (_) => false);
+              } catch (e) {
+                if (!dialogContext.mounted) return;
+                setDialogState(() {
+                  busy = false;
+                  dialogError = e.toString().replaceFirst('Exception: ', '');
+                });
+              }
+            }
+
+            return AlertDialog(
+              backgroundColor: MatCareTheme.cardSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: Text(
+                stepCode ? 'Enter verification code' : 'Reset your password',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              content: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 380),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        stepCode
+                            ? 'We sent a verification code to ${emailController.text.trim()}. Enter the code and your new password below.'
+                            : 'Enter the email address associated with your account and we\'ll send you a password reset code.',
+                        style: MatCareTheme.bodyText,
+                      ),
+                      const SizedBox(height: 16),
+                      if (!stepCode) ...[
+                        Text('EMAIL ADDRESS', style: MatCareTheme.fieldLabel),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: MatCareTheme.inputDecoration(
+                            context: context,
+                            hint: 'you@example.com',
+                            prefix: const Icon(Icons.mail_outline),
+                          ),
+                        ),
+                      ] else ...[
+                        Text(
+                          'VERIFICATION CODE',
+                          style: MatCareTheme.fieldLabel,
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: codeController,
+                          keyboardType: TextInputType.number,
+                          decoration: MatCareTheme.inputDecoration(
+                            context: context,
+                            hint: 'Enter verification code',
+                            prefix: const Icon(Icons.pin_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text('NEW PASSWORD', style: MatCareTheme.fieldLabel),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: newPasswordController,
+                          obscureText: !newPasswordVisible,
+                          decoration: MatCareTheme.inputDecoration(
+                            context: context,
+                            hint: 'At least 8 characters',
+                            prefix: const Icon(Icons.lock_outline),
+                            suffix: IconButton(
+                              icon: Icon(
+                                newPasswordVisible
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                              onPressed: () => setDialogState(
+                                () => newPasswordVisible = !newPasswordVisible,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (dialogError != null) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          dialogError!,
+                          style: TextStyle(
+                            color: MatCareTheme.emergency,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : (stepCode ? completeReset : sendCode),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MatCareTheme.primaryPink,
+                  ),
+                  child: busy
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(stepCode ? 'Reset & sign in' : 'Send code'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -170,7 +395,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.email],
-                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'you@example.com',
+                                decoration: MatCareTheme.inputDecoration(
+                                  context: context,
+                                  hint: 'you@example.com',
                                   prefix: Icon(
                                     Icons.mail_outline,
                                     color: muted,
@@ -193,7 +420,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                 textInputAction: TextInputAction.done,
                                 autofillHints: const [AutofillHints.password],
                                 onFieldSubmitted: (_) => _signIn(),
-                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'Enter your password',
+                                decoration: MatCareTheme.inputDecoration(
+                                  context: context,
+                                  hint: 'Enter your password',
                                   prefix: Icon(
                                     Icons.lock_outline,
                                     color: muted,
@@ -218,6 +447,32 @@ class _SignInScreenState extends State<SignInScreen> {
                                     value == null || value.isEmpty
                                     ? 'Enter your password.'
                                     : null,
+                              ),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed:
+                                      _busy ||
+                                          _socialBusyProvider != null ||
+                                          !enabled
+                                      ? null
+                                      : _showForgotPasswordDialog,
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 6,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  child: Text(
+                                    'Forgot password?',
+                                    style: TextStyle(
+                                      color: MatCareTheme.accentHeadline,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
                               ),
                               if (_error != null) ...[
                                 const SizedBox(height: 16),

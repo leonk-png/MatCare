@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../models/maternal_profile.dart';
 import '../models/maternal_health_data.dart';
 import '../services/onboarding_storage.dart';
+import '../services/clerk_auth_service.dart';
 import '../utils/pregnancy_timeline.dart';
 import '../widgets/home_action_sheets.dart';
 import 'profile_screen.dart';
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ? const Color(0xFFC90055)
       : MatCareTheme.accentHeadline;
   MaternalProfile? _profile;
+  ClerkAuthUser? _clerkUser;
   BloodPressureReading? _latestBp;
   WeightReading? _latestWeight;
   MoodReading? _latestMood;
@@ -57,6 +59,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadAllDashboardData() async {
     final profile = await OnboardingStorage.loadProfileDraft();
+    ClerkAuthUser? clerkUser;
+    if (ClerkAuthService.isAvailable) {
+      try {
+        clerkUser = await ClerkAuthService().currentUser();
+      } catch (_) {}
+    }
     final bp = await MaternalHealthStorage.getLatestBloodPressure();
     final weight = await MaternalHealthStorage.getLatestWeight();
     final mood = await MaternalHealthStorage.getLatestMood();
@@ -68,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) {
       setState(() {
         _profile = profile;
+        _clerkUser = clerkUser;
         _latestBp = bp;
         _latestWeight = weight;
         _latestMood = mood;
@@ -236,12 +245,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: MatCareTheme.primaryPink.withValues(alpha: 0.5),
                       width: 1.5,
                     ),
+                    image: _clerkUser?.imageUrl != null && _clerkUser!.imageUrl!.isNotEmpty
+                        ? DecorationImage(
+                            image: NetworkImage(_clerkUser!.imageUrl!),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
                   ),
-                  child: Icon(
-                    Icons.person_rounded,
-                    color: _accentText,
-                    size: 24,
-                  ),
+                  child: (_clerkUser?.imageUrl != null && _clerkUser!.imageUrl!.isNotEmpty)
+                      ? null
+                      : Icon(
+                          Icons.person_rounded,
+                          color: _accentText,
+                          size: 24,
+                        ),
                 ),
                 Positioned(
                   bottom: 1,

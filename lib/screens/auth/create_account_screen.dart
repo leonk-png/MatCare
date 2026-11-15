@@ -58,8 +58,15 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         });
         return;
       }
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final redirectTo = (args is Map<String, dynamic>)
+          ? args['redirectTo'] as String?
+          : null;
+      final target = (redirectTo != null && redirectTo.isNotEmpty)
+          ? redirectTo
+          : '/health-onboarding';
       Navigator.of(context)
-          .pushNamedAndRemoveUntil('/health-onboarding', (_) => false);
+          .pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -80,7 +87,14 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     try {
       await _auth.verifySignUp(_verificationCodeController.text);
       if (!mounted) return;
-      Navigator.of(context).pushNamedAndRemoveUntil('/health-onboarding', (_) => false);
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final redirectTo = (args is Map<String, dynamic>)
+          ? args['redirectTo'] as String?
+          : null;
+      final target = (redirectTo != null && redirectTo.isNotEmpty)
+          ? redirectTo
+          : '/health-onboarding';
+      Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;
       setState(() { _busy = false; _error = _friendlyError(error); });

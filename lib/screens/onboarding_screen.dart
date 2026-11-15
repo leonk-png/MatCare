@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/clerk_auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/onboarding_indicator.dart';
 import '../widgets/onboarding_page_content.dart';
@@ -45,7 +46,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _onPrimaryAction() {
     if (_currentPage == _pageCount - 1) {
-      Navigator.of(context).pushReplacementNamed('/register');
+      if (ClerkAuthService.isSignUpAvailable) {
+        Navigator.of(context).pushReplacementNamed('/register');
+      } else {
+        Navigator.of(context).pushReplacementNamed('/health-onboarding');
+      }
     } else if (_currentPage < _pageCount - 1) {
       _animateToPage(_currentPage + 1);
     }
@@ -140,7 +145,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               pageIndex: _currentPage,
                               totalPages: _pageCount,
                               onPrimaryAction: _onPrimaryAction,
-                              onSignIn: () => Navigator.of(context).pushNamed('/login'),
+                              onSignIn: () =>
+                                  Navigator.of(context).pushNamed('/login'),
                               onCreateAccount: () =>
                                   Navigator.of(context).pushNamed('/register'),
                             ),

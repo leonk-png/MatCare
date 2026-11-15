@@ -20,7 +20,7 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
     final storageTile = find.text('Where your data is stored');
-    await tester.ensureVisible(storageTile);
+    await tester.scrollUntilVisible(storageTile, 300, scrollable: find.byType(Scrollable));
     await tester.tap(storageTile);
     await tester.pumpAndSettle();
 
@@ -58,9 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final deleteTile = find.text('Delete on-device MatCare data');
-    await tester.ensureVisible(deleteTile);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(deleteTile);
+    await tester.scrollUntilVisible(deleteTile, 300, scrollable: find.byType(Scrollable));
     await tester.pumpAndSettle();
     await tester.tap(deleteTile);
     await tester.pumpAndSettle();
