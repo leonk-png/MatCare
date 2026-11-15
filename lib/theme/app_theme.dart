@@ -7,33 +7,24 @@ class MatCareTheme {
 
   static bool isLight(BuildContext context) =>
       Theme.of(context).brightness == Brightness.light;
-  static Color pageColor(BuildContext context) => isLight(context)
-      ? lightBackground
-      : background;
-  static Color surfaceColor(BuildContext context) => isLight(context)
-      ? lightSurface
-      : inputSurface;
-  static Color secondarySurfaceColor(BuildContext context) => isLight(context)
-      ? lightSecondarySurface
-      : tintedSurface;
-  static Color borderColor(BuildContext context) => isLight(context)
-      ? lightBorder
-      : border;
-  static Color textColor(BuildContext context) => isLight(context)
-      ? lightText
-      : mainText;
-  static Color mutedColor(BuildContext context) => isLight(context)
-      ? lightSecondaryText
-      : secondaryText;
-  static Color subtleTextColor(BuildContext context) => isLight(context)
-      ? lightMutedText
-      : hintColor;
-  static Color successColor(BuildContext context) => isLight(context)
-      ? const Color(0xFF16A36A)
-      : successText;
-  static Color errorColor(BuildContext context) => isLight(context)
-      ? const Color(0xFFE11D48)
-      : errorText;
+  static Color pageColor(BuildContext context) =>
+      isLight(context) ? lightBackground : background;
+  static Color surfaceColor(BuildContext context) =>
+      isLight(context) ? lightSurface : inputSurface;
+  static Color secondarySurfaceColor(BuildContext context) =>
+      isLight(context) ? lightSecondarySurface : tintedSurface;
+  static Color borderColor(BuildContext context) =>
+      isLight(context) ? lightBorder : border;
+  static Color textColor(BuildContext context) =>
+      isLight(context) ? lightText : mainText;
+  static Color mutedColor(BuildContext context) =>
+      isLight(context) ? lightSecondaryText : secondaryText;
+  static Color subtleTextColor(BuildContext context) =>
+      isLight(context) ? lightMutedText : hintColor;
+  static Color successColor(BuildContext context) =>
+      isLight(context) ? const Color(0xFF16A36A) : successText;
+  static Color errorColor(BuildContext context) =>
+      isLight(context) ? const Color(0xFFE11D48) : errorText;
 
   // ──────────────────────────── Colors ──────────────────────────────
 
@@ -258,17 +249,19 @@ class MatCareTheme {
         ? hintText
         : TextStyle(color: subtleTextColor(context)),
     filled: true,
-    fillColor: context == null
-        ? inputSurface
-        : secondarySurfaceColor(context),
+    fillColor: context == null ? inputSurface : secondarySurfaceColor(context),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     border: OutlineInputBorder(
       borderRadius: inputRadius,
-      borderSide: BorderSide(color: context == null ? border : borderColor(context)),
+      borderSide: BorderSide(
+        color: context == null ? border : borderColor(context),
+      ),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: inputRadius,
-      borderSide: BorderSide(color: context == null ? border : borderColor(context)),
+      borderSide: BorderSide(
+        color: context == null ? border : borderColor(context),
+      ),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: inputRadius,
@@ -276,14 +269,22 @@ class MatCareTheme {
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: inputRadius,
-      borderSide: BorderSide(color: context == null ? inputError : errorColor(context)),
+      borderSide: BorderSide(
+        color: context == null ? inputError : errorColor(context),
+      ),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderRadius: inputRadius,
-      borderSide: BorderSide(color: context == null ? inputError : errorColor(context), width: 1.5),
+      borderSide: BorderSide(
+        color: context == null ? inputError : errorColor(context),
+        width: 1.5,
+      ),
     ),
-    errorStyle: const TextStyle(fontFamily: 'sans-serif')
-        .copyWith(fontSize: 12, color: context == null ? errorText : errorColor(context), fontWeight: FontWeight.w500),
+    errorStyle: const TextStyle(fontFamily: 'sans-serif').copyWith(
+      fontSize: 12,
+      color: context == null ? errorText : errorColor(context),
+      fontWeight: FontWeight.w500,
+    ),
     errorMaxLines: 2,
     suffixIcon: suffix,
     prefixIcon: prefix,
@@ -300,15 +301,27 @@ class MatCareTheme {
     final subdued = light ? lightSecondaryText : secondaryText;
     final line = light ? lightBorder : border;
     final scheme = light
-        ? const ColorScheme.light(primary: primaryPink, onPrimary: white,
-            secondary: primaryDark, surface: lightSurface,
-            onSurface: lightText, error: Color(0xFFE11D48))
-        : const ColorScheme.dark(primary: primaryPink, onPrimary: white,
-            secondary: blushPink, surface: background,
-            onSurface: mainText, error: inputError);
+        ? const ColorScheme.light(
+            primary: primaryPink,
+            onPrimary: white,
+            secondary: primaryDark,
+            surface: lightSurface,
+            onSurface: lightText,
+            error: Color(0xFFE11D48),
+          )
+        : const ColorScheme.dark(
+            primary: primaryPink,
+            onPrimary: white,
+            secondary: blushPink,
+            surface: background,
+            onSurface: mainText,
+            error: inputError,
+          );
     final error = OutlineInputBorder(
       borderRadius: inputRadius,
-      borderSide: BorderSide(color: light ? const Color(0xFFE11D48) : inputError),
+      borderSide: BorderSide(
+        color: light ? const Color(0xFFE11D48) : inputError,
+      ),
     );
     return ThemeData(
       useMaterial3: true,
@@ -316,22 +329,43 @@ class MatCareTheme {
       scaffoldBackgroundColor: bg,
       colorScheme: scheme,
       canvasColor: surface,
-      appBarTheme: AppBarTheme(backgroundColor: bg, foregroundColor: fg,
-        surfaceTintColor: Colors.transparent),
-      cardTheme: CardThemeData(color: surface, surfaceTintColor: Colors.transparent,
-        elevation: 0, shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18), side: BorderSide(color: line))),
-      dialogTheme: DialogThemeData(backgroundColor: surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: bg,
+        foregroundColor: fg,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: TextStyle(color: fg, fontSize: 20, fontWeight: FontWeight.w600),
-        contentTextStyle: TextStyle(color: subdued)),
-      bottomSheetTheme: BottomSheetThemeData(backgroundColor: surface,
+      ),
+      cardTheme: CardThemeData(
+        color: surface,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius:
-          BorderRadius.vertical(top: Radius.circular(24)))),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: line),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: TextStyle(
+          color: fg,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+        contentTextStyle: TextStyle(color: subdued),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
       dividerTheme: DividerThemeData(color: line),
-      textTheme: base.textTheme.apply(fontFamily: 'sans-serif',
-        bodyColor: fg, displayColor: fg),
+      textTheme: base.textTheme.apply(
+        fontFamily: 'sans-serif',
+        bodyColor: fg,
+        displayColor: fg,
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: light ? lightSecondarySurface : inputSurface,
@@ -355,7 +389,10 @@ class MatCareTheme {
         errorBorder: error,
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: inputRadius,
-          borderSide: BorderSide(color: light ? const Color(0xFFE11D48) : inputError, width: 1.5),
+          borderSide: BorderSide(
+            color: light ? const Color(0xFFE11D48) : inputError,
+            width: 1.5,
+          ),
         ),
         errorStyle: const TextStyle(
           fontFamily: 'sans-serif',
@@ -373,11 +410,16 @@ class MatCareTheme {
           textStyle: buttonLabel,
         ),
       ),
-      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
-        backgroundColor: primaryPink, foregroundColor: white,
-        shape: const RoundedRectangleBorder(borderRadius: buttonRadius))),
-      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(
-        foregroundColor: primaryPink)),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: primaryPink,
+          foregroundColor: white,
+          shape: const RoundedRectangleBorder(borderRadius: buttonRadius),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: primaryPink),
+      ),
     );
   }
 

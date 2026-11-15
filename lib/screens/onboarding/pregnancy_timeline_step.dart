@@ -207,8 +207,12 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
             controller: _dueDateController,
             readOnly: true,
             onTap: _pickDueDate,
-            style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
-            decoration: MatCareTheme.inputDecoration(context: context, hint: 'dd/mm/yyyy',
+            style: MatCareTheme.inputText.copyWith(
+              color: MatCareTheme.textColor(context),
+            ),
+            decoration: MatCareTheme.inputDecoration(
+              context: context,
+              hint: 'dd/mm/yyyy',
               suffix: GestureDetector(
                 onTap: _pickDueDate,
                 child: Padding(
@@ -238,8 +242,13 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
             controller: _weekController,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
-            decoration: MatCareTheme.inputDecoration(context: context, hint: 'e.g. 20'),
+            style: MatCareTheme.inputText.copyWith(
+              color: MatCareTheme.textColor(context),
+            ),
+            decoration: MatCareTheme.inputDecoration(
+              context: context,
+              hint: 'e.g. 20',
+            ),
             onChanged: _validateWeek,
           ),
           if (_weekError != null) ...[
@@ -264,8 +273,12 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
             controller: _lmpController,
             readOnly: true,
             onTap: _pickLmp,
-            style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
-            decoration: MatCareTheme.inputDecoration(context: context, hint: 'dd/mm/yyyy',
+            style: MatCareTheme.inputText.copyWith(
+              color: MatCareTheme.textColor(context),
+            ),
+            decoration: MatCareTheme.inputDecoration(
+              context: context,
+              hint: 'dd/mm/yyyy',
               suffix: GestureDetector(
                 onTap: _pickLmp,
                 child: Padding(

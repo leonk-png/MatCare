@@ -65,8 +65,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       final target = (redirectTo != null && redirectTo.isNotEmpty)
           ? redirectTo
           : '/health-onboarding';
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil(target, (_) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -83,7 +82,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   Future<void> _verifyEmail() async {
     if (_busy || _verificationCodeController.text.trim().isEmpty) return;
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await _auth.verifySignUp(_verificationCodeController.text);
       if (!mounted) return;
@@ -97,7 +99,10 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;
-      setState(() { _busy = false; _error = _friendlyError(error); });
+      setState(() {
+        _busy = false;
+        _error = _friendlyError(error);
+      });
     }
   }
 
@@ -244,7 +249,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 textCapitalization: TextCapitalization.words,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.name],
-                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'How should we call you?',
+                                decoration: MatCareTheme.inputDecoration(
+                                  context: context,
+                                  hint: 'How should we call you?',
                                   prefix: Icon(
                                     Icons.person_outline,
                                     color: muted,
@@ -257,14 +264,20 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                               ),
                               if (_verificationPending) ...[
                                 const SizedBox(height: 16),
-                                Text('EMAIL VERIFICATION CODE', style: MatCareTheme.fieldLabel),
+                                Text(
+                                  'EMAIL VERIFICATION CODE',
+                                  style: MatCareTheme.fieldLabel,
+                                ),
                                 const SizedBox(height: 8),
                                 TextFormField(
                                   controller: _verificationCodeController,
                                   keyboardType: TextInputType.number,
                                   textInputAction: TextInputAction.done,
                                   onFieldSubmitted: (_) => _verifyEmail(),
-                                  decoration: MatCareTheme.inputDecoration(context: context, hint: 'Enter the code from your email'),
+                                  decoration: MatCareTheme.inputDecoration(
+                                    context: context,
+                                    hint: 'Enter the code from your email',
+                                  ),
                                 ),
                               ],
                               const SizedBox(height: 16),
@@ -278,7 +291,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.email],
-                                decoration: MatCareTheme.inputDecoration(context: context, hint: 'you@example.com',
+                                decoration: MatCareTheme.inputDecoration(
+                                  context: context,
+                                  hint: 'you@example.com',
                                   prefix: Icon(
                                     Icons.mail_outline,
                                     color: muted,
@@ -304,7 +319,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 ],
                                 onFieldSubmitted: (_) => _signUp(),
                                 decoration:
-                                    MatCareTheme.inputDecoration(context: context, hint: 'At least 8 characters',
+                                    MatCareTheme.inputDecoration(
+                                      context: context,
+                                      hint: 'At least 8 characters',
                                       prefix: Icon(
                                         Icons.lock_outline,
                                         color: muted,
@@ -356,7 +373,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                           _socialBusyProvider != null ||
                                           !enabled
                                       ? null
-                                      : _verificationPending ? _verifyEmail : _signUp,
+                                      : _verificationPending
+                                      ? _verifyEmail
+                                      : _signUp,
                                   style: FilledButton.styleFrom(
                                     backgroundColor: MatCareTheme.primaryPink,
                                     foregroundColor: Colors.white,
@@ -373,7 +392,9 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                           ),
                                         )
                                       : Text(
-                                          _verificationPending ? 'Verify email' : 'Create account',
+                                          _verificationPending
+                                              ? 'Verify email'
+                                              : 'Create account',
                                           style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w600,

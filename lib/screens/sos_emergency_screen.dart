@@ -150,8 +150,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         Expanded(
                           child: Text(
                             'Emergency SOS',
-                            style: MatCareTheme.headlineWhite(fontSize: 30)
-                                .copyWith(color: MatCareTheme.textColor(context)),
+                            style: MatCareTheme.headlineWhite(
+                              fontSize: 30,
+                            ).copyWith(color: MatCareTheme.textColor(context)),
                           ),
                         ),
                       ],

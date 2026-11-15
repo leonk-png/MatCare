@@ -28,8 +28,8 @@ class AppLocalizations {
 
   // ── Navigation ─────────────────────────────────────────────────────────────
   String get navHome => isSwahili ? 'Nyumbani' : 'Home';
-  String get navJourney => isSwahili ? 'Safari yangu' : 'Journey';
-  String get navFindCare => isSwahili ? 'Tafuta huduma' : 'Find Care';
+  String get navJourney => isSwahili ? 'Safari Yangu' : 'Journey';
+  String get navFindCare => isSwahili ? 'Tafuta Huduma' : 'Find Care';
   String get navHealth => isSwahili ? 'Afya' : 'Health';
   String get navAiCare => isSwahili ? 'MatCare AI' : 'MatCare AI';
 
@@ -66,18 +66,18 @@ class AppLocalizations {
 
   // ── Health & Vitals ────────────────────────────────────────────────────────
   String get bloodPressure =>
-      isSwahili ? 'Shinikizo la damu' : 'Blood Pressure';
+      isSwahili ? 'Shinikizo la Damu' : 'Blood Pressure';
   String get weight => isSwahili ? 'Uzito' : 'Weight';
   String get mood => isSwahili ? 'Hisia' : 'Mood';
   String get symptoms => isSwahili ? 'Dalili' : 'Symptoms';
   String get kickCounter =>
       isSwahili ? 'Kihesabu mateke ya mtoto' : 'Kick Counter';
-  String get contractions => isSwahili
-      ? 'Kipima muda wa mikazo ya uzazi'
-      : 'Contraction Timer';
+  String get contractions =>
+      isSwahili ? 'Kipima muda wa mikazo ya uzazi' : 'Contraction Timer';
   String get appointments => isSwahili ? 'Miadi' : 'Appointments';
   String get healthRecords => isSwahili ? 'Rekodi za Afya' : 'Health Records';
-  String get emergencyTitle => isSwahili ? 'Dharura' : 'Emergency SOS';
+  String get emergencyTitle =>
+      isSwahili ? 'Msaada wa Dharura' : 'Emergency SOS';
   String get callAmbulance =>
       isSwahili ? 'Piga simu kuomba ambulensi' : 'Call Ambulance';
   String get emergencyContacts =>
@@ -103,8 +103,7 @@ class AppLocalizations {
   String get welcomeBack => isSwahili ? 'Karibu tena' : 'Welcome back';
   String get todaysFocus => isSwahili ? 'Kipaumbele cha leo' : "Today's Focus";
   String get quickActions => isSwahili ? 'Vitendo vya haraka' : 'Quick Actions';
-  String get logVitals =>
-      isSwahili ? 'Rekodi vipimo vya afya' : 'Log Vitals';
+  String get logVitals => isSwahili ? 'Rekodi vipimo vya afya' : 'Log Vitals';
   String get viewJourney => isSwahili ? 'Tazama Safari Yangu' : 'View Journey';
   String get pregnancyTimeline =>
       isSwahili ? 'Ratiba ya Ujauzito' : 'Pregnancy Timeline';

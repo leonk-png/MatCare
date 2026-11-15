@@ -37,9 +37,7 @@ void main() {
       false,
     ),
   ]) {
-    testWidgets('unsupported ${entry.$1} screen stays visible', (
-      tester,
-    ) async {
+    testWidgets('unsupported ${entry.$1} screen stays visible', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: entry.$2,

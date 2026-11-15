@@ -364,10 +364,14 @@ class HomeActionSheets {
                   runSpacing: 10,
                   children: moods.map((m) {
                     return ActionChip(
-                      backgroundColor: MatCareTheme.secondarySurfaceColor(context),
+                      backgroundColor: MatCareTheme.secondarySurfaceColor(
+                        context,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(color: MatCareTheme.borderColor(context)),
+                        side: BorderSide(
+                          color: MatCareTheme.borderColor(context),
+                        ),
                       ),
                       label: Text(
                         m,
@@ -458,7 +462,9 @@ class HomeActionSheets {
                         final isSel = selected.contains(s);
                         return FilterChip(
                           selected: isSel,
-                          backgroundColor: MatCareTheme.secondarySurfaceColor(context),
+                          backgroundColor: MatCareTheme.secondarySurfaceColor(
+                            context,
+                          ),
                           selectedColor: MatCareTheme.primaryPink,
                           checkmarkColor: MatCareTheme.white,
                           shape: RoundedRectangleBorder(
@@ -596,7 +602,10 @@ class HomeActionSheets {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Divider(color: MatCareTheme.borderColor(context), height: 24),
+                    Divider(
+                      color: MatCareTheme.borderColor(context),
+                      height: 24,
+                    ),
                     Wrap(
                       spacing: 10,
                       runSpacing: 10,
@@ -857,7 +866,9 @@ class HomeActionSheets {
                       decoration: BoxDecoration(
                         color: MatCareTheme.secondarySurfaceColor(context),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: MatCareTheme.borderColor(context)),
+                        border: Border.all(
+                          color: MatCareTheme.borderColor(context),
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -988,7 +999,10 @@ class HomeActionSheets {
       children: [
         Text(
           label,
-          style: TextStyle(color: MatCareTheme.mutedColor(context), fontSize: 11),
+          style: TextStyle(
+            color: MatCareTheme.mutedColor(context),
+            fontSize: 11,
+          ),
         ),
         const SizedBox(height: 2),
         Text(

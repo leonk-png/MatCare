@@ -11,15 +11,21 @@ Future<String> signIn(String key, String email, String password) =>
     );
 
 Future<String> verifySignIn(String key, String code) => Future<String>.error(
-  UnsupportedError('Clerk sign-in verification is available in the Flutter web app.'),
+  UnsupportedError(
+    'Clerk sign-in verification is available in the Flutter web app.',
+  ),
 );
 
 Future<void> resendSignInCode(String key) => Future<void>.error(
-  UnsupportedError('Clerk sign-in verification is available in the Flutter web app.'),
+  UnsupportedError(
+    'Clerk sign-in verification is available in the Flutter web app.',
+  ),
 );
 
 Future<String> verifySignUp(String key, String code) => Future<String>.error(
-  UnsupportedError('Clerk email verification is available in the Flutter web app.'),
+  UnsupportedError(
+    'Clerk email verification is available in the Flutter web app.',
+  ),
 );
 
 Future<String> requestPasswordReset(String key, String email) =>

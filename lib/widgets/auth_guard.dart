@@ -12,11 +12,7 @@ class AuthGuard extends StatefulWidget {
   final Widget child;
   final String routeName;
 
-  const AuthGuard({
-    super.key,
-    required this.child,
-    required this.routeName,
-  });
+  const AuthGuard({super.key, required this.child, required this.routeName});
 
   @override
   State<AuthGuard> createState() => _AuthGuardState();
