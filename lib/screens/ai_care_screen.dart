@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/ai_assistant_service.dart';
 import '../services/onboarding_storage.dart';
@@ -31,11 +32,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
   @override
   void initState() {
     super.initState();
-    _service =
-        widget.service ??
-        (WorkerApiClient.canUseRemoteApi
-            ? WorkerAiAssistantService.fromAppConfig()
-            : const DemoAiAssistantService());
+    _service = widget.service ?? AiAssistantService.createBestService();
     _loadContext();
   }
 
@@ -269,13 +266,26 @@ class _AiCareScreenState extends State<AiCareScreen> {
             borderRadius: BorderRadius.circular(10),
             onTap: () {
               setState(() {
-                _service = _service.sendsToExternalProvider
-                    ? const DemoAiAssistantService()
-                    : (WorkerApiClient.canUseRemoteApi
-                          ? WorkerAiAssistantService.fromAppConfig()
-                          : const DemoAiAssistantService());
+                if (_service.sendsToExternalProvider) {
+                  _service = const DemoAiAssistantService();
+                } else {
+                  _service = AiAssistantService.createLiveService() ??
+                      const DemoAiAssistantService();
+                }
                 _error = null;
               });
+              final isGemini = _service.sendsToExternalProvider;
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isGemini
+                        ? 'Switched to Gemini Live AI mode'
+                        : 'Switched to Offline Knowledge mode',
+                  ),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -284,13 +294,26 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: MatCareTheme.borderColor(context)),
               ),
-              child: Text(
-                _service.sendsToExternalProvider ? 'Gemini' : 'Demo',
-                style: TextStyle(
-                  color: MatCareTheme.accentHeadline,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _service.sendsToExternalProvider
+                        ? Icons.auto_awesome_rounded
+                        : Icons.menu_book_rounded,
+                    size: 13,
+                    color: MatCareTheme.accentHeadline,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    _service.sendsToExternalProvider ? 'Gemini' : 'Demo',
+                    style: TextStyle(
+                      color: MatCareTheme.accentHeadline,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -451,6 +474,42 @@ class _AiCareScreenState extends State<AiCareScreen> {
                   fontSize: 14,
                 ),
               ),
+              if (!isUser && message.urgent)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: MatCareTheme.emergency,
+                        foregroundColor: MatCareTheme.white,
+                      ),
+                      onPressed: () => Navigator.of(context).pushNamed('/sos'),
+                      icon: const Icon(Icons.emergency_rounded, size: 18),
+                      label: const Text('Open SOS Emergency'),
+                    ),
+                  ),
+                ),
+              if (!isUser && !message.urgent)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    color: MatCareTheme.mutedColor(context),
+                    tooltip: 'Copy message',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: message.text));
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Copied to clipboard'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                ),
             ],
           ),
         ),

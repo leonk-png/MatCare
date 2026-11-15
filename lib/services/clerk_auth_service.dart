@@ -104,7 +104,27 @@ class ClerkAuthService {
   Future<ClerkAuthUser> signIn({
     required String email,
     required String password,
-  }) async => _requiredUser(await bridge.signIn(_key, email, password));
+  }) async {
+    final raw = await bridge.signIn(_key, email, password);
+    final response = jsonDecode(raw);
+    if (response is Map<String, dynamic> &&
+        response['status'] == 'verification_pending') {
+      throw ClerkSignInVerificationPending(
+        response['safeIdentifier'] as String?,
+      );
+    }
+    return _requiredUser(raw);
+  }
+
+  Future<ClerkAuthUser> verifySignIn(String code) async =>
+      _requiredUser(await bridge.verifySignIn(_key, code.trim()));
+
+  Future<void> resendSignInCode() async {
+    if (!isAvailable) {
+      throw StateError('Clerk is not configured for this build.');
+    }
+    await bridge.resendSignInCode(_key);
+  }
 
   Future<void> requestPasswordReset(String email) async {
     if (!isAvailable) {
@@ -193,4 +213,14 @@ class ClerkEmailVerificationPending implements Exception {
   const ClerkEmailVerificationPending();
   @override
   String toString() => 'A verification code was sent to your email.';
+}
+
+class ClerkSignInVerificationPending implements Exception {
+  const ClerkSignInVerificationPending([this.safeIdentifier]);
+  final String? safeIdentifier;
+
+  @override
+  String toString() => safeIdentifier != null && safeIdentifier!.isNotEmpty
+      ? 'A verification code was sent to $safeIdentifier to verify this device.'
+      : 'A verification code was sent to your email to verify this device.';
 }

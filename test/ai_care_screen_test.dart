@@ -21,6 +21,9 @@ class _FakeAiService implements AiAssistantService {
   bool get sendsToExternalProvider => external;
 
   @override
+  String get serviceName => 'Fake AI';
+
+  @override
   Future<AiAssistantReply> reply({
     required String message,
     String? pregnancyContext,

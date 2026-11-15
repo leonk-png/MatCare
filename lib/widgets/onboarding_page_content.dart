@@ -52,7 +52,6 @@ class OnboardingPageContent extends StatelessWidget {
 
   /// Callback to navigate to sign-in.
   final VoidCallback? onSignIn;
-  final VoidCallback? onCreateAccount;
 
   const OnboardingPageContent({
     super.key,
@@ -61,7 +60,6 @@ class OnboardingPageContent extends StatelessWidget {
     required this.totalPages,
     required this.onPrimaryAction,
     this.onSignIn,
-    this.onCreateAccount,
   });
 
   @override
@@ -113,16 +111,6 @@ class OnboardingPageContent extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
-
-        if (onCreateAccount != null) ...[
-          const SizedBox(height: 4),
-          Center(
-            child: TextButton(
-              onPressed: onCreateAccount,
-              child: const Text('Create an account'),
             ),
           ),
         ],

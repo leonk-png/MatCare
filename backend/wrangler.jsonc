@@ -13,7 +13,7 @@
     "AUTH_JWT_AUDIENCE": "matcare-api",
     "AUTH_JWT_JWKS_URL": "https://evolved-mule-466.clerk.accounts.dev/.well-known/jwks.json",
     "MAX_UPLOAD_BYTES": "15728640",
-    "GEMINI_MODEL": "gemini-3.8-flash"
+    "GEMINI_MODEL": "gemini-3-flash-preview"
   },
   "r2_buckets": [
     { "binding": "MATCARE_FILES", "bucket_name": "matcare-files-dev" }
@@ -35,7 +35,7 @@
         "AUTH_JWT_AUDIENCE": "",
         "AUTH_JWT_JWKS_URL": "",
         "MAX_UPLOAD_BYTES": "15728640",
-        "GEMINI_MODEL": "gemini-3.8-flash"
+        "GEMINI_MODEL": "gemini-3-flash-preview"
       },
       "r2_buckets": [
         { "binding": "MATCARE_FILES", "bucket_name": "matcare-files-production" }

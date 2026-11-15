@@ -147,8 +147,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               onPrimaryAction: _onPrimaryAction,
                               onSignIn: () =>
                                   Navigator.of(context).pushNamed('/login'),
-                              onCreateAccount: () =>
-                                  Navigator.of(context).pushNamed('/register'),
                             ),
                           ),
                         ],

@@ -45,6 +45,7 @@ const clinicalDecisionPatterns = [
 ];
 const URGENT_REPLY = "This could need urgent attention, and I can’t assess it safely here. Please contact your maternity care team or local emergency service now. If possible, ask someone nearby to help you get care.";
 const CLINICAL_REPLY = "I can’t diagnose, interpret personal results, or recommend treatment. Please discuss this with a qualified healthcare professional who knows your situation. I can help explain general pregnancy terms or help you prepare questions for your care team.";
+const DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview";
 
 type AiOptions = {
   fetcher?: typeof fetch;
@@ -105,8 +106,30 @@ export function createAiRoutes(options: AiOptions = {}) {
     }
 
     const message = parsed.data.message;
-    if (urgentPatterns.some((pattern) => pattern.test(message))) return success(c, { reply: URGENT_REPLY, educational: true, urgent: true });
-    if (clinicalDecisionPatterns.some((pattern) => pattern.test(message))) return success(c, { reply: CLINICAL_REPLY, educational: true, urgent: false });
+    if (urgentPatterns.some((pattern) => pattern.test(message))) {
+      return success(c, {
+        reply: URGENT_REPLY,
+        educational: true,
+        urgent: true,
+        followUps: [
+          "Call emergency services",
+          "Contact on-call care team",
+          "What signs require immediate care?",
+        ],
+      });
+    }
+    if (clinicalDecisionPatterns.some((pattern) => pattern.test(message))) {
+      return success(c, {
+        reply: CLINICAL_REPLY,
+        educational: true,
+        urgent: false,
+        followUps: [
+          "What questions should I ask my doctor?",
+          "How do I describe my symptoms to my care team?",
+          "What is routine antenatal care?",
+        ],
+      });
+    }
 
     const identity = c.get("identity");
     let allowed: boolean;
@@ -120,7 +143,7 @@ export function createAiRoutes(options: AiOptions = {}) {
     if (!allowed) return failure(c, "RATE_LIMITED", "You’ve reached the short-term chat limit. Please wait a minute and try again.", 429);
 
     if (!c.env.GEMINI_API_KEY) return failure(c, "AI_NOT_CONFIGURED", "MatCare AI is not connected yet. Please try again later.", 503);
-    const model = c.env.GEMINI_MODEL?.trim() || "gemini-3.8-flash";
+    const model = c.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
     const contents = [
       ...parsed.data.history.slice(-MAX_CONTEXT_TURNS).map((turn) => ({
         role: turn.role === "assistant" ? "model" : "user",

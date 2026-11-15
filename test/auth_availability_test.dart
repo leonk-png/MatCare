@@ -34,7 +34,7 @@ void main() {
       'registration',
       const CreateAccountScreen(),
       'A little care starts here',
-      true,
+      false,
     ),
   ]) {
     testWidgets('unsupported ${entry.$1} screen stays visible', (

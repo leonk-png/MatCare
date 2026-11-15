@@ -118,7 +118,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
   Future<void> _useLocation() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        _message(_t('Turn on location services to find care nearby.', 'Washa huduma za eneo ili kupata vituo vya afya vilivyo karibu.'));
+        _message(
+          _t(
+            'Turn on location services to find care nearby.',
+            'Washa huduma za eneo ili kupata vituo vya afya vilivyo karibu.',
+          ),
+        );
         return;
       }
       var permission = await Geolocator.checkPermission();
@@ -150,7 +155,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
       if (_mapVisible) _mapController.move(_center, 13);
       await _load();
     } catch (_) {
-        _message(_t('Could not get your location. You can search the map manually.', 'Imeshindwa kupata eneo lako. Unaweza kutafuta kwenye ramani mwenyewe.'));
+      _message(
+        _t(
+          'Could not get your location. You can search the map manually.',
+          'Imeshindwa kupata eneo lako. Unaweza kutafuta kwenye ramani mwenyewe.',
+        ),
+      );
     }
   }
 
@@ -179,7 +189,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
         _message(
           error is CareLocatorException
               ? error.message
-              : _t('A route is not available right now.', 'Njia haipatikani kwa sasa.'),
+              : _t(
+                  'A route is not available right now.',
+                  'Njia haipatikani kwa sasa.',
+                ),
         );
       }
     }
@@ -193,7 +206,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
     });
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
-      _message(_t('Could not open a navigation app.', 'Imeshindwa kufungua programu ya maelekezo ya njia.'));
+      _message(
+        _t(
+          'Could not open a navigation app.',
+          'Imeshindwa kufungua programu ya maelekezo ya njia.',
+        ),
+      );
     }
   }
 
@@ -202,7 +220,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
     if (phone == null || phone.isEmpty) return;
     final launched = await launchUrl(Uri(scheme: 'tel', path: phone));
     if (!launched && mounted) {
-      _message(_t('Could not open the phone app.', 'Imeshindwa kufungua programu ya simu.'));
+      _message(
+        _t(
+          'Could not open the phone app.',
+          'Imeshindwa kufungua programu ya simu.',
+        ),
+      );
     }
   }
 
@@ -223,7 +246,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       color: MatCareTheme.secondarySurfaceColor(context),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: MatCareTheme.borderColor(context).withValues(alpha: 0.7),
+                        color: MatCareTheme.borderColor(context)
+                            .withValues(alpha: 0.7),
                       ),
                     ),
                     child: TextField(
@@ -286,7 +310,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   ),
                   child: IconButton(
                     onPressed: _useLocation,
-                    tooltip: _t('Use my current location', 'Tumia eneo langu la sasa'),
+                    tooltip: _t(
+                      'Use my current location',
+                      'Tumia eneo langu la sasa',
+                    ),
                     icon: const Icon(
                       Icons.my_location_rounded,
                       color: MatCareTheme.primaryPink,
@@ -309,7 +336,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     children: [
                       Text(
                         _loading && _facilities.isEmpty
-                            ? _t('Finding nearby care…', 'Inatafuta vituo vya afya vilivyo karibu…')
+                            ? _t(
+                                'Finding nearby care…',
+                                'Inatafuta vituo vya afya vilivyo karibu…',
+                              )
                             : '${_facilities.length} ${_facilities.length == 1 ? _t('facility', 'kituo cha afya') : _t('facilities', 'vituo vya afya')}',
                         style: TextStyle(
                           color: MatCareTheme.textColor(context),
@@ -328,9 +358,16 @@ class _FindCareScreenState extends State<FindCareScreen> {
                           const SizedBox(width: 5),
                           Expanded(
                             child: Text(
-                              _resultsCenter == null || _resultsCenter == _nairobi
-                                  ? _t('Within 10 km of Nairobi', 'Ndani ya kilomita 10 kutoka Nairobi')
-                                  : _t('Within 10 km of your selected area', 'Ndani ya kilomita 10 kutoka eneo ulilochagua'),
+                              _resultsCenter == null ||
+                                      _resultsCenter == _nairobi
+                                  ? _t(
+                                      'Within 10 km of Nairobi',
+                                      'Ndani ya kilomita 10 kutoka Nairobi',
+                                    )
+                                  : _t(
+                                      'Within 10 km of your selected area',
+                                      'Ndani ya kilomita 10 kutoka eneo ulilochagua',
+                                    ),
                               style: TextStyle(
                                 color: MatCareTheme.mutedColor(context)
                                     .withValues(alpha: 0.85),
@@ -391,15 +428,14 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   'Orodha ya vituo vya afya pekee; si huduma ya dharura. Gusa SOS kupata msaada wa haraka.',
                 ),
                 style: TextStyle(
-                  color: MatCareTheme.mutedColor(context).withValues(alpha: 0.8),
+                  color: MatCareTheme.mutedColor(context)
+                      .withValues(alpha: 0.8),
                   fontSize: 10.5,
                 ),
               ),
             ),
           ),
-          Expanded(
-            child: _content(),
-          ),
+          Expanded(child: _content()),
         ],
       ),
     ),
@@ -434,7 +470,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
             children: [
               Text(
                 _t('Find Care', 'Tafuta huduma za afya'),
-                style: MatCareTheme.headlineWhite(fontSize: 24).copyWith(color: MatCareTheme.textColor(context)),
+                style: MatCareTheme.headlineWhite(fontSize: 24)
+                    .copyWith(color: MatCareTheme.textColor(context)),
               ),
               const SizedBox(height: 2),
               Text(
@@ -442,7 +479,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   'Hospitals, maternity care and pharmacies',
                   'Hospitali, huduma za uzazi na maduka ya dawa',
                 ),
-                style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                style: MatCareTheme.captionText.copyWith(
+                  color: MatCareTheme.mutedColor(context),
+                ),
               ),
             ],
           ),
@@ -506,7 +545,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
                     decoration: BoxDecoration(
                       color: doctorSelected
                           ? MatCareTheme.warning.withValues(alpha: 0.20)
@@ -562,17 +604,25 @@ class _FindCareScreenState extends State<FindCareScreen> {
     null => _t('All', 'Vyote'),
     CareFacilityType.hospital => _t('Hospital', 'Hospitali'),
     CareFacilityType.clinic => _t('Clinic', 'Kliniki'),
-    CareFacilityType.maternityClinic => _t('Maternity clinic', 'Kliniki ya uzazi'),
+    CareFacilityType.maternityClinic => _t(
+      'Maternity clinic',
+      'Kliniki ya uzazi',
+    ),
     CareFacilityType.pharmacy => _t('Pharmacy', 'Duka la dawa'),
     CareFacilityType.doctor => _t('Doctor', 'Daktari'),
-    CareFacilityType.antenatalCare => _t('Antenatal care', 'Huduma za kliniki ya wajawazito'),
+    CareFacilityType.antenatalCare => _t(
+      'Antenatal care',
+      'Huduma za kliniki ya wajawazito',
+    ),
     CareFacilityType.specialist => _t('Doctor & specialist', 'Daktari bingwa'),
     CareFacilityType.midwife => _t('Midwife', 'Mkunga'),
   };
 
   Widget _categoryChip(CareFacilityType? type, String label) {
     final isSelected = _filter == type;
-    final color = type == null ? MatCareTheme.primaryPink : _facilityColor(type);
+    final color = type == null
+        ? MatCareTheme.primaryPink
+        : _facilityColor(type);
     final icon = type == null ? Icons.apps_rounded : _facilityIcon(type);
 
     return ConstrainedBox(
@@ -637,8 +687,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
         if (_error != null && _facilities.isNotEmpty) _errorBanner(),
         if (_loading && _facilities.isNotEmpty)
           const LinearProgressIndicator(minHeight: 2),
-        if (_mapVisible)
-          Expanded(flex: 6, child: _map()),
+        if (_mapVisible) Expanded(flex: 6, child: _map()),
         if (_mapVisible) const SizedBox(height: 8),
         Expanded(
           flex: _mapVisible ? 4 : 10,
@@ -669,13 +718,18 @@ class _FindCareScreenState extends State<FindCareScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-                _search.text.trim().isEmpty && _filter == null
-                    ? _t('No facilities found nearby.', 'Hakuna vituo vya afya vilivyopatikana karibu nawe.')
-                    : _t('No facilities match this search.', 'Hakuna vituo vya afya vinavyolingana na utafutaji huu.'),
+            _search.text.trim().isEmpty && _filter == null
+                ? _t(
+                    'No facilities found nearby.',
+                    'Hakuna vituo vya afya vilivyopatikana karibu nawe.',
+                  )
+                : _t(
+                    'No facilities match this search.',
+                    'Hakuna vituo vya afya vinavyolingana na utafutaji huu.',
+                  ),
             textAlign: TextAlign.center,
-            style: MatCareTheme.headlineWhite(fontSize: 17).copyWith(
-              color: MatCareTheme.textColor(context),
-            ),
+            style: MatCareTheme.headlineWhite(fontSize: 17)
+                .copyWith(color: MatCareTheme.textColor(context)),
           ),
           const SizedBox(height: 6),
           Text(
@@ -697,7 +751,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 _load();
               },
               icon: const Icon(Icons.clear_all_rounded, size: 16),
-              label: Text(_t('Clear search and filters', 'Futa utafutaji na vichujio')),
+              label: Text(
+                _t('Clear search and filters', 'Futa utafutaji na vichujio'),
+              ),
             ),
           ],
         ],
@@ -711,13 +767,23 @@ class _FindCareScreenState extends State<FindCareScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off_outlined, size: 17, color: MatCareTheme.emergency),
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 17,
+            color: MatCareTheme.emergency,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               _facilities.isEmpty
-                  ? _t('Could not load facilities. ${_error!}', 'Imeshindwa kupakia vituo vya afya. ${_error!}')
-                  : _t('Could not refresh results. Showing the last loaded facilities.', 'Imeshindwa kusasisha matokeo. Tunaonyesha vituo vilivyopakiwa awali.'),
+                  ? _t(
+                      'Could not load facilities. ${_error!}',
+                      'Imeshindwa kupakia vituo vya afya. ${_error!}',
+                    )
+                  : _t(
+                      'Could not refresh results. Showing the last loaded facilities.',
+                      'Imeshindwa kusasisha matokeo. Tunaonyesha vituo vilivyopakiwa awali.',
+                    ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -924,7 +990,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
         width: 50,
         height: 50,
         decoration: BoxDecoration(
-          color: MatCareTheme.secondarySurfaceColor(context).withValues(alpha: 0.92),
+          color: MatCareTheme.secondarySurfaceColor(context)
+              .withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: MatCareTheme.borderColor(context)),
           boxShadow: [
@@ -998,7 +1065,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                                 'Route ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · ~${(_route!.durationSeconds / 60).round()} min',
                                 'Njia: km ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} · takriban dakika ${(_route!.durationSeconds / 60).round()}',
                               ),
-                        style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                        style: MatCareTheme.captionText.copyWith(
+                          color: MatCareTheme.mutedColor(context),
+                        ),
                       ),
                     ],
                   ),
@@ -1023,7 +1092,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: MatCareTheme.white,
-                      side: BorderSide(color: MatCareTheme.borderColor(context)),
+                      side: BorderSide(
+                        color: MatCareTheme.borderColor(context),
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -1045,7 +1116,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                             ),
                           )
                         : const Icon(Icons.directions_rounded, size: 14),
-                    label: Text(_t('Route', 'Njia'), style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      _t('Route', 'Njia'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     style: FilledButton.styleFrom(
                       backgroundColor: MatCareTheme.primaryPink,
                       shape: RoundedRectangleBorder(
@@ -1063,8 +1137,14 @@ class _FindCareScreenState extends State<FindCareScreen> {
     );
   }
 
-  Widget _mapError(String message) =>
-      Center(child: Text(message, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context))));
+  Widget _mapError(String message) => Center(
+    child: Text(
+      message,
+      style: MatCareTheme.captionText.copyWith(
+        color: MatCareTheme.mutedColor(context),
+      ),
+    ),
+  );
 
   Widget _errorView() => Center(
     child: Padding(
@@ -1245,17 +1325,15 @@ class _FindCareScreenState extends State<FindCareScreen> {
                               Icon(
                                 Icons.navigation_rounded,
                                 size: 11,
-                                color: MatCareTheme.mutedColor(context).withValues(
-                                  alpha: 0.8,
-                                ),
+                                color: MatCareTheme.mutedColor(context)
+                                    .withValues(alpha: 0.8),
                               ),
                               const SizedBox(width: 2),
                               Text(
                                 _distance(f),
                                 style: TextStyle(
-                                  color: MatCareTheme.mutedColor(context).withValues(
-                                    alpha: 0.85,
-                                  ),
+                                  color: MatCareTheme.mutedColor(context)
+                                      .withValues(alpha: 0.85),
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -1273,7 +1351,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     Icon(
                       Icons.location_on_outlined,
                       size: 13,
-                      color: MatCareTheme.mutedColor(context).withValues(alpha: 0.7),
+                      color: MatCareTheme.mutedColor(context)
+                          .withValues(alpha: 0.7),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -1282,9 +1361,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: MatCareTheme.mutedColor(context).withValues(
-                            alpha: 0.8,
-                          ),
+                          color: MatCareTheme.mutedColor(context)
+                              .withValues(alpha: 0.8),
                           fontSize: 11.5,
                         ),
                       ),
@@ -1295,14 +1373,16 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 Text(
                   'Source: ${f.source}${f.verified ? ' · MatCare verified' : ' · Not verified'}',
                   style: TextStyle(
-                    color: MatCareTheme.mutedColor(context).withValues(alpha: 0.55),
+                    color: MatCareTheme.mutedColor(context)
+                        .withValues(alpha: 0.55),
                     fontSize: 10,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Divider(
                   height: 1,
-                  color: MatCareTheme.borderColor(context).withValues(alpha: 0.5),
+                  color: MatCareTheme.borderColor(context)
+                      .withValues(alpha: 0.5),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -1310,7 +1390,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   children: [
                     if (f.phone != null && f.phone!.trim().isNotEmpty)
                       IconButton(
-                        tooltip: _t('Call ${f.name}', 'Piga simu kwa ${f.name}'),
+                        tooltip: _t(
+                          'Call ${f.name}',
+                          'Piga simu kwa ${f.name}',
+                        ),
                         onPressed: () => _callFacility(f),
                         icon: const Icon(Icons.call_outlined, size: 18),
                         visualDensity: VisualDensity.compact,
@@ -1374,7 +1457,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
     );
     return meters < 1000
         ? _t('${meters.round()} m away', '${meters.round()} m kutoka hapa')
-        : _t('${(meters / 1000).toStringAsFixed(1)} km away', '${(meters / 1000).toStringAsFixed(1)} km kutoka hapa');
+        : _t(
+            '${(meters / 1000).toStringAsFixed(1)} km away',
+            '${(meters / 1000).toStringAsFixed(1)} km kutoka hapa',
+          );
   }
 
   IconData _facilityIcon(CareFacilityType type) => switch (type) {
@@ -1578,7 +1664,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       children: [
                         Text(
                           f.name,
-                          style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: MatCareTheme.textColor(context)),
+                          style: MatCareTheme.headlineWhite(fontSize: 20)
+                              .copyWith(color: MatCareTheme.textColor(context)),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -1638,7 +1725,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(f.address, style: MatCareTheme.bodyText.copyWith(color: MatCareTheme.mutedColor(context))),
+                          child: Text(
+                            f.address,
+                            style: MatCareTheme.bodyText.copyWith(
+                              color: MatCareTheme.mutedColor(context),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -1674,19 +1766,25 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       f.services.isEmpty
                           ? 'Services: not listed by the data source'
                           : 'Listed services: ${f.services.join(', ')}',
-                      style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       f.lastUpdated.millisecondsSinceEpoch == 0
                           ? 'Last checked: not provided by source'
                           : 'Directory timestamp: ${f.lastUpdated.toLocal().toString().substring(0, 16)} (not a clinical verification)',
-                      style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Source: ${f.source}${f.verified ? ' · Verified by MatCare' : ' · Not verified'}',
-                      style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
                     ),
                     if (f.type == CareFacilityType.hospital) ...[
                       const SizedBox(height: 8),
@@ -1798,7 +1896,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       label: const Text('Navigate'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: MatCareTheme.white,
-                        side: BorderSide(color: MatCareTheme.borderColor(context)),
+                        side: BorderSide(
+                          color: MatCareTheme.borderColor(context),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),

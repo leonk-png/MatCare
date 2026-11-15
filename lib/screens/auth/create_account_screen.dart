@@ -387,14 +387,6 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                                 textAlign: TextAlign.center,
                                 style: MatCareTheme.captionText,
                               ),
-                              TextButton(
-                                onPressed: () => Navigator.of(context)
-                                    .pushNamedAndRemoveUntil(
-                                      '/health-onboarding',
-                                      (_) => false,
-                                    ),
-                                child: const Text('Continue with on-device setup'),
-                              ),
                             ],
                           ),
                         ),

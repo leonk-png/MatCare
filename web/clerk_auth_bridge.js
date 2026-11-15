@@ -3,12 +3,55 @@ import { Clerk } from '@clerk/clerk-js';
 let clerk;
 let clerkLoadingPromise = null;
 
-function extractErrorMessage(err) {
-  if (!err) return 'An unexpected authentication error occurred.';
-  if (err.errors && Array.isArray(err.errors) && err.errors.length > 0) {
-    return err.errors.map(e => e.longMessage || e.message).filter(Boolean).join(' ');
+function extractErrorMessage(err, fallback = 'An unexpected authentication error occurred. Please try again.') {
+  if (!err) return fallback;
+  if (typeof err === 'string') {
+    const trimmed = err.trim();
+    return trimmed.length > 0 ? trimmed : fallback;
   }
-  return err.message || String(err);
+  if (err.errors && Array.isArray(err.errors) && err.errors.length > 0) {
+    const msg = err.errors
+      .map((e) => e.longMessage || e.long_message || e.message || (typeof e === 'string' ? e : ''))
+      .filter(Boolean)
+      .join(' ');
+    if (msg.trim().length > 0) return msg.trim();
+  }
+  if (err.firstFactorVerification?.error) {
+    const msg = extractErrorMessage(err.firstFactorVerification.error, '');
+    if (msg) return msg;
+  }
+  if (err.secondFactorVerification?.error) {
+    const msg = extractErrorMessage(err.secondFactorVerification.error, '');
+    if (msg) return msg;
+  }
+  if (err.firstFactorVerification?.message) {
+    return err.firstFactorVerification.message;
+  }
+  if (err.longMessage && typeof err.longMessage === 'string' && err.longMessage.trim()) {
+    return err.longMessage.trim();
+  }
+  if (err.message && typeof err.message === 'string' && err.message.trim()) {
+    return err.message.trim();
+  }
+  if (err.status) {
+    if (err.status === 'needs_first_factor') {
+      return 'Incorrect email or password. Please check your credentials and try again.';
+    }
+    if (err.status === 'needs_identifier') {
+      return 'Please enter a valid email address.';
+    }
+    if (err.status === 'needs_client_trust' || err.status === 'needs_second_factor') {
+      return 'Device verification required. Please enter the verification code sent to your email.';
+    }
+    if (err.status === 'needs_new_password') {
+      return 'Please reset your password to sign in.';
+    }
+  }
+  try {
+    const str = JSON.stringify(err);
+    if (str && str !== '{}' && str !== '[]') return str;
+  } catch (_) {}
+  return fallback;
 }
 
 async function client(publishableKey) {
@@ -42,7 +85,7 @@ function jsonUser(user) {
   if (!user) return null;
   return {
     id: user.id,
-    email: user.primaryEmailAddress?.emailAddress ?? '',
+    email: user.primaryEmailAddress?.emailAddress ?? (typeof user.primaryEmailAddress === 'string' ? user.primaryEmailAddress : '') ?? '',
     name: [user.firstName, user.lastName].filter(Boolean).join(' ') || user.fullName || null,
     firstName: user.firstName ?? null,
     lastName: user.lastName ?? null,
@@ -51,10 +94,26 @@ function jsonUser(user) {
 }
 
 async function activate(auth, result) {
-  if (result.status !== 'complete' || !result.createdSessionId) {
-    throw new Error('Additional verification is required to finish signing in.');
+  const sessionId =
+    result?.createdSessionId ||
+    (result?.status === 'complete'
+      ? auth.client?.lastActiveSessionId || auth.client?.sessions?.[0]?.id || auth.session?.id
+      : null);
+
+  if (sessionId) {
+    await auth.setActive({ session: sessionId });
+    return;
   }
-  await auth.setActive({ session: result.createdSessionId });
+  if (auth.user) {
+    return;
+  }
+
+  const errorMsg =
+    (result?.firstFactorVerification?.error ? extractErrorMessage(result.firstFactorVerification.error, '') : '') ||
+    (result?.secondFactorVerification?.error ? extractErrorMessage(result.secondFactorVerification.error, '') : '') ||
+    extractErrorMessage(result, 'Could not complete sign in. Please verify your credentials.');
+
+  throw new Error(errorMsg);
 }
 
 globalThis.matcareClerkAuth = {
@@ -74,7 +133,8 @@ globalThis.matcareClerkAuth = {
 
       if (result.status === 'complete') {
         await activate(auth, result);
-        return JSON.stringify({ status: 'complete', user: jsonUser(auth.user) });
+        const user = auth.user || auth.session?.user;
+        return JSON.stringify({ status: 'complete', user: jsonUser(user) });
       }
 
       if (result.unverifiedFields?.includes('email_address')) {
@@ -93,7 +153,8 @@ globalThis.matcareClerkAuth = {
       const auth = await client(key);
       const result = await auth.client.signUp.attemptEmailAddressVerification({ code: code.trim() });
       await activate(auth, result);
-      return JSON.stringify({ status: 'complete', user: jsonUser(auth.user) });
+      const user = auth.user || auth.session?.user;
+      return JSON.stringify({ status: 'complete', user: jsonUser(user) });
     } catch (err) {
       throw new Error(extractErrorMessage(err));
     }
@@ -102,10 +163,142 @@ globalThis.matcareClerkAuth = {
   async signIn(key, email, password) {
     try {
       const auth = await client(key);
-      const flow = await auth.client.signIn.create({ identifier: email.trim() });
-      const result = await flow.attemptFirstFactor({ strategy: 'password', password });
+      const cleanEmail = (email || '').trim();
+      const cleanPassword = password || '';
+
+      if (!cleanEmail) {
+        throw new Error('Please enter your email address.');
+      }
+      if (!cleanPassword) {
+        throw new Error('Please enter your password.');
+      }
+
+      let flow;
+      try {
+        flow = await auth.client.signIn.create({ identifier: cleanEmail });
+      } catch (createErr) {
+        // If this identifier is already signed in on this client, activate the existing session
+        const firstErr = createErr?.errors?.[0];
+        if (firstErr?.code === 'identifier_already_signed_in' && firstErr?.meta?.sessionId) {
+          await auth.setActive({ session: firstErr.meta.sessionId });
+          const user = auth.user || auth.session?.user;
+          return JSON.stringify({ status: 'complete', user: jsonUser(user) });
+        }
+        // If an existing sign-in for this identifier is already pending, reuse it
+        if (
+          auth.client?.signIn &&
+          (auth.client.signIn.status === 'needs_first_factor' ||
+            auth.client.signIn.status === 'needs_client_trust' ||
+            auth.client.signIn.status === 'needs_second_factor') &&
+          auth.client.signIn.identifier === cleanEmail
+        ) {
+          flow = auth.client.signIn;
+        } else {
+          throw createErr;
+        }
+      }
+
+      let result;
+      if (flow.status === 'needs_first_factor') {
+        try {
+          result = await flow.attemptFirstFactor({
+            strategy: 'password',
+            password: cleanPassword,
+          });
+        } catch (factorErr) {
+          const firstErr = factorErr?.errors?.[0];
+          if (firstErr?.code === 'identifier_already_signed_in' && firstErr?.meta?.sessionId) {
+            await auth.setActive({ session: firstErr.meta.sessionId });
+            const user = auth.user || auth.session?.user;
+            return JSON.stringify({ status: 'complete', user: jsonUser(user) });
+          }
+          throw factorErr;
+        }
+      } else if (flow.status === 'complete') {
+        result = flow;
+      } else {
+        result = flow;
+      }
+
+      // Check if Client Trust or 2FA / Second Factor is needed
+      if (
+        result.status === 'needs_client_trust' ||
+        result.status === 'needs_second_factor'
+      ) {
+        const factor =
+          result.supportedSecondFactors?.find((f) => f.strategy === 'email_code') ||
+          result.supportedSecondFactors?.[0] ||
+          auth.client?.signIn?.supportedSecondFactors?.find((f) => f.strategy === 'email_code') ||
+          auth.client?.signIn?.supportedSecondFactors?.[0];
+        if (factor) {
+          try {
+            await auth.client.signIn.prepareSecondFactor({
+              strategy: factor.strategy,
+              ...(factor.emailAddressId ? { emailAddressId: factor.emailAddressId } : {}),
+            });
+          } catch (prepErr) {
+            console.warn('prepareSecondFactor warning:', prepErr);
+          }
+          return JSON.stringify({
+            status: 'verification_pending',
+            strategy: factor.strategy,
+            safeIdentifier: factor.safeIdentifier || cleanEmail,
+          });
+        }
+      }
+
       await activate(auth, result);
-      return JSON.stringify({ status: 'complete', user: jsonUser(auth.user) });
+      const user = auth.user || auth.session?.user;
+      return JSON.stringify({ status: 'complete', user: jsonUser(user) });
+    } catch (err) {
+      throw new Error(extractErrorMessage(err));
+    }
+  },
+
+  async verifySignIn(key, code) {
+    try {
+      const auth = await client(key);
+      const currentSignIn = auth.client?.signIn;
+      if (!currentSignIn) {
+        throw new Error('No active sign-in flow found. Please enter your email and password again.');
+      }
+      const factor =
+        currentSignIn.supportedSecondFactors?.find((f) => f.strategy === 'email_code') ||
+        currentSignIn.supportedSecondFactors?.[0];
+      const strategy = factor?.strategy || 'email_code';
+      const result = await currentSignIn.attemptSecondFactor({
+        strategy: strategy,
+        code: code.trim(),
+      });
+      if (result.status === 'complete') {
+        await activate(auth, result);
+        const user = auth.user || auth.session?.user;
+        return JSON.stringify({ status: 'complete', user: jsonUser(user) });
+      }
+      throw new Error('Verification could not be completed. Please check the code and try again.');
+    } catch (err) {
+      throw new Error(extractErrorMessage(err));
+    }
+  },
+
+  async resendSignInCode(key) {
+    try {
+      const auth = await client(key);
+      const currentSignIn = auth.client?.signIn;
+      if (!currentSignIn) {
+        throw new Error('No active sign-in flow found. Please sign in again.');
+      }
+      const factor =
+        currentSignIn.supportedSecondFactors?.find((f) => f.strategy === 'email_code') ||
+        currentSignIn.supportedSecondFactors?.[0];
+      if (factor) {
+        await currentSignIn.prepareSecondFactor({
+          strategy: factor.strategy,
+          ...(factor.emailAddressId ? { emailAddressId: factor.emailAddressId } : {}),
+        });
+        return JSON.stringify({ status: 'code_sent' });
+      }
+      throw new Error('No supported verification method found.');
     } catch (err) {
       throw new Error(extractErrorMessage(err));
     }
@@ -144,7 +337,8 @@ globalThis.matcareClerkAuth = {
       });
       if (result.status === 'complete') {
         await activate(auth, result);
-        return JSON.stringify({ status: 'complete', user: jsonUser(auth.user) });
+        const user = auth.user || auth.session?.user;
+        return JSON.stringify({ status: 'complete', user: jsonUser(user) });
       }
       throw new Error('Password reset could not be completed.');
     } catch (err) {
@@ -171,7 +365,13 @@ globalThis.matcareClerkAuth = {
   async currentUser(key) {
     try {
       const auth = await client(key);
-      return JSON.stringify({ user: jsonUser(auth.user) });
+      const user =
+        auth.user ||
+        auth.session?.user ||
+        auth.client?.sessions?.find(
+          (s) => s.id === (auth.session?.id || auth.client?.lastActiveSessionId)
+        )?.user;
+      return JSON.stringify({ user: jsonUser(user) });
     } catch (err) {
       throw new Error(extractErrorMessage(err));
     }
@@ -185,7 +385,8 @@ globalThis.matcareClerkAuth = {
       const firstName = parts[0] || '';
       const lastName = parts.slice(1).join(' ') || '';
       await auth.user.update({ firstName, lastName });
-      return JSON.stringify({ user: jsonUser(auth.user) });
+      const user = auth.user || auth.session?.user;
+      return JSON.stringify({ user: jsonUser(user) });
     } catch (err) {
       throw new Error(extractErrorMessage(err));
     }
@@ -207,11 +408,14 @@ globalThis.matcareClerkAuth = {
     try {
       const auth = await client(key);
       let token = null;
-      if (auth.session) {
+      const session =
+        auth.session ||
+        auth.client?.sessions?.find((s) => s.id === auth.client?.lastActiveSessionId);
+      if (session) {
         try {
-          token = await auth.session.getToken({ template: 'matcare-api' });
+          token = await session.getToken({ template: 'matcare-api' });
         } catch (_) {
-          token = await auth.session.getToken();
+          token = await session.getToken();
         }
       }
       return JSON.stringify({ token: token ?? null });

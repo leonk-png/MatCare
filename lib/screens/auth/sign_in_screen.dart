@@ -16,9 +16,12 @@ class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _verificationCodeController = TextEditingController();
   final _auth = ClerkAuthService();
   bool _busy = false;
   bool _passwordVisible = false;
+  bool _verificationPending = false;
+  String? _verificationIdentifier;
   String? _socialBusyProvider;
   String? _error;
 
@@ -26,6 +29,7 @@ class _SignInScreenState extends State<SignInScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _verificationCodeController.dispose();
     super.dispose();
   }
 
@@ -65,7 +69,96 @@ class _SignInScreenState extends State<SignInScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = error.toString().replaceFirst('Exception: ', '');
+        if (error is ClerkSignInVerificationPending) {
+          _verificationPending = true;
+          _verificationIdentifier =
+              error.safeIdentifier ?? _emailController.text.trim();
+          _error = null;
+        } else {
+          final raw = error
+              .toString()
+              .replaceFirst('Exception: ', '')
+              .replaceFirst('Error: ', '')
+              .trim();
+          _error = raw.contains('[object Object]') ||
+                  raw.isEmpty ||
+                  raw.toLowerCase().contains('unexpected authentication error')
+              ? 'Incorrect email or password. Please check your credentials and try again.'
+              : raw;
+        }
+      });
+    }
+  }
+
+  Future<void> _verifySignIn() async {
+    final code = _verificationCodeController.text.trim();
+    if (code.isEmpty) {
+      setState(() => _error = 'Enter the verification code sent to your email.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _auth.verifySignIn(code);
+      final current = await _auth.currentUser();
+      if (!mounted) return;
+      if (current == null) {
+        throw StateError('Could not restore the signed-in session.');
+      }
+      try {
+        await MatCareNotificationService.instance.syncDeviceToken();
+      } catch (error) {
+        debugPrint('Notification registration after sign-in failed: $error');
+      }
+      if (!mounted) return;
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final redirectTo = (args is Map<String, dynamic>)
+          ? args['redirectTo'] as String?
+          : null;
+      final target = (redirectTo != null && redirectTo.isNotEmpty)
+          ? redirectTo
+          : '/home';
+      Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        final raw = error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('Error: ', '')
+            .trim();
+        _error = raw.contains('[object Object]') || raw.isEmpty
+            ? 'Incorrect verification code. Please check your email and try again.'
+            : raw;
+      });
+    }
+  }
+
+  Future<void> _resendCode() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _auth.resendSignInCode();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A new verification code has been sent to your email.'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = error.toString().replaceFirst('Exception: ', '').trim();
       });
     }
   }
@@ -359,167 +452,317 @@ class _SignInScreenState extends State<SignInScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _SocialAuthButton(
-                                label: 'Continue with Google',
-                                icon: Icons.g_mobiledata_rounded,
-                                loading: _socialBusyProvider == 'google',
-                                enabled:
-                                    enabled &&
-                                    ClerkAuthService.isGoogleEnabled &&
-                                    !_busy &&
-                                    _socialBusyProvider == null,
-                                onPressed: () => _signInSocial('google'),
-                              ),
-                              const SizedBox(height: 10),
-                              _SocialAuthButton(
-                                label: 'Continue with Apple',
-                                icon: Icons.apple,
-                                loading: _socialBusyProvider == 'apple',
-                                enabled:
-                                    enabled &&
-                                    ClerkAuthService.isAppleEnabled &&
-                                    !_busy &&
-                                    _socialBusyProvider == null,
-                                onPressed: () => _signInSocial('apple'),
-                              ),
-                              const SizedBox(height: 20),
-                              _AuthDivider(color: muted),
-                              const SizedBox(height: 20),
-                              Text(
-                                'EMAIL ADDRESS',
-                                style: MatCareTheme.fieldLabel,
-                              ),
-                              const SizedBox(height: 8),
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autofillHints: const [AutofillHints.email],
-                                decoration: MatCareTheme.inputDecoration(
-                                  context: context,
-                                  hint: 'you@example.com',
-                                  prefix: Icon(
-                                    Icons.mail_outline,
-                                    color: muted,
+                              if (_verificationPending) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: MatCareTheme.primaryPink
+                                        .withValues(alpha: .12),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: MatCareTheme.primaryPink
+                                          .withValues(alpha: .35),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.verified_user_outlined,
+                                        color: MatCareTheme.primaryPink,
+                                        size: 26,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Verify Your Device',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'A 6-digit verification code was sent to ${_verificationIdentifier ?? _emailController.text.trim()}. Enter it below to finish signing in.',
+                                              style: MatCareTheme.captionText
+                                                  .copyWith(
+                                                color: Colors.white70,
+                                                fontSize: 12.5,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                validator: (value) {
-                                  final email = value?.trim() ?? '';
-                                  return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                          .hasMatch(email)
-                                      ? null
-                                      : 'Enter a valid email address.';
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                              Text('PASSWORD', style: MatCareTheme.fieldLabel),
-                              const SizedBox(height: 8),
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: !_passwordVisible,
-                                textInputAction: TextInputAction.done,
-                                autofillHints: const [AutofillHints.password],
-                                onFieldSubmitted: (_) => _signIn(),
-                                decoration: MatCareTheme.inputDecoration(
-                                  context: context,
-                                  hint: 'Enter your password',
-                                  prefix: Icon(
-                                    Icons.lock_outline,
-                                    color: muted,
-                                  ),
-                                  suffix: IconButton(
-                                    tooltip: _passwordVisible
-                                        ? 'Hide password'
-                                        : 'Show password',
-                                    onPressed: () => setState(
-                                      () =>
-                                          _passwordVisible = !_passwordVisible,
-                                    ),
-                                    icon: Icon(
-                                      _passwordVisible
-                                          ? Icons.visibility_off
-                                          : Icons.visibility,
+                                const SizedBox(height: 20),
+                                Text(
+                                  'VERIFICATION CODE',
+                                  style: MatCareTheme.fieldLabel,
+                                ),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _verificationCodeController,
+                                  keyboardType: TextInputType.number,
+                                  textInputAction: TextInputAction.done,
+                                  autofillHints: const [
+                                    AutofillHints.oneTimeCode
+                                  ],
+                                  onFieldSubmitted: (_) => _verifySignIn(),
+                                  decoration: MatCareTheme.inputDecoration(
+                                    context: context,
+                                    hint: 'Enter 6-digit code',
+                                    prefix: Icon(
+                                      Icons.pin_outlined,
                                       color: muted,
                                     ),
                                   ),
                                 ),
-                                validator: (value) =>
-                                    value == null || value.isEmpty
-                                    ? 'Enter your password.'
-                                    : null,
-                              ),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed:
-                                      _busy ||
-                                          _socialBusyProvider != null ||
-                                          !enabled
-                                      ? null
-                                      : _showForgotPasswordDialog,
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 6,
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                  child: Text(
-                                    'Forgot password?',
-                                    style: TextStyle(
-                                      color: MatCareTheme.accentHeadline,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (_error != null) ...[
-                                const SizedBox(height: 16),
-                                _AuthError(message: _error!),
-                              ],
-                              if (!enabled) ...[
-                                const SizedBox(height: 14),
-                                _AuthNotice(
-                                  message: !ClerkAuthService.isSupported
-                                      ? 'Sign-in is available in the Flutter web app.'
-                                      : 'Sign-in is not configured for this build.',
-                                ),
-                              ],
-                              const SizedBox(height: 22),
-                              SizedBox(
-                                height: 54,
-                                child: FilledButton(
-                                  onPressed:
-                                      _busy ||
-                                          _socialBusyProvider != null ||
-                                          !enabled
-                                      ? null
-                                      : _signIn,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: MatCareTheme.primaryPink,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  child: _busy
-                                      ? const SizedBox.square(
-                                          dimension: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: Colors.white,
-                                          ),
-                                        )
-                                      : const Text(
-                                          'Sign in',
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => setState(() =>
+                                              _verificationPending = false),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 4, vertical: 4),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      child: Text(
+                                        'Back to sign in',
+                                        style: TextStyle(
+                                          color: MatCareTheme.secondaryText,
+                                          fontSize: 13,
                                         ),
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _busy ? null : _resendCode,
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 4, vertical: 4),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      child: Text(
+                                        'Resend code',
+                                        style: TextStyle(
+                                          color: MatCareTheme.accentHeadline,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
+                                if (_error != null) ...[
+                                  const SizedBox(height: 14),
+                                  _AuthError(message: _error!),
+                                ],
+                                const SizedBox(height: 20),
+                                SizedBox(
+                                  height: 54,
+                                  child: FilledButton(
+                                    onPressed: _busy ? null : _verifySignIn,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: MatCareTheme.primaryPink,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: _busy
+                                        ? const SizedBox.square(
+                                            dimension: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Verify & Sign in',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ] else ...[
+                                _SocialAuthButton(
+                                  label: 'Continue with Google',
+                                  icon: Icons.g_mobiledata_rounded,
+                                  loading: _socialBusyProvider == 'google',
+                                  enabled:
+                                      enabled &&
+                                      ClerkAuthService.isGoogleEnabled &&
+                                      !_busy &&
+                                      _socialBusyProvider == null,
+                                  onPressed: () => _signInSocial('google'),
+                                ),
+                                const SizedBox(height: 10),
+                                _SocialAuthButton(
+                                  label: 'Continue with Apple',
+                                  icon: Icons.apple,
+                                  loading: _socialBusyProvider == 'apple',
+                                  enabled:
+                                      enabled &&
+                                      ClerkAuthService.isAppleEnabled &&
+                                      !_busy &&
+                                      _socialBusyProvider == null,
+                                  onPressed: () => _signInSocial('apple'),
+                                ),
+                                const SizedBox(height: 20),
+                                _AuthDivider(color: muted),
+                                const SizedBox(height: 20),
+                                Text(
+                                  'EMAIL ADDRESS',
+                                  style: MatCareTheme.fieldLabel,
+                                ),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _emailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.email],
+                                  decoration: MatCareTheme.inputDecoration(
+                                    context: context,
+                                    hint: 'you@example.com',
+                                    prefix: Icon(
+                                      Icons.mail_outline,
+                                      color: muted,
+                                    ),
+                                  ),
+                                  validator: (value) {
+                                    final email = value?.trim() ?? '';
+                                    return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                                            .hasMatch(email)
+                                        ? null
+                                        : 'Enter a valid email address.';
+                                  },
+                                ),
+                                const SizedBox(height: 16),
+                                Text('PASSWORD', style: MatCareTheme.fieldLabel),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _passwordController,
+                                  obscureText: !_passwordVisible,
+                                  textInputAction: TextInputAction.done,
+                                  autofillHints: const [AutofillHints.password],
+                                  onFieldSubmitted: (_) => _signIn(),
+                                  decoration: MatCareTheme.inputDecoration(
+                                    context: context,
+                                    hint: 'Enter your password',
+                                    prefix: Icon(
+                                      Icons.lock_outline,
+                                      color: muted,
+                                    ),
+                                    suffix: IconButton(
+                                      tooltip: _passwordVisible
+                                          ? 'Hide password'
+                                          : 'Show password',
+                                      onPressed: () => setState(
+                                        () =>
+                                            _passwordVisible = !_passwordVisible,
+                                      ),
+                                      icon: Icon(
+                                        _passwordVisible
+                                            ? Icons.visibility_off
+                                            : Icons.visibility,
+                                        color: muted,
+                                      ),
+                                    ),
+                                  ),
+                                  validator: (value) =>
+                                      value == null || value.isEmpty
+                                      ? 'Enter your password.'
+                                      : null,
+                                ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed:
+                                        _busy ||
+                                            _socialBusyProvider != null ||
+                                            !enabled
+                                        ? null
+                                        : _showForgotPasswordDialog,
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 6,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    child: Text(
+                                      'Forgot password?',
+                                      style: TextStyle(
+                                        color: MatCareTheme.accentHeadline,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_error != null) ...[
+                                  const SizedBox(height: 16),
+                                  _AuthError(message: _error!),
+                                ],
+                                if (!enabled) ...[
+                                  const SizedBox(height: 14),
+                                  _AuthNotice(
+                                    message: !ClerkAuthService.isSupported
+                                        ? 'Sign-in is available in the Flutter web app.'
+                                        : 'Sign-in is not configured for this build.',
+                                  ),
+                                ],
+                                const SizedBox(height: 22),
+                                SizedBox(
+                                  height: 54,
+                                  child: FilledButton(
+                                    onPressed:
+                                        _busy ||
+                                            _socialBusyProvider != null ||
+                                            !enabled
+                                        ? null
+                                        : _signIn,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: MatCareTheme.primaryPink,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    child: _busy
+                                        ? const SizedBox.square(
+                                            dimension: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Sign in',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),

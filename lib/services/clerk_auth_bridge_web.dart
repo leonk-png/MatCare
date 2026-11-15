@@ -23,6 +23,12 @@ external JSPromise<JSString> _signIn(
   JSString password,
 );
 
+@JS('matcareClerkAuth.verifySignIn')
+external JSPromise<JSString> _verifySignIn(JSString key, JSString code);
+
+@JS('matcareClerkAuth.resendSignInCode')
+external JSPromise<JSAny?> _resendSignInCode(JSString key);
+
 @JS('matcareClerkAuth.requestPasswordReset')
 external JSPromise<JSString> _requestPasswordReset(
   JSString key,
@@ -74,6 +80,13 @@ Future<String> verifySignUp(String key, String code) =>
 
 Future<String> signIn(String key, String email, String password) =>
     _signIn(key.toJS, email.toJS, password.toJS).toDart.then((v) => v.toDart);
+
+Future<String> verifySignIn(String key, String code) =>
+    _verifySignIn(key.toJS, code.toJS).toDart.then((v) => v.toDart);
+
+Future<void> resendSignInCode(String key) async {
+  await _resendSignInCode(key.toJS).toDart;
+}
 
 Future<String> requestPasswordReset(String key, String email) =>
     _requestPasswordReset(key.toJS, email.toJS).toDart.then((v) => v.toDart);
