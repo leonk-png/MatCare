@@ -173,8 +173,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
         const SizedBox(height: 12),
         Text(
           'Add your due date to see your pregnancy timeline',
-          style: MatCareTheme.headlineWhite(fontSize: 18)
-              .copyWith(color: ink),
+          style: MatCareTheme.headlineWhite(fontSize: 18).copyWith(color: ink),
         ),
         const SizedBox(height: 7),
         Text(
@@ -672,7 +671,9 @@ class _TrackerScreenState extends State<TrackerScreen> {
                     decoration: BoxDecoration(
                       color: blush,
                       borderRadius: BorderRadius.circular(19),
-                      border: Border.all(color: MatCareTheme.borderColor(context)),
+                      border: Border.all(
+                        color: MatCareTheme.borderColor(context),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

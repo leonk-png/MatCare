@@ -60,35 +60,31 @@ class MatCareApp extends StatelessWidget {
           '/': (context) => const SplashScreen(),
           '/onboarding': (context) => const OnboardingScreen(),
           '/health-onboarding': (context) => const AuthGuard(
-                routeName: '/health-onboarding',
-                child: HealthOnboardingScreen(),
-              ),
+            routeName: '/health-onboarding',
+            child: HealthOnboardingScreen(),
+          ),
           '/home': (context) => const AuthGuard(
-                routeName: '/home',
-                child: MainNavigationScaffold(initialIndex: 0),
-              ),
+            routeName: '/home',
+            child: MainNavigationScaffold(initialIndex: 0),
+          ),
           '/journey': (context) => const AuthGuard(
-                routeName: '/journey',
-                child: MainNavigationScaffold(initialIndex: 1),
-              ),
+            routeName: '/journey',
+            child: MainNavigationScaffold(initialIndex: 1),
+          ),
           '/find-care': (context) =>
               const MainNavigationScaffold(initialIndex: 2),
           '/health': (context) => const AuthGuard(
-                routeName: '/health',
-                child: MainNavigationScaffold(initialIndex: 3),
-              ),
+            routeName: '/health',
+            child: MainNavigationScaffold(initialIndex: 3),
+          ),
           '/ai-care': (context) => const AuthGuard(
-                routeName: '/ai-care',
-                child: MainNavigationScaffold(initialIndex: 4),
-              ),
-          '/profile': (context) => const AuthGuard(
-                routeName: '/profile',
-                child: ProfileScreen(),
-              ),
-          '/settings': (context) => const AuthGuard(
-                routeName: '/settings',
-                child: SettingsScreen(),
-              ),
+            routeName: '/ai-care',
+            child: MainNavigationScaffold(initialIndex: 4),
+          ),
+          '/profile': (context) =>
+              const AuthGuard(routeName: '/profile', child: ProfileScreen()),
+          '/settings': (context) =>
+              const AuthGuard(routeName: '/settings', child: SettingsScreen()),
           '/sos': (context) => const SosEmergencyScreen(),
           '/login': (context) => const GuestGuard(child: SignInScreen()),
           '/register': (context) =>

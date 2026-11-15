@@ -52,9 +52,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: GuestGuard(
-            child: Scaffold(body: Text('GUEST SIGN IN')),
-          ),
+          home: GuestGuard(child: Scaffold(body: Text('GUEST SIGN IN'))),
         ),
       );
       await tester.pumpAndSettle();

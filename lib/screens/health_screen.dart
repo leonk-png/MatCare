@@ -770,7 +770,7 @@ class _HealthScreenState extends State<HealthScreen>
                   Text(
                     _doctorContact?.phone ??
                         _t(
-                          'No doctor contact saved yet.',
+                          'No care provider details saved.',
                           'Bado hujahifadhi namba ya daktari.',
                         ),
                     style: TextStyle(color: _muted, fontSize: 12),

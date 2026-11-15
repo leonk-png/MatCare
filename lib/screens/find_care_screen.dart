@@ -41,6 +41,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
   bool _loading = false;
   bool _routeLoading = false;
   bool _mapVisible = false;
+  bool _showMoreTypes = false;
   bool _mapSearchPending = false;
   String? _error;
   int _searchRequest = 0;
@@ -524,76 +525,28 @@ class _FindCareScreenState extends State<FindCareScreen> {
         runSpacing: 8,
         children: [
           for (final type in types) _categoryChip(type, _typeLabel(type)),
-          Builder(
-            builder: (context) {
-              final doctorSelected = _filter == CareFacilityType.doctor;
-              return PopupMenuButton<CareFacilityType>(
-                tooltip: _t('More facility types', 'Aina nyingine za vituo'),
-                onSelected: (type) => _setFilter(type),
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: CareFacilityType.doctor,
-                    child: Row(
-                      children: [
-                        Icon(_facilityIcon(CareFacilityType.doctor), size: 18),
-                        const SizedBox(width: 8),
-                        Text(_t('Doctor', 'Daktari')),
-                      ],
-                    ),
-                  ),
-                ],
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: doctorSelected
-                          ? MatCareTheme.warning.withValues(alpha: 0.20)
-                          : MatCareTheme.secondarySurfaceColor(context),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: doctorSelected
-                            ? MatCareTheme.warning
-                            : MatCareTheme.borderColor(context),
-                        width: doctorSelected ? 1.5 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          doctorSelected
-                              ? _facilityIcon(CareFacilityType.doctor)
-                              : Icons.more_horiz_rounded,
-                          size: 14,
-                          color: doctorSelected
-                              ? MatCareTheme.warning
-                              : MatCareTheme.mutedColor(context),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          doctorSelected
-                              ? _t('Doctor', 'Daktari')
-                              : _t('More', 'Zaidi'),
-                          style: TextStyle(
-                            color: doctorSelected
-                                ? MatCareTheme.white
-                                : MatCareTheme.mutedColor(context),
-                            fontSize: 12,
-                            fontWeight: doctorSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
+          if (_showMoreTypes)
+            for (final type in [
+              CareFacilityType.doctor,
+              CareFacilityType.antenatalCare,
+              CareFacilityType.specialist,
+              CareFacilityType.midwife,
+            ])
+              _categoryChip(type, _typeLabel(type)),
+          TextButton.icon(
+            onPressed: () => setState(() => _showMoreTypes = !_showMoreTypes),
+            icon: Icon(
+              _showMoreTypes
+                  ? Icons.expand_less_rounded
+                  : Icons.more_horiz_rounded,
+            ),
+            label: Text(
+              _showMoreTypes ? _t('Less', 'Kidogo') : _t('More', 'Zaidi'),
+            ),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: MatCareTheme.mutedColor(context),
+            ),
           ),
         ],
       ),
@@ -1396,7 +1349,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         ),
                         onPressed: () => _callFacility(f),
                         icon: const Icon(Icons.call_outlined, size: 18),
-                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
                       ),
                     TextButton.icon(
                       onPressed: () {
@@ -1410,7 +1366,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       ),
                       style: TextButton.styleFrom(
                         foregroundColor: MatCareTheme.mutedColor(context),
-                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(48, 48),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1427,10 +1383,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       style: FilledButton.styleFrom(
                         backgroundColor: MatCareTheme.primaryPink,
                         foregroundColor: MatCareTheme.white,
-                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
-                          vertical: 8,
+                          vertical: 12,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),

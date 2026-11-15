@@ -249,11 +249,14 @@ class _AiCareScreenState extends State<AiCareScreen> {
             children: [
               Text(
                 'MatCare AI',
-                style: MatCareTheme.headlineWhite(fontSize: 22).copyWith(color: MatCareTheme.textColor(context)),
+                style: MatCareTheme.headlineWhite(fontSize: 22)
+                    .copyWith(color: MatCareTheme.textColor(context)),
               ),
               Text(
                 'Pregnancy education assistant',
-                style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                style: MatCareTheme.captionText.copyWith(
+                  color: MatCareTheme.mutedColor(context),
+                ),
               ),
             ],
           ),
@@ -269,7 +272,8 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 if (_service.sendsToExternalProvider) {
                   _service = const DemoAiAssistantService();
                 } else {
-                  _service = AiAssistantService.createLiveService() ??
+                  _service =
+                      AiAssistantService.createLiveService() ??
                       const DemoAiAssistantService();
                 }
                 _error = null;
@@ -338,12 +342,15 @@ class _AiCareScreenState extends State<AiCareScreen> {
         const SizedBox(height: 10),
         Text(
           'How can I support you today?',
-          style: MatCareTheme.headlineWhite(fontSize: 29).copyWith(color: MatCareTheme.textColor(context)),
+          style: MatCareTheme.headlineWhite(fontSize: 29)
+              .copyWith(color: MatCareTheme.textColor(context)),
         ),
         const SizedBox(height: 8),
         Text(
           'Ask questions about your pregnancy, prepare for your next appointment, or explore trusted maternal health information.',
-          style: MatCareTheme.bodyText.copyWith(color: MatCareTheme.mutedColor(context)),
+          style: MatCareTheme.bodyText.copyWith(
+            color: MatCareTheme.mutedColor(context),
+          ),
         ),
         const SizedBox(height: 22),
         ..._welcomePrompts.map((item) => _suggestionCard(item)),
@@ -380,9 +387,19 @@ class _AiCareScreenState extends State<AiCareScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(prompt.title, style: MatCareTheme.chipLabel.copyWith(color: MatCareTheme.textColor(context))),
+                  Text(
+                    prompt.title,
+                    style: MatCareTheme.chipLabel.copyWith(
+                      color: MatCareTheme.textColor(context),
+                    ),
+                  ),
                   const SizedBox(height: 3),
-                  Text(prompt.description, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context))),
+                  Text(
+                    prompt.description,
+                    style: MatCareTheme.captionText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -469,7 +486,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
               Text(
                 message.text,
                 style: TextStyle(
-                  color: isUser ? MatCareTheme.white : MatCareTheme.textColor(context),
+                  color: isUser
+                      ? MatCareTheme.white
+                      : MatCareTheme.textColor(context),
                   height: 1.45,
                   fontSize: 14,
                 ),
@@ -529,7 +548,14 @@ class _AiCareScreenState extends State<AiCareScreen> {
       children: [
         Icon(Icons.error_outline_rounded, color: MatCareTheme.emergency),
         const SizedBox(width: 8),
-        Expanded(child: Text(_error!, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)))),
+        Expanded(
+          child: Text(
+            _error!,
+            style: MatCareTheme.captionText.copyWith(
+              color: MatCareTheme.mutedColor(context),
+            ),
+          ),
+        ),
         if (_service.sendsToExternalProvider)
           TextButton(
             onPressed: () {
@@ -592,8 +618,12 @@ class _AiCareScreenState extends State<AiCareScreen> {
             minLines: 1,
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
-            style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
-            decoration: MatCareTheme.inputDecoration(context: context, hint: 'Ask MatCare anything about maternal health…',
+            style: MatCareTheme.inputText.copyWith(
+              color: MatCareTheme.textColor(context),
+            ),
+            decoration: MatCareTheme.inputDecoration(
+              context: context,
+              hint: 'Ask MatCare anything about maternal health…',
               suffix: _controller.text.isEmpty
                   ? null
                   : IconButton(
@@ -652,7 +682,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
         Expanded(
           child: Text(
             'MatCare AI provides health education and general guidance. It does not replace professional medical care. For urgent or concerning symptoms, contact a qualified healthcare professional or local emergency service.',
-            style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+            style: MatCareTheme.captionText.copyWith(
+              color: MatCareTheme.mutedColor(context),
+            ),
           ),
         ),
       ],

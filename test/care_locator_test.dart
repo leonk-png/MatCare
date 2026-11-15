@@ -27,20 +27,21 @@ class _FakeLocator extends CareLocatorRepository {
     int radiusMeters = 10000,
   }) async {
     lastCategory = category;
-    return results ?? [
-      CareFacility(
-        id: 'osm-n1',
-        name: 'Central Hospital',
-        type: CareFacilityType.hospital,
-        address: 'Nairobi',
-        latitude: -1.29,
-        longitude: 36.82,
-        source: 'OpenStreetMap',
-        lastUpdated: DateTime.utc(2026),
-        verified: false,
-        phone: '+254700000000',
-      ),
-    ];
+    return results ??
+        [
+          CareFacility(
+            id: 'osm-n1',
+            name: 'Central Hospital',
+            type: CareFacilityType.hospital,
+            address: 'Nairobi',
+            latitude: -1.29,
+            longitude: 36.82,
+            source: 'OpenStreetMap',
+            lastUpdated: DateTime.utc(2026),
+            verified: false,
+            phone: '+254700000000',
+          ),
+        ];
   }
 }
 
@@ -375,9 +376,9 @@ void main() {
       expect(find.text('Clinic'), findsOneWidget);
       expect(find.text('More'), findsOneWidget);
       expect(
-        tester.widget<SegmentedButton<bool>>(
-          find.byType(SegmentedButton<bool>),
-        ).selected,
+        tester
+            .widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>))
+            .selected,
         {false},
       );
       await tester.tap(find.text('More'));
@@ -401,9 +402,13 @@ void main() {
     expect(find.text('No facilities found nearby.'), findsNothing);
   });
 
-  testWidgets('empty results are distinct from a failed request', (tester) async {
+  testWidgets('empty results are distinct from a failed request', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      MaterialApp(home: FindCareScreen(repository: _FakeLocator(results: const []))),
+      MaterialApp(
+        home: FindCareScreen(repository: _FakeLocator(results: const [])),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();

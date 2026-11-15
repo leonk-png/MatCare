@@ -133,7 +133,10 @@ class MatCareBottomNavigation extends StatelessWidget {
       decoration: BoxDecoration(
         color: isLight ? MatCareTheme.lightSurface : MatCareTheme.navBackground,
         border: Border(
-          top: BorderSide(color: isLight ? MatCareTheme.lightBorder : MatCareTheme.navBorder, width: 1.0),
+          top: BorderSide(
+            color: isLight ? MatCareTheme.lightBorder : MatCareTheme.navBorder,
+            width: 1.0,
+          ),
         ),
       ),
       child: SafeArea(
@@ -177,8 +180,8 @@ class _NavBarItemWidget extends StatelessWidget {
     final color = isSelected
         ? MatCareTheme.navSelected
         : Theme.of(context).brightness == Brightness.light
-            ? MatCareTheme.lightSecondaryText
-            : MatCareTheme.navUnselected;
+        ? MatCareTheme.lightSecondaryText
+        : MatCareTheme.navUnselected;
     final icon = isSelected ? item.selectedIcon : item.unselectedIcon;
 
     return Semantics(
