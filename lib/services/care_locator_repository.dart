@@ -6,8 +6,8 @@ import 'package:http/http.dart' as http;
 
 import '../models/care_facility.dart';
 
-// Default direct debug builds to the local Worker. Release builds still need
-// an explicit HTTPS URL, enforced by _validateBaseUrl below.
+// Default direct debug builds to the local Worker and release builds to the
+// MatCare API host. MATCARE_API_BASE_URL can override either value.
 const _configuredApiBaseUrl = String.fromEnvironment(
   'MATCARE_API_BASE_URL',
   defaultValue: '',
@@ -17,7 +17,7 @@ const _configuredApiBaseUrl = String.fromEnvironment(
 final _apiBaseUrl = _configuredApiBaseUrl.isNotEmpty
     ? _configuredApiBaseUrl
     : kReleaseMode
-    ? ''
+    ? 'https://matcare.dpdns.org/'
     : defaultTargetPlatform == TargetPlatform.android && !kIsWeb
     ? 'http://10.0.2.2:8787'
     : 'http://127.0.0.1:8787';

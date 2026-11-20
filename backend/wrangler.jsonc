@@ -2,8 +2,14 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "matcare-api",
   "main": "src/index.ts",
-  "compatibility_date": "2026-11-05",
+  "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../build/web",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
   "triggers": { "crons": ["0 8 * * *"] },
   "vars": {
     "APP_ENV": "development",
@@ -30,7 +36,7 @@
       "vars": {
         "APP_ENV": "production",
         "API_VERSION": "1",
-        "CORS_ORIGINS": "",
+        "CORS_ORIGINS": "https://matcare.dpdns.org",
         "AUTH_JWT_ISSUER": "",
         "AUTH_JWT_AUDIENCE": "",
         "AUTH_JWT_JWKS_URL": "",
