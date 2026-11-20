@@ -1,15 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/care_facility.dart';
-import '../services/care_locator_repository.dart';
 import '../theme/app_theme.dart';
 
 const _nairobi = LatLng(-1.2864, 36.8172);
@@ -18,9 +14,52 @@ const _mapStyle = String.fromEnvironment(
   defaultValue: 'https://tiles.openfreemap.org/styles/liberty',
 );
 
+final _sampleFacilities = <CareFacility>[
+  CareFacility(
+    id: 'sample-hospital-1', name: 'Sample Hospital',
+    type: CareFacilityType.hospital, address: 'Central Nairobi (sample location)',
+    latitude: -1.2921, longitude: 36.8219, source: 'Sample data',
+    lastUpdated: DateTime.utc(2026, 1, 1),
+    services: ['Maternity care', 'Antenatal clinic'],
+  ),
+  CareFacility(
+    id: 'sample-maternity-1', name: 'Sample Maternity Clinic',
+    type: CareFacilityType.maternityClinic, address: 'Ngara (sample location)',
+    latitude: -1.2763, longitude: 36.8312, source: 'Sample data',
+    lastUpdated: DateTime.utc(2026, 1, 1),
+    services: ['Maternity care', 'Antenatal clinic'],
+  ),
+  CareFacility(
+    id: 'sample-clinic-1', name: 'Sample Family Clinic',
+    type: CareFacilityType.clinic, address: 'Kilimani (sample location)',
+    latitude: -1.2928, longitude: 36.7875, source: 'Sample data',
+    lastUpdated: DateTime.utc(2026, 1, 1),
+    services: ['Outpatient care'],
+  ),
+  CareFacility(
+    id: 'sample-pharmacy-1', name: 'Sample Pharmacy',
+    type: CareFacilityType.pharmacy, address: 'CBD (sample location)',
+    latitude: -1.2833, longitude: 36.8211, source: 'Sample data',
+    lastUpdated: DateTime.utc(2026, 1, 1),
+  ),
+  CareFacility(
+    id: 'sample-doctor-1', name: 'Sample Womens Health Doctor',
+    type: CareFacilityType.doctor, address: 'Westlands (sample location)',
+    latitude: -1.2676, longitude: 36.8108, source: 'Sample data',
+    lastUpdated: DateTime.utc(2026, 1, 1),
+    services: ['Womens health'],
+  ),
+];
+
+class _CareRoutePreview {
+  const _CareRoutePreview(this.points, this.distanceMeters);
+  final List<LatLng> points;
+  final double distanceMeters;
+}
+
 class FindCareScreen extends StatefulWidget {
-  const FindCareScreen({super.key, this.repository});
-  final CareLocatorRepository? repository;
+  // Kept for constructor compatibility; this screen no longer calls a repo.
+  const FindCareScreen({super.key, Object? repository});
   @override
   State<FindCareScreen> createState() => _FindCareScreenState();
 }
@@ -28,191 +67,78 @@ class FindCareScreen extends StatefulWidget {
 class _FindCareScreenState extends State<FindCareScreen> {
   final _mapController = MapController();
   final _search = TextEditingController();
-  late final CareLocatorRepository _repository =
-      widget.repository ?? CareLocatorRepository();
   late final Future<vt.Style> _style = vt.StyleReader(uri: _mapStyle).read();
   LatLng _center = _nairobi;
   LatLng? _resultsCenter;
-  LatLng? _deviceLocation;
-  List<CareFacility> _facilities = const [];
+  List<CareFacility> _facilities = _sampleFacilities;
   CareFacilityType? _filter;
   CareFacility? _selected;
-  CareRoute? _route;
+  _CareRoutePreview? _route;
   bool _loading = false;
   bool _routeLoading = false;
   bool _mapVisible = false;
   bool _mapSearchPending = false;
   String? _error;
-  int _searchRequest = 0;
 
   String _t(String english, String kiswahili) =>
       context.l10n.text(english, kiswahili);
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  @override
   void dispose() {
-    unawaited(_style.then((style) => style.dispose(), onError: (Object _) {}));
+    _style.then((style) => style.dispose(), onError: (Object _) {});
     _search.dispose();
     _mapController.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final request = ++_searchRequest;
+  void _load() {
+    final query = _search.text.trim().toLowerCase();
     final center = _center;
-    final query = _search.text.trim();
-    final category = _filter == null ? null : categoryApiValue(_filter);
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final values = await _repository.search(
-        latitude: center.latitude,
-        longitude: center.longitude,
-        query: query,
-        category: category,
-        radiusMeters: 10000,
+    final results = _sampleFacilities.where((facility) {
+      final matchesCategory = _filter == null || facility.type == _filter;
+      final searchable = '${facility.name} ${facility.address} '
+          '${facility.type.label} ${facility.services.join(' ')}'.toLowerCase();
+      return matchesCategory && (query.isEmpty || searchable.contains(query));
+    }).toList()..sort((a, b) {
+      final distance = Distance();
+      return distance.as(LengthUnit.Meter, center,
+          LatLng(a.latitude, a.longitude)).compareTo(
+        distance.as(LengthUnit.Meter, center, LatLng(b.latitude, b.longitude)),
       );
-      if (mounted && request == _searchRequest) {
-        final sortedValues = [...values]
-          ..sort((a, b) {
-            final aDistance = Geolocator.distanceBetween(
-              center.latitude,
-              center.longitude,
-              a.latitude,
-              a.longitude,
-            );
-            final bDistance = Geolocator.distanceBetween(
-              center.latitude,
-              center.longitude,
-              b.latitude,
-              b.longitude,
-            );
-            return aDistance.compareTo(bDistance);
-          });
-        setState(() {
-          _facilities = sortedValues;
-          _resultsCenter = center;
-          _loading = false;
-          _selected = null;
-          _route = null;
-          _mapSearchPending = false;
-        });
-      }
-    } catch (error) {
-      if (mounted && request == _searchRequest) {
-        setState(() {
-          _error = error is CareLocatorException ? error.message : 'Could not load facilities. Check your connection and try again.';
-          _loading = false;
-        });
-      }
-    }
+    });
+    setState(() {
+      _facilities = results;
+      _resultsCenter = center;
+      _loading = false;
+      _error = null;
+      _selected = null;
+      _route = null;
+      _mapSearchPending = false;
+    });
   }
 
   Future<void> _useLocation() async {
-    try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        _message(
-          _t(
-            'Turn on location services to find care nearby.',
-            'Washa huduma za eneo ili kupata vituo vya afya vilivyo karibu.',
-          ),
-        );
-        return;
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        _message(
-          _t(
-            'Location permission is needed only to search around you. You can still explore the map.',
-            'Ruhusa ya eneo inahitajika tu ili kutafuta huduma zilizo karibu nawe. Bado unaweza kuvinjari ramani.',
-          ),
-        );
-        return;
-      }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 15),
-        ),
-      );
-      if (!mounted) return;
-      setState(() {
-        _deviceLocation = LatLng(position.latitude, position.longitude);
-        _center = _deviceLocation!;
-        _mapSearchPending = false;
-      });
-      if (_mapVisible) _mapController.move(_center, 13);
-      await _load();
-    } catch (_) {
-      _message(
-        _t(
-          'Could not get your location. You can search the map manually.',
-          'Imeshindwa kupata eneo lako. Unaweza kutafuta kwenye ramani mwenyewe.',
-        ),
-      );
-    }
-  }
-
-  Future<void> _makeRoute(CareFacility facility) async {
     setState(() {
-      _routeLoading = true;
-      _route = null;
-      _selected = facility;
+      _center = _nairobi;
+      _mapSearchPending = false;
     });
-    try {
-      final route = await _repository.route(
-        fromLat: _center.latitude,
-        fromLon: _center.longitude,
-        toLat: facility.latitude,
-        toLon: facility.longitude,
-      );
-      if (mounted) {
-        setState(() {
-          _route = route;
-          _routeLoading = false;
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() => _routeLoading = false);
-        _message(
-          error is CareLocatorException
-              ? error.message
-              : _t(
-                  'A route is not available right now.',
-                  'Njia haipatikani kwa sasa.',
-                ),
-        );
-      }
-    }
+    if (_mapVisible) _mapController.move(_center, 13);
+    _load();
+    _message(_t('Showing sample care around Nairobi.', 'Inaonyesha mifano ya huduma za afya Nairobi.'));
   }
 
-  Future<void> _externalNavigation(CareFacility facility) async {
-    final uri = Uri.https('www.openstreetmap.org', '/directions', {
-      'engine': 'fossgis_osrm_car',
-      'route':
-          '${_center.latitude},${_center.longitude};${facility.latitude},${facility.longitude}',
+  void _makeRoute(CareFacility facility) {
+    final destination = LatLng(facility.latitude, facility.longitude);
+    final distance = Distance().as(LengthUnit.Meter, _center, destination);
+    setState(() {
+      _route = _CareRoutePreview([_center, destination], distance);
+      _selected = facility;
+      _routeLoading = false;
     });
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
-        mounted) {
-      _message(
-        _t(
-          'Could not open a navigation app.',
-          'Imeshindwa kufungua programu ya maelekezo ya njia.',
-        ),
-      );
-    }
+  }
+
+  void _externalNavigation(CareFacility facility) {
+    _message(_t('Navigation is not connected in this preview.', 'Maelekezo ya njia hayajaunganishwa kwenye onyesho hili.'));
   }
 
   Future<void> _callFacility(CareFacility facility) async {
@@ -424,8 +350,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
               alignment: Alignment.centerLeft,
               child: Text(
                 _t(
-                  'Facility directory only · not emergency dispatch. Tap SOS for urgent help.',
-                  'Orodha ya vituo vya afya pekee; si huduma ya dharura. Gusa SOS kupata msaada wa haraka.',
+                  'Sample listings for preview only · not verified or emergency dispatch. Tap SOS for urgent help.',
+                  'Mifano ya kuonyesha tu; haijathibitishwa wala si huduma ya dharura. Gusa SOS kupata msaada wa haraka.',
                 ),
                 style: TextStyle(
                   color: MatCareTheme.mutedColor(context)
@@ -842,9 +768,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   PolylineLayer(
                     polylines: [
                       Polyline(
-                        points: _route!.points
-                            .map((p) => LatLng(p.latitude, p.longitude))
-                            .toList(),
+                        points: _route!.points,
                         color: MatCareTheme.primaryPink,
                         strokeWidth: 5,
                       ),
@@ -872,30 +796,6 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       )
                       .toList(),
                 ),
-                if (_deviceLocation != null)
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: _deviceLocation!,
-                        width: 22,
-                        height: 22,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF29B6F6),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 3),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF29B6F6)
-                                    .withValues(alpha: 0.5),
-                                blurRadius: 8,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 RichAttributionWidget(
                   attributions: [
                     ...style.attributions.map(
@@ -1062,8 +962,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                         _route == null
                             ? '${_typeLabel(f.type)} · ${_distance(f)}'
                             : _t(
-                                'Route ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · ~${(_route!.durationSeconds / 60).round()} min',
-                                'Njia: km ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} · takriban dakika ${(_route!.durationSeconds / 60).round()}',
+                                'Straight-line preview · ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km',
+                                'Makadirio ya mstari wa moja kwa moja · km ${(_route!.distanceMeters / 1000).toStringAsFixed(1)}',
                               ),
                         style: MatCareTheme.captionText.copyWith(
                           color: MatCareTheme.mutedColor(context),
@@ -1449,11 +1349,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
 
   String _distance(CareFacility f) {
     final origin = _resultsCenter ?? _center;
-    final meters = Geolocator.distanceBetween(
-      origin.latitude,
-      origin.longitude,
-      f.latitude,
-      f.longitude,
+    final meters = Distance().as(
+      LengthUnit.Meter,
+      origin,
+      LatLng(f.latitude, f.longitude),
     );
     return meters < 1000
         ? _t('${meters.round()} m away', '${meters.round()} m kutoka hapa')
@@ -1484,18 +1383,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
 
   Future<void> _reportListing(CareFacility facility) async {
     if (facility.source != 'MatCare') {
-      final uri = Uri.https('www.openstreetmap.org', '/note/new', {
-        'lat': facility.latitude.toStringAsFixed(6),
-        'lon': facility.longitude.toStringAsFixed(6),
-        'text': 'Please check this facility listing: ${facility.name}',
-      });
-      try {
-        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-          _message('Could not open OpenStreetMap to report this listing.');
-        }
-      } catch (_) {
-        _message('Could not open OpenStreetMap to report this listing.');
-      }
+      _message(_t('Reporting is unavailable in this preview.', 'Kuripoti hakupatikani kwenye onyesho hili.'));
       return;
     }
 
@@ -1558,7 +1446,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     ),
                   ),
                   const Text(
-                    'Do not include personal or health information. Reports are sent to MatCare for review.',
+                    'Reporting is unavailable in this preview.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ],
@@ -1593,22 +1481,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
       detailsController.dispose();
     }
     if (report == null || !mounted) return;
-    try {
-      await _repository.reportMatCareFacility(
-        facilityId: facility.id,
-        category: report.category,
-        details: report.details,
-      );
-      if (mounted) _message('Thank you. MatCare received your report.');
-    } catch (error) {
-      if (mounted) {
-        _message(
-          error is CareLocatorException
-              ? error.message
-              : 'The report could not be sent. Please try again.',
-        );
-      }
-    }
+    _message(_t('Reporting is unavailable in this preview.', 'Kuripoti hakupatikani kwenye onyesho hili.'));
   }
 
   void _details(CareFacility f) {
@@ -1839,7 +1712,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Route preview: ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km · about ${(_route!.durationSeconds / 60).round()} min (estimate)',
+                          'Straight-line preview: ${(_route!.distanceMeters / 1000).toStringAsFixed(1)} km (sample only)',
                           style: const TextStyle(
                             color: MatCareTheme.blushPink,
                             fontSize: 11.5,

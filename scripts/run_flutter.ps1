@@ -18,7 +18,13 @@ foreach ($line in Get-Content -LiteralPath $envFile) {
 }
 
 $apiBaseUrl = $publicSettings["MATCARE_API_BASE_URL"]
-if ([string]::IsNullOrWhiteSpace($apiBaseUrl)) { $apiBaseUrl = "http://127.0.0.1:8787" }
+if ([string]::IsNullOrWhiteSpace($apiBaseUrl)) {
+  $apiBaseUrl = if ($Device -match '^(?i:android)|^emulator-') {
+    "http://10.0.2.2:8787"
+  } else {
+    "http://127.0.0.1:8787"
+  }
+}
 
 $clerkPublishableKey = if (![string]::IsNullOrWhiteSpace($publicSettings["CLERK_PUBLISHABLE_KEY"])) {
   $publicSettings["CLERK_PUBLISHABLE_KEY"]

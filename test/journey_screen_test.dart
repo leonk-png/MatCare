@@ -28,7 +28,7 @@ void main() {
     expect(find.text('Set due date'), findsOneWidget);
   });
 
-  testWidgets('keeps unreviewed weekly guidance out of the active timeline', (
+  testWidgets('shows weekly growth and care guidance with an estimated week', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -42,10 +42,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Pregnancy learning is being reviewed'), findsOneWidget);
-    expect(find.text('Baby\'s Growth'), findsNothing);
-    expect(find.textContaining('Illustrative only'), findsNothing);
-    expect(find.textContaining('heavy bleeding'), findsNothing);
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('YOUR BABY\'S GROWTH'), findsOneWidget);
+    expect(find.text('Care guidance'), findsOneWidget);
+    expect(find.textContaining('being reviewed'), findsNothing);
     expect(find.text('Open Emergency SOS'), findsOneWidget);
   });
 }

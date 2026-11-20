@@ -2,8 +2,10 @@
 
 import 'package:flutter/material.dart';
 
+import '../data/weekly_milestones.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
+import '../widgets/baby_milestone_card.dart';
 
 /// Local-first pregnancy timeline and care tools.
 class TrackerScreen extends StatefulWidget {
@@ -33,6 +35,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
   Color get muted => MatCareTheme.mutedColor(context);
 
   DateTime? _userDueDate;
+  int? _selectedGrowthWeek;
 
   DateTime? get activeDueDate => _userDueDate ?? widget.dueDate;
 
@@ -130,21 +133,23 @@ class _TrackerScreenState extends State<TrackerScreen> {
                 const SizedBox(height: 22),
                 _progressCard(),
                 const SizedBox(height: 18),
-                _clinicalReviewNotice(),
+                _sectionTitle('Week-by-week growth details', 'Changes in your body and baby'),
+                const SizedBox(height: 12),
+                _weeklyGrowth(),
               ],
               const SizedBox(height: 28),
               _sectionTitle('Your Care Tools', 'Small steps, thoughtful care'),
               const SizedBox(height: 13),
               _careTools(width, padding),
               const SizedBox(height: 28),
-              _sectionTitle('Helpful Resources', 'Clinical review in progress'),
+              _sectionTitle('Helpful Resources', 'Guidance for your care journey'),
               const SizedBox(height: 13),
-              _resourceLibraryNotice(),
+              _resourceLibrary(),
               const SizedBox(height: 12),
               _urgentCare(),
               const SizedBox(height: 18),
               Text(
-                'Week-by-week learning is paused pending clinical review. The timeline is an estimate from your saved due date; confirm pregnancy dating and care decisions with your maternity clinician.',
+                'Growth details and care guidance are educational. Your timeline is an estimate from your saved due date; confirm pregnancy dating and care decisions with your maternity clinician.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: muted, fontSize: 11, height: 1.45),
               ),
@@ -194,41 +199,65 @@ class _TrackerScreenState extends State<TrackerScreen> {
     ),
   );
 
-  Widget _header() => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'My Pregnancy Journey',
-              style: TextStyle(
-                color: ink,
-                fontSize: 25,
-                height: 1.18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.7,
+  Widget _header() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+    child: Row(
+      children: [
+        Container(
+          width: 4,
+          height: 58,
+          decoration: BoxDecoration(
+            color: pink,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'PREGNANCY JOURNEY',
+                style: TextStyle(
+                  color: MatCareTheme.blushPink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
               ),
-            ),
-            SizedBox(height: 7),
-            Text(
-              'Your estimated timeline and saved care tools.',
-              style: TextStyle(color: muted, fontSize: 13.5),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                'Your journey',
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 26,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                'Your estimated timeline and saved care tools.',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: muted, fontSize: 12),
+              ),
+            ],
+          ),
         ),
-      ),
-      IconButton.filled(
-        tooltip: 'Update due date',
-        onPressed: _pickDueDate,
-        style: IconButton.styleFrom(
-          backgroundColor: blush,
-          foregroundColor: pink,
+        const SizedBox(width: 8),
+        IconButton.filled(
+          tooltip: 'Update due date',
+          onPressed: _pickDueDate,
+          style: IconButton.styleFrom(
+            backgroundColor: blush,
+            foregroundColor: pink,
+          ),
+          icon: const Icon(Icons.calendar_month_rounded),
         ),
-        icon: Icon(Icons.calendar_month_rounded),
-      ),
-    ],
+      ],
+    ),
   );
 
   Widget _progressCard() {
@@ -573,36 +602,96 @@ class _TrackerScreenState extends State<TrackerScreen> {
     );
   }
 
-  Widget _clinicalReviewNotice() => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: blush,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: MatCareTheme.borderColor(context)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _weeklyGrowth() {
+    final week = (_selectedGrowthWeek ?? currentWeek).clamp(4, 40).toInt();
+    final motherChanges = week <= 13
+        ? 'Hormonal changes may bring tiredness, nausea, breast tenderness, or changes in appetite. Your body is adapting to support the pregnancy; experiences differ from person to person.'
+        : week <= 27
+        ? 'Your abdomen may become more noticeable as your uterus grows. Some people notice more energy, changing appetite, back discomfort, or the first movements; timing and sensations vary.'
+        : 'As your baby grows, you may feel more pressure, back discomfort, or changes in sleep and movement patterns. Your comfort and symptoms can vary; ask your maternity team about anything concerning.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.fact_check_outlined, color: MatCareTheme.primaryPink),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        BabyMilestoneCard(week: week, key: ValueKey(week)),
+        const SizedBox(height: 12),
+        Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: blush,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: MatCareTheme.borderColor(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Pregnancy learning is being reviewed',
-                style: MatCareTheme.tileLabel.copyWith(color: ink),
+              IconButton(
+                tooltip: 'Previous week',
+                onPressed: week > 4
+                    ? () => setState(() => _selectedGrowthWeek = week - 1)
+                    : null,
+                icon: const Icon(Icons.chevron_left_rounded),
               ),
-              const SizedBox(height: 5),
-              Text(
-                'Week-by-week growth details and care guidance will return after qualified clinical review. Your due-date estimate and saved care tools remain available.',
-                style: MatCareTheme.captionText.copyWith(color: muted),
+              Text('Week $week', style: MatCareTheme.tileLabel.copyWith(color: ink)),
+              IconButton(
+                tooltip: 'Next week',
+                onPressed: week < 40
+                    ? () => setState(() => _selectedGrowthWeek = week + 1)
+                    : null,
+                icon: const Icon(Icons.chevron_right_rounded),
               ),
             ],
           ),
+          const SizedBox(height: 14),
+          _changeSection(
+            icon: Icons.favorite_outline_rounded,
+            title: 'Changes in your body',
+            detail: motherChanges,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'These are general educational details, not a personal assessment. Pregnancy experiences vary; discuss individual questions or concerns with your maternity clinician.',
+            style: TextStyle(color: muted, fontSize: 11, height: 1.45),
+          ),
+        ],
+      ),
         ),
       ],
-    ),
+    );
+  }
+
+  Widget _changeSection({
+    required IconData icon,
+    required String title,
+    required String detail,
+    List<String> bullets = const [],
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Icon(icon, color: pink, size: 20),
+          const SizedBox(width: 8),
+          Text(title, style: MatCareTheme.tileLabel.copyWith(color: ink)),
+        ],
+      ),
+      const SizedBox(height: 7),
+      Text(detail, style: TextStyle(color: ink, fontSize: 13, height: 1.5)),
+      for (final bullet in bullets)
+        Padding(
+          padding: const EdgeInsets.only(top: 7, left: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('•  ', style: TextStyle(color: pink, fontSize: 13)),
+              Expanded(child: Text(bullet, style: TextStyle(color: ink, fontSize: 12.5, height: 1.45))),
+            ],
+          ),
+        ),
+    ],
   );
   Widget _sectionTitle(String title, String subtitle) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -715,7 +804,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
     );
   }
 
-  Widget _resourceLibraryNotice() => Container(
+  Widget _resourceLibrary() => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
@@ -723,9 +812,22 @@ class _TrackerScreenState extends State<TrackerScreen> {
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: MatCareTheme.borderColor(context)),
     ),
-    child: Text(
-      'Care guides are being reviewed before they are added to MatCare.',
-      style: MatCareTheme.bodySecondary.copyWith(color: muted),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Care guidance', style: MatCareTheme.tileLabel.copyWith(color: ink)),
+        const SizedBox(height: 7),
+        Text(
+          'Keep antenatal appointments and bring questions about your health, medicines, tests, and any symptoms to your maternity care team. Recommendations can vary with your health and pregnancy.',
+          style: MatCareTheme.bodySecondary.copyWith(color: muted),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () => widget.onOpenCareTool?.call('AI Care'),
+          icon: const Icon(Icons.chat_bubble_outline),
+          label: const Text('Explore care guidance'),
+        ),
+      ],
     ),
   );
   Widget _urgentCare() => Container(

@@ -8,12 +8,19 @@ import '../models/care_facility.dart';
 
 // Default direct debug builds to the local Worker. Release builds still need
 // an explicit HTTPS URL, enforced by _validateBaseUrl below.
-const _apiBaseUrl = String.fromEnvironment(
+const _configuredApiBaseUrl = String.fromEnvironment(
   'MATCARE_API_BASE_URL',
-  // Match the local Worker's explicit IPv4 bind. `localhost` may resolve to
-  // IPv6 first on some Windows/browser setups while Wrangler listens on IPv4.
-  defaultValue: kReleaseMode ? '' : 'http://127.0.0.1:8787',
+  defaultValue: '',
 );
+// Android emulators reach services on the host through 10.0.2.2. On desktop,
+// web and iOS simulator builds, loopback reaches the local Wrangler process.
+final _apiBaseUrl = _configuredApiBaseUrl.isNotEmpty
+    ? _configuredApiBaseUrl
+    : kReleaseMode
+    ? ''
+    : defaultTargetPlatform == TargetPlatform.android && !kIsWeb
+    ? 'http://10.0.2.2:8787'
+    : 'http://127.0.0.1:8787';
 final http.Client _sharedLocatorHttpClient = http.Client();
 
 class CareRoute {
@@ -30,10 +37,11 @@ class CareRoute {
 class CareLocatorRepository {
   CareLocatorRepository({
     http.Client? client,
-    this.baseUrl = _apiBaseUrl,
+    String? baseUrl,
     this.searchTimeout = const Duration(seconds: 25),
     this.routeTimeout = const Duration(seconds: 20),
-  }) : _client = client ?? _sharedLocatorHttpClient;
+  }) : baseUrl = baseUrl ?? _apiBaseUrl,
+       _client = client ?? _sharedLocatorHttpClient;
   final http.Client _client;
   final String baseUrl;
   final Duration searchTimeout;

@@ -16,8 +16,10 @@ if (-not $npmCommand) {
   throw "Node.js/npm is required for Find Care. Install Node.js, then run this launch again."
 }
 
+# Bind the local Worker to the host's interfaces so Android emulators can
+# reach it through 10.0.2.2. The launcher still connects through loopback.
 Start-Process -FilePath $npmCommand.Source `
-  -ArgumentList @("run", "dev", "--", "--ip", "127.0.0.1") `
+  -ArgumentList @("run", "dev", "--", "--ip", "0.0.0.0") `
   -WorkingDirectory $backendRoot `
   -WindowStyle Hidden `
   -RedirectStandardOutput $stdoutPath `

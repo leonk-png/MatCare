@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit",
     "build:auth-bridge": "esbuild web/clerk_auth_bridge.js --bundle --format=iife --platform=browser --minify --outfile=web/clerk_auth_bridge.bundle.js",
-    "dev": "npm --prefix backend run dev -- --ip 127.0.0.1",
+    "dev": "npm --prefix backend run dev -- --ip 0.0.0.0",
     "dev:neon": "neon dev",
     "deploy": "neon deploy --env .env.local",
     "migrate": "node scripts/migrate.mjs",
