@@ -109,7 +109,7 @@ class CareLocatorRepository {
             ),
             'radius': '$radiusMeters',
             if (boundedQuery.isNotEmpty) 'q': boundedQuery,
-            'category': ?category,
+            if (category != null && category.isNotEmpty) 'category': category,
           },
         );
     late final http.Response response;
@@ -122,8 +122,7 @@ class CareLocatorRepository {
     } on Exception {
       throw CareLocatorException(
         'The care directory could not be reached. Check your connection and '
-        'try again. If you are running MatCare locally, start the API from '
-        'the project root with `npm run dev`.',
+        'try again.',
       );
     }
     final body = _json(response);

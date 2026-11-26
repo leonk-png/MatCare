@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 
-import '../data/weekly_milestones.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../widgets/baby_milestone_card.dart';

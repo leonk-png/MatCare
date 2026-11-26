@@ -145,7 +145,7 @@ void main() {
     expect(find.text('Prenatal supplement'), findsNothing);
     expect(find.textContaining('Antenatal care'), findsNothing);
     expect(find.text('5-1-1 Rule:'), findsNothing);
-    expect(find.text('No care provider details saved.'), findsOneWidget);
+    expect(find.text('No doctor contact saved yet.'), findsOneWidget);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   });

@@ -6,10 +6,10 @@ import {
 } from "./services/notifications-api.js";
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (pathname.startsWith("/api/")) return app.fetch(request, env, ctx);
-    return (env as Env & { ASSETS: Fetcher }).ASSETS.fetch(request);
+    if (pathname.startsWith("/api/")) return await app.fetch(request, env, ctx);
+    return await (env as Env & { ASSETS: Fetcher }).ASSETS.fetch(request);
   },
   scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (!env.DATABASE_URL) return;

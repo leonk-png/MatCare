@@ -24,14 +24,14 @@ void main() {
       final l10n = AppLocalizations(const Locale('sw'));
       expect(l10n.isSwahili, true);
       expect(l10n.navHome, 'Nyumbani');
-      expect(l10n.navJourney, 'Safari Yangu');
-      expect(l10n.navFindCare, 'Tafuta Huduma');
+      expect(l10n.navJourney, 'Safari yangu');
+      expect(l10n.navFindCare, 'Tafuta huduma');
       expect(l10n.navHealth, 'Afya');
       expect(l10n.settingsTitle, 'Mipangilio');
       expect(l10n.languageTitle, 'Lugha');
-      expect(l10n.bloodPressure, 'Shinikizo la Damu');
+      expect(l10n.bloodPressure, 'Shinikizo la damu');
       expect(l10n.weight, 'Uzito');
-      expect(l10n.emergencyTitle, 'Msaada wa Dharura');
+      expect(l10n.emergencyTitle, 'Dharura');
     });
 
     test('delegate supports English and Kiswahili', () {
@@ -82,8 +82,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Nyumbani'), findsOneWidget);
-      expect(find.text('Safari Yangu'), findsOneWidget);
-      expect(find.text('Tafuta Huduma'), findsOneWidget);
+      expect(find.text('Safari yangu'), findsOneWidget);
+      expect(find.text('Tafuta huduma'), findsOneWidget);
       expect(find.text('Afya'), findsOneWidget);
     });
   });

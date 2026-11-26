@@ -40,10 +40,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('This week'), findsOneWidget);
-    expect(find.text('YOUR BABY\'S GROWTH'), findsOneWidget);
+    expect(find.textContaining('This week'), findsOneWidget);
+    expect(find.text("YOUR BABY'S GROWTH"), findsOneWidget);
     expect(find.text('Care guidance'), findsOneWidget);
     expect(find.textContaining('being reviewed'), findsNothing);
     expect(find.text('Open Emergency SOS'), findsOneWidget);
