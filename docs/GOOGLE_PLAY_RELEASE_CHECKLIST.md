@@ -5,7 +5,7 @@ Status: **Not ready to submit.** Checkboxes are intentionally open until an owne
 ## Developer and app identity
 
 - [ ] Create/confirm the publisher's Play Console account and legal entity/contact.
-- [ ] Replace `com.example.flutter_application_2` with the publisher-owned, reserved application ID before the first store upload.
+- [x] Replace `com.example.flutter_application_2` with the publisher-owned, reserved application ID (`org.matcare.app`).
 - [ ] Set the final app title, icon, screenshots, version name, and a monotonically increasing version code.
 - [ ] Review the `MatCare` name and logo for ownership/trademark clearance.
 

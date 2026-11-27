@@ -5,7 +5,7 @@ Status: **Not ready to submit.** An iOS archive cannot be produced or validated 
 ## Developer and app identity
 
 - [ ] Confirm the publisher's Apple Developer Program membership, legal entity, contact, and App Store Connect access.
-- [ ] Replace `com.example.flutterApplication2` with the publisher-owned bundle identifier before creating the App Store Connect record.
+- [x] Replace `com.example.flutterApplication2` with the publisher-owned bundle identifier (`org.matcare.app`).
 - [ ] Set the final MatCare display name, icon, version/build number, screenshots, and localization metadata.
 - [ ] Confirm signing team, certificates, provisioning profiles, and capabilities in the publisher's Apple account.
 

@@ -62,7 +62,7 @@ gradle.taskGraph.addTaskExecutionGraphListener { graph ->
 }
 
 android {
-    namespace = "com.example.flutter_application_2"
+    namespace = "org.matcare.app"
     // Google Play requires API 36 for new apps and updates submitted since
     // August 31, 2026. Keep this explicit so SDK upgrades cannot lower target.
     compileSdk = 36
@@ -86,8 +86,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.flutter_application_2"
+        applicationId = "org.matcare.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
