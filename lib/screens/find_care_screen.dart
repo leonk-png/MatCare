@@ -521,6 +521,13 @@ class _FindCareScreenState extends State<FindCareScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.repository == null) {
+      _facilities = _filterCuratedFacilities(
+        center: _center,
+        query: '',
+        category: _filter,
+      );
+    }
     unawaited(_load());
   }
 
@@ -550,7 +557,14 @@ class _FindCareScreenState extends State<FindCareScreen> {
         radiusMeters: 10000,
       );
       if (mounted && request == _searchRequest) {
-        final sortedValues = [...values]
+        final effectiveValues = (values.isEmpty && widget.repository == null)
+            ? _filterCuratedFacilities(
+                center: center,
+                query: query,
+                category: _filter,
+              )
+            : values;
+        final sortedValues = [...effectiveValues]
           ..sort((a, b) {
             final aDistance = Geolocator.distanceBetween(
               center.latitude,
@@ -1228,7 +1242,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     ? const Center(child: CircularProgressIndicator())
                     : (_error == null ? _emptyView() : _errorView()))
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
                   itemCount: _facilities.length,
                   itemBuilder: (_, i) => _facilityCard(_facilities[i]),
                 ),
@@ -1788,8 +1805,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                               Expanded(
                                 child: Text(
                                   f.name,
-                                  style: const TextStyle(
-                                    color: MatCareTheme.white,
+                                  style: TextStyle(
+                                    color: MatCareTheme.textColor(context),
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15.5,
                                     letterSpacing: -0.2,
@@ -2331,8 +2348,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                             Expanded(
                               child: Text(
                                 'Phone: ${f.phone}',
-                                style: const TextStyle(
-                                  color: MatCareTheme.white,
+                                style: TextStyle(
+                                  color: MatCareTheme.textColor(context),
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                 ),
