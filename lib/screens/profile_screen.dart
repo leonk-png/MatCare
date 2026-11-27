@@ -309,10 +309,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _section(context.l10n.text('DATA & ACCOUNT', 'TAARIFA NA AKAUNTI'), [
                     if (!ClerkAuthService.isAvailable)
                       _row(
-                        Icons.login_rounded,
-                        context.l10n.text('Sign in or create an account', 'Ingia au fungua akaunti'),
-                        context.l10n.text('Connect this app to your Clerk account', 'Unganisha programu hii na akaunti yako ya Clerk'),
-                        () => Navigator.of(context).pushNamed('/login'),
+                        Icons.shield_outlined,
+                        context.l10n.text('On-device privacy', 'Hifadhi kwenye kifaa'),
+                        context.l10n.text(
+                          'All health and care data is encrypted locally on this phone. No cloud account required.',
+                          'Taarifa zote za afya zimehifadhiwa kwa siri kwenye simu hii. Hakuna akaunti inayohitajika.',
+                        ),
+                        _privacy,
                       )
                     else ...[
                       _row(
@@ -572,7 +575,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     }
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      ClerkAuthService.isAvailable ? '/login' : '/onboarding',
+      (_) => false,
+    );
   }
 
   Future<void> _deleteProfile() async {
@@ -611,7 +617,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      ClerkAuthService.isAvailable ? '/login' : '/onboarding',
+      (_) => false,
+    );
   }
 
   void _privacy() => _info(

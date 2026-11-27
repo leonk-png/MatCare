@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_2/models/food_item.dart';
@@ -142,6 +144,7 @@ void main() {
       final service = FoodScannerService(
         geminiApiKey: '',
         groqApiKey: '',
+        workerBaseUrl: '',
       );
 
       final result = await service.scanFoodImage(testFile);
@@ -151,6 +154,42 @@ void main() {
       expect(result.carbs, greaterThan(0));
       expect(result.fat, greaterThan(0));
       expect(result.pregnancyTip, isNotNull);
+
+      await tempDir.delete(recursive: true);
+    });
+
+    test('successfully parses meal data returned from Worker anonymous vision proxy', () async {
+      final tempDir = await Directory.systemTemp.createTemp('food_worker_test');
+      final testFile = File('${tempDir.path}/meal.jpg');
+      await testFile.writeAsBytes([0xFF, 0xD8, 0xFF, 0xE0]);
+
+      final mockClient = _MockVisionClient(
+        statusCode: 200,
+        responseJson: jsonEncode({
+          'success': true,
+          'data': {
+            'name': 'Sukuma Wiki & Ugali',
+            'calories': 410,
+            'protein': 12.0,
+            'carbs': 75.0,
+            'fat': 6.0,
+            'quantity': 300.0,
+            'unit': 'g',
+            'pregnancyTip': 'High iron in sukuma wiki supports healthy blood volume during pregnancy.',
+          },
+        }),
+      );
+
+      final service = FoodScannerService(
+        workerBaseUrl: 'https://proxy.example.com',
+        httpClient: mockClient,
+      );
+
+      final result = await service.scanFoodImage(testFile);
+      expect(result.name, 'Sukuma Wiki & Ugali');
+      expect(result.calories, 410.0);
+      expect(result.protein, 12.0);
+      expect(result.pregnancyTip, contains('High iron'));
 
       await tempDir.delete(recursive: true);
     });
@@ -176,4 +215,19 @@ void main() {
       expect(find.text('No meals logged for this day'), findsOneWidget);
     });
   });
+}
+
+class _MockVisionClient extends http.BaseClient {
+  _MockVisionClient({required this.statusCode, required this.responseJson});
+  final int statusCode;
+  final String responseJson;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    return http.StreamedResponse(
+      Stream.value(utf8.encode(responseJson)),
+      statusCode,
+      headers: {'content-type': 'application/json'},
+    );
+  }
 }

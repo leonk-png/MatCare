@@ -56,10 +56,71 @@ describe("authenticated Gemini education endpoint", () => {
     expect(contents.map((turn) => turn.role)).toEqual(["user", "model", "user"]);
   });
 
-  it("requires a verified bearer token", async () => {
-    const app = createApp(appOptions());
-    const response = await app.request("/api/ai/chat", { method: "POST", body: JSON.stringify({ message: "Hello" }) }, ENV);
-    expect(response.status).toBe(401);
+  it("allows anonymous access rate-limited by client IP", async () => {
+    let capturedKey = "";
+    const app = createApp(appOptions({
+      aiRateLimiter: async (key) => {
+        capturedKey = key;
+        return true;
+      },
+    }));
+    const response = await app.request(
+      "/api/ai/chat",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "198.51.100.42" },
+        body: JSON.stringify({ message: "What is antenatal care?" }),
+      },
+      ENV,
+    );
+    expect(response.status).toBe(200);
+    expect(capturedKey).toBe("198.51.100.42");
+  });
+
+  it("proxies food photo scan anonymously to Gemini Vision and parses nutrition values", async () => {
+    const fakeGeminiResponse = {
+      candidates: [
+        {
+          content: {
+            parts: [
+              {
+                text: '{"name": "Avocado Toast with Egg", "calories": 380, "protein": 14, "carbs": 26, "fat": 24, "quantity": 180, "unit": "g", "pregnancyTip": "Choline in eggs supports fetal brain development."}',
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const app = createApp(appOptions({
+      fetcher: async () => Response.json(fakeGeminiResponse),
+    }));
+    const response = await app.request(
+      "/api/ai/food-scan",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image: "dGVzdC1pbWFnZS1kYXRhLWZvci1mb29kLXNjYW5uaW5n",
+          mimeType: "image/jpeg",
+        }),
+      },
+      ENV,
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({
+      success: true,
+      data: {
+        name: "Avocado Toast with Egg",
+        calories: 380,
+        protein: 14,
+        carbs: 26,
+        fat: 24,
+        quantity: 180,
+        unit: "g",
+        pregnancyTip: "Choline in eggs supports fetal brain development.",
+      },
+    });
   });
 
   it("rejects empty, overly long and malformed requests before Gemini", async () => {

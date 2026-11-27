@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/matcare_bottom_navigation.dart';
+import '../widgets/cookie_consent_banner.dart';
 import 'home_screen.dart';
 import 'journey_screen.dart';
 import 'find_care_screen.dart';
@@ -74,7 +75,17 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> {
         }
       },
       child: Scaffold(
-        body: IndexedStack(index: _currentIndex, children: _screens),
+        body: Stack(
+          children: [
+            IndexedStack(index: _currentIndex, children: _screens),
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: CookieConsentBanner(),
+            ),
+          ],
+        ),
         bottomNavigationBar: MatCareBottomNavigation(
           currentIndex: _currentIndex,
           onTap: _onTabSelected,

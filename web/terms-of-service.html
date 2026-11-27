@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MatCare - Terms of Service</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.65;
+      padding: 0 1rem 4rem;
+    }
+    header {
+      max-width: 860px;
+      margin: 2rem auto 3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 1.25rem;
+    }
+    .logo img { width: 36px; height: 36px; border-radius: 8px; }
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin-left: 1.5rem;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+    nav a:hover, nav a.active { color: var(--primary); }
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+    }
+    h1 { font-size: 2.2rem; color: #fff; margin-bottom: 0.5rem; }
+    .meta { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem; }
+    h2 { font-size: 1.4rem; color: var(--primary); margin: 2rem 0 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    p { margin-bottom: 1rem; color: #cbd5e1; }
+    ul { margin: 0 0 1.25rem 1.5rem; color: #cbd5e1; }
+    li { margin-bottom: 0.5rem; }
+    strong { color: #fff; }
+    .alert-warning {
+      background: rgba(239, 68, 68, 0.1);
+      border-left: 4px solid #ef4444;
+      padding: 1rem 1.25rem;
+      border-radius: 6px;
+      margin: 1.5rem 0;
+    }
+    footer {
+      max-width: 860px;
+      margin: 3rem auto 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">
+      <img src="favicon.png" alt="MatCare logo">
+      <span>MatCare</span>
+    </a>
+    <nav>
+      <a href="privacy-policy.html">Privacy</a>
+      <a href="terms-of-service.html" class="active">Terms</a>
+      <a href="cookie-policy.html">Cookies</a>
+      <a href="#" onclick="window.MatCareConsent && window.MatCareConsent.openPreferences(); return false;">Cookie Settings</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>MatCare Terms of Service</h1>
+    <div class="meta">Effective Date: November 27, 2026 | Last Updated: November 27, 2026</div>
+
+    <div class="alert-warning">
+      <strong>CRITICAL MEDICAL &amp; EMERGENCY NOTICE:</strong><br>
+      MatCare is NOT a medical device and does NOT provide medical advice, diagnosis, or treatment. It is an informational self-management companion. Never disregard professional clinical advice or delay seeking care because of MatCare. In a medical emergency, immediately contact local emergency services (In Kenya: 999, 112, 911, or 922 ambulance dispatch) or visit an emergency room.
+    </div>
+
+    <h2>1. Agreement to Terms</h2>
+    <p>By downloading, installing, browsing, or using the MatCare mobile app, website, or services ("Service") provided by MatCare Health ("we", "us", "our"), you agree to these Terms of Service. If you do not agree, do not use the Service.</p>
+
+    <h2>2. Informational Scope &amp; AI Disclaimer</h2>
+    <p>MatCare offers maternal wellness organization tools, estimated milestones, and AI-assisted educational conversation:</p>
+    <ul>
+      <li><strong>AI Care Companion:</strong> Uses automated generative models (Google Gemini) via a privacy proxy to answer general maternal health questions. AI output is educational and non-prescriptive. It cannot detect pregnancy emergencies or prescribe medication.</li>
+      <li><strong>Calorie &amp; Meal Scanner:</strong> Analyzes food imagery to approximate maternal nutrients. Output is an estimate and not intended for clinical nutritional therapy.</li>
+      <li><strong>Care Locator:</strong> Displays listings from OpenStreetMap and public directories. Facility availability, emergency capabilities, and hours must be independently confirmed with the facility.</li>
+    </ul>
+
+    <h2>3. Privacy &amp; Data Security</h2>
+    <p>Your sensitive health data is encrypted locally on your device. You are responsible for maintaining your device security (PIN, biometrics) and for safekeeping any password-protected backups you export. MatCare cannot recover lost backup passwords.</p>
+
+    <h2>4. Acceptable Use</h2>
+    <p>You agree not to misuse the Service, reverse engineer native binaries, submit malicious code, or input personal health information into facility feedback forms.</p>
+
+    <h2>5. Disclaimer of Warranties &amp; Limitation of Liability</h2>
+    <p>The Service is provided "AS IS" and "AS AVAILABLE". To the maximum extent permitted by applicable law, MatCare Health and its affiliates disclaim all warranties and will not be liable for any indirect, incidental, special, or consequential damages resulting from your use of or inability to use the Service.</p>
+
+    <h2>6. Governing Law</h2>
+    <p>These Terms are governed by the laws of Kenya (or mandatory consumer jurisdictions where applicable), without regard to conflict of law principles.</p>
+
+    <h2>7. Contact</h2>
+    <p>Questions regarding these Terms may be directed to <a href="mailto:legal@matcare.org" style="color:var(--primary);">legal@matcare.org</a>.</p>
+  </main>
+
+  <footer>
+    &copy; 2026 MatCare Health. All rights reserved. &bull;
+    <a href="privacy-policy.html">Privacy</a> &bull;
+    <a href="terms-of-service.html">Terms</a> &bull;
+    <a href="cookie-policy.html">Cookie Policy</a>
+  </footer>
+
+  <script src="cookie-banner.js"></script>
+</body>
+</html>

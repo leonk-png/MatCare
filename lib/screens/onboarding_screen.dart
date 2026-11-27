@@ -145,8 +145,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               pageIndex: _currentPage,
                               totalPages: _pageCount,
                               onPrimaryAction: _onPrimaryAction,
-                              onSignIn: () =>
-                                  Navigator.of(context).pushNamed('/login'),
+                              onSignIn: ClerkAuthService.isAvailable
+                                  ? () =>
+                                      Navigator.of(context).pushNamed('/login')
+                                  : null,
                             ),
                           ),
                         ],

@@ -55,6 +55,24 @@ export function authentication(verifier: TokenVerifier = verifyJwtToken): Middle
   };
 }
 
+export function optionalAuthentication(verifier: TokenVerifier = verifyJwtToken): MiddlewareHandler<{ Bindings: Env; Variables: Variables }> {
+  return async (c, next) => {
+    const authorization = c.req.header("Authorization");
+    const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (token) {
+      try {
+        const identity = await verifier(token, c.env);
+        if (identity) {
+          c.set("identity", identity);
+        }
+      } catch {
+        // Fall back to anonymous for invalid/unverifiable optional tokens
+      }
+    }
+    await next();
+  };
+}
+
 export const authorize = (predicate: (identity: Identity) => boolean): MiddlewareHandler<{ Bindings: Env; Variables: Variables }> => async (c, next) => {
   if (!predicate(c.get("identity"))) return c.json({ success: false, error: { code: "FORBIDDEN", message: "You are not allowed to perform this action." } }, 403);
   await next();

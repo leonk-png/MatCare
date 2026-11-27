@@ -14,6 +14,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import '../services/matcare_notification_service.dart';
 import '../services/onboarding_storage.dart';
 import '../services/worker_api_client.dart';
+import '../widgets/cookie_consent_banner.dart';
 
 /// App preferences and account-backed notification controls.
 class SettingsScreen extends StatefulWidget {
@@ -797,6 +798,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _deleteAccount,
                         destructive: true,
                       ),
+                  ]),
+                  const SizedBox(height: 22),
+                  _section('LEGAL & POLICIES', [
+                    _actionTile(
+                      Icons.policy_outlined,
+                      'Privacy Policy',
+                      'Read about our on-device encryption and zero-sale guarantee.',
+                      () => Navigator.of(context).pushNamed(
+                        '/policies',
+                        arguments: {'initialTab': 0},
+                      ),
+                    ),
+                    _actionTile(
+                      Icons.gavel_outlined,
+                      'Terms of Service',
+                      'Review acceptable use, medical disclaimer, and emergency guidance.',
+                      () => Navigator.of(context).pushNamed(
+                        '/policies',
+                        arguments: {'initialTab': 1},
+                      ),
+                    ),
+                    _actionTile(
+                      Icons.cookie_outlined,
+                      'Cookie & Tracking Policy',
+                      'Understand what cookies and storage keys are utilized.',
+                      () => Navigator.of(context).pushNamed(
+                        '/policies',
+                        arguments: {'initialTab': 2},
+                      ),
+                    ),
+                    _actionTile(
+                      Icons.tune_rounded,
+                      'Cookie & Tracking Preferences',
+                      'Manage optional functional cache and diagnostics consent.',
+                      () => showCookieConsentModal(context),
+                    ),
                   ]),
                   const SizedBox(height: 22),
                   _section('HELP & ABOUT', [

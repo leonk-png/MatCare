@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/ai_build_config.dart';
@@ -12,14 +13,24 @@ class FoodScannerService {
   FoodScannerService({
     String? geminiApiKey,
     String? groqApiKey,
+    String? workerBaseUrl,
     http.Client? httpClient,
   })  : _geminiApiKey = (geminiApiKey ?? _envGeminiApiKey).trim(),
         _groqApiKey = (groqApiKey ?? _envGroqApiKey).trim(),
+        _workerBaseUrl = (workerBaseUrl ?? _envWorkerBaseUrl).trim(),
         _httpClient = httpClient ?? http.Client();
 
   final String _geminiApiKey;
   final String _groqApiKey;
+  final String _workerBaseUrl;
   final http.Client _httpClient;
+
+  static const String _envWorkerBaseUrl = String.fromEnvironment(
+    'MATCARE_API_BASE_URL',
+    defaultValue: kReleaseMode
+        ? 'https://matcare.dpdns.org'
+        : 'http://127.0.0.1:8787',
+  );
 
   static const String _envGeminiApiKey = String.fromEnvironment(
     'GEMINI_API_KEY',
@@ -49,7 +60,17 @@ class FoodScannerService {
     final imageBytes = await imageFile.readAsBytes();
     final base64Image = base64Encode(imageBytes);
 
-    // 1. Try Gemini Vision if key is available
+    // 1. Try Cloudflare Worker anonymous vision proxy first (no client API keys required)
+    if (_workerBaseUrl.isNotEmpty) {
+      try {
+        final item = await _scanWithWorker(base64Image, imageFile.path);
+        if (item != null) return item;
+      } catch (_) {
+        // Fall through to direct keys or offline fallback
+      }
+    }
+
+    // 2. Try Gemini Vision if key is available
     if (hasGeminiKey) {
       try {
         final item = await _scanWithGemini(base64Image, imageFile.path);
@@ -59,7 +80,7 @@ class FoodScannerService {
       }
     }
 
-    // 2. Try Groq Vision if key is available
+    // 3. Try Groq Vision if key is available
     if (hasGroqKey) {
       try {
         final item = await _scanWithGroq(base64Image, imageFile.path);
@@ -69,8 +90,50 @@ class FoodScannerService {
       }
     }
 
-    // 3. Graceful offline fallback estimation
+    // 4. Graceful offline fallback estimation
     return _offlineFallback(imageFile.path);
+  }
+
+  Future<FoodItem?> _scanWithWorker(String base64Image, String imagePath) async {
+    final endpoint = Uri.parse('$_workerBaseUrl/api/ai/food-scan');
+    final response = await _httpClient.post(
+      endpoint,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'image': base64Image,
+        'mimeType': _mimeTypeFor(imagePath),
+      }),
+    ).timeout(const Duration(seconds: 25));
+
+    if (response.statusCode != 200) return null;
+    final json = jsonDecode(response.body);
+    if (json is! Map<String, dynamic> || json['success'] != true) return null;
+    final data = json['data'] as Map<String, dynamic>?;
+    if (data == null) return null;
+
+    final name = (data['name'] as String?)?.trim() ?? 'Pictured Meal';
+    final calories = (data['calories'] as num?)?.toDouble() ?? 350.0;
+    final protein = (data['protein'] as num?)?.toDouble() ?? 15.0;
+    final carbs = (data['carbs'] as num?)?.toDouble() ?? 45.0;
+    final fat = (data['fat'] as num?)?.toDouble() ?? 12.0;
+    final quantity = (data['quantity'] as num?)?.toDouble() ?? 250.0;
+    final unit = (data['unit'] as String?) ?? 'g';
+    final pregnancyTip = (data['pregnancyTip'] as String?) ??
+        'Provides balanced energy and essential nutrients.';
+
+    return FoodItem(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      name: name,
+      calories: calories,
+      protein: protein,
+      carbs: carbs,
+      fat: fat,
+      quantity: quantity,
+      unit: unit,
+      imageUrl: imagePath,
+      pregnancyTip: pregnancyTip,
+      timestamp: DateTime.now(),
+    );
   }
 
   Future<FoodItem?> _scanWithGemini(String base64Image, String imagePath) async {

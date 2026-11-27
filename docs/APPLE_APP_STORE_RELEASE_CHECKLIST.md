@@ -25,10 +25,10 @@ Status: **Not ready to submit.** An iOS archive cannot be produced or validated 
 - [ ] On macOS, archive the app and inspect Xcode's aggregated privacy report, including embedded SDK manifests and data sent to third-party services. Complete App Store Connect privacy disclosures from that verified inventory.
 - [ ] Publish and link a privacy policy in-app and in App Store Connect.
 - [ ] Complete App Privacy details from the shipped binaries, SDK behavior, and actual server data flows.
-- [ ] If accounts can be created, provide an in-app account deletion initiation path and verify deletion of associated personal data.
+- [x] Option B confirmed: Mobile v1 operates purely on-device with no user account creation. In-app account deletion is N/A for Mobile v1. Settings provides on-device "Delete on-device data" which clears 100% of Keychain/SharedPreferences.
 - [ ] Complete the current age-rating questionnaire, export compliance/encryption questions, content rights, health declarations, support/privacy contact, and reviewer notes.
 - [ ] Answer the Shared Location and Dating and Relationships content-descriptor questions in App Store Connect. Apple requires all apps to complete these descriptors by January 12, 2027; answer Shared Location based on whether this release shares a person's real-world location with others.
-- [ ] Provide a review account only if a protected feature requires it; store test credentials securely and rotate after review.
+- [x] Review account: N/A for Mobile v1 — App Reviewers can test all features immediately on-device without credentials.
 - [ ] Ensure listing and screenshots make no unsupported medical, clinical, emergency-response, privacy, or facility-availability claims.
 
 ## Release operations

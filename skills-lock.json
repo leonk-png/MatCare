@@ -1,0 +1,47 @@
+{
+  "version": 2,
+  "skills": {
+    "cookie-policy-page-generator": {
+      "source": "kostja94/marketing-skills",
+      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "sourceType": "github",
+      "skillPath": "skills/pages/legal/cookie-policy/SKILL.md",
+      "computedHash": "d1acfdefd9b97294e986db387f460aa27cfe4f36af8f4275040e794410677f8e"
+    },
+    "legal-page-generator": {
+      "source": "kostja94/marketing-skills",
+      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "sourceType": "github",
+      "skillPath": "skills/pages/legal/legal/SKILL.md",
+      "computedHash": "c7b78664578a3bb501d786939708a3923bdd649bf059c308e1e516a096e5c737"
+    },
+    "privacy-page-generator": {
+      "source": "kostja94/marketing-skills",
+      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "sourceType": "github",
+      "skillPath": "skills/pages/legal/privacy/SKILL.md",
+      "computedHash": "2c86ba8ac91c191ea42389ff839a5c93662f662f45dc1396657950504931244b"
+    },
+    "refund-page-generator": {
+      "source": "kostja94/marketing-skills",
+      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "sourceType": "github",
+      "skillPath": "skills/pages/legal/refund/SKILL.md",
+      "computedHash": "ced6164cf3a6627cf10847af30b4ab436838160f90895b3d3ad16edd6c01f6d6"
+    },
+    "shipping-page-generator": {
+      "source": "kostja94/marketing-skills",
+      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "sourceType": "github",
+      "skillPath": "skills/pages/legal/shipping/SKILL.md",
+      "computedHash": "353111711005e2c1dd5e0e75ea4d09d8483c3b3dd3b694a795f7551313fd09d4"
+    },
+    "terms-page-generator": {
+      "source": "kostja94/marketing-skills",
+      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "sourceType": "github",
+      "skillPath": "skills/pages/legal/terms/SKILL.md",
+      "computedHash": "26051679b8313395e79d718136175e0d310f37cca179f61020bea55d00a7cbc1"
+    }
+  }
+}

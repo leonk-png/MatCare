@@ -26,8 +26,8 @@ Status: **Not ready to submit.** Checkboxes are intentionally open until an owne
 - [ ] Complete the Health apps declaration for the actual health features (including test tracks), Data safety form, target-audience/age answers, content rating, ads declaration, and app access/reviewer instructions.
 - [ ] Verify the Play Console developer identity and that the final package name is registered to the publisher for Android developer verification. Google Play may auto-register eligible Play apps; check the Console status.
 - [ ] Verify every requested Android permission is needed; provide consent and purpose language for location and notifications.
-- [ ] If account creation is enabled, provide an in-app account deletion path and a public web page where users can request account and associated-data deletion; enter that URL in Play Console and verify both flows.
-- [ ] Include the required health-app disclaimer in the store description: MatCare is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Remind users to consult a healthcare professional for medical advice, diagnosis, or treatment.
+- [x] Option B confirmed: Mobile v1 operates on-device without user account creation or server-side profiles. Account creation and public deletion URL requirements are N/A for Mobile v1. In-app "Delete on-device data" in Settings provides complete local sanitization.
+- [ ] Include the required health-app disclaimer and explicit notice that cloud backup is not present: MatCare is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Personal notes and health data are stored solely on-device with no cloud backup. Remind users to consult a healthcare professional for medical advice, diagnosis, or treatment.
 - [ ] Provide support URL, support email, privacy contact, app description, short description, screenshots, feature graphic, and localized metadata as needed.
 - [ ] Do not claim clinical validation, diagnosis, emergency dispatch, continuous monitoring, guaranteed facility availability, or reviewed guidance unless substantiated.
 

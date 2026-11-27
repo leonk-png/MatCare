@@ -25,7 +25,7 @@ abstract class AiAssistantService {
 
   /// Picks the most capable service available based on configuration and connectivity.
   static AiAssistantService createBestService() {
-    if (WorkerApiClient.canUseRemoteApi) {
+    if (WorkerApiClient.isConfigured) {
       return WorkerAiAssistantService.fromAppConfig();
     }
     if (DirectGeminiAiAssistantService.isAvailable) {
@@ -36,7 +36,7 @@ abstract class AiAssistantService {
 
   /// Returns a live external Gemini service if configured, or null.
   static AiAssistantService? createLiveService() {
-    if (WorkerApiClient.canUseRemoteApi) {
+    if (WorkerApiClient.isConfigured) {
       return WorkerAiAssistantService.fromAppConfig();
     }
     if (DirectGeminiAiAssistantService.isAvailable) {
@@ -371,7 +371,11 @@ class WorkerAiAssistantService implements AiAssistantService {
   }
 
   factory WorkerAiAssistantService.fromAppConfig() => WorkerAiAssistantService(
-    client: WorkerApiClient(accessToken: ClerkAuthService().accessToken),
+    client: WorkerApiClient(
+      accessToken: () => ClerkAuthService.isAvailable
+          ? ClerkAuthService().accessToken()
+          : Future.value(null),
+    ),
   );
 }
 

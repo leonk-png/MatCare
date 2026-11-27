@@ -15,7 +15,9 @@ import 'screens/profile_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sos_emergency_screen.dart';
 import 'screens/calorie_scanner_screen.dart';
+import 'screens/policy_viewer_screen.dart';
 import 'services/matcare_notification_service.dart';
+import 'services/tracking_consent_service.dart';
 import 'widgets/auth_guard.dart';
 
 Future<void> main() async {
@@ -27,6 +29,7 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
   await matCareLocaleController.load();
+  await TrackingConsentService.instance.load();
   await MatCareNotificationService.instance.initialize();
 
   runApp(const MatCareApp());
@@ -95,6 +98,12 @@ class MatCareApp extends StatelessWidget {
                 routeName: '/calorie-scanner',
                 child: CalorieScannerScreen(),
               ),
+          '/policies': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments
+                as Map<String, dynamic>?;
+            final initialTab = args?['initialTab'] as int? ?? 0;
+            return PolicyViewerScreen(initialTab: initialTab);
+          },
           '/login': (context) => const GuestGuard(child: SignInScreen()),
           '/register': (context) =>
               const GuestGuard(child: CreateAccountScreen()),

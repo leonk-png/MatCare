@@ -1,0 +1,378 @@
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/cookie_consent_banner.dart';
+
+/// Full In-App Viewer for MatCare Legal Policies.
+/// Includes Privacy Policy, Terms of Service, and Cookie Policy.
+class PolicyViewerScreen extends StatefulWidget {
+  final int initialTab;
+
+  const PolicyViewerScreen({
+    super.key,
+    this.initialTab = 0,
+  });
+
+  @override
+  State<PolicyViewerScreen> createState() => _PolicyViewerScreenState();
+}
+
+class _PolicyViewerScreenState extends State<PolicyViewerScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 2),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: MatCareTheme.background,
+      appBar: AppBar(
+        title: const Text('Legal & Policies'),
+        backgroundColor: MatCareTheme.backgroundDark,
+        elevation: 0,
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: MatCareTheme.primaryPink,
+          labelColor: MatCareTheme.primaryPink,
+          unselectedLabelColor: MatCareTheme.secondaryText,
+          tabs: const [
+            Tab(text: 'Privacy Policy'),
+            Tab(text: 'Terms of Use'),
+            Tab(text: 'Cookie Policy'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildPrivacyTab(),
+          _buildTermsTab(),
+          _buildCookieTab(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPrivacyTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _calloutBox(
+          icon: Icons.shield_outlined,
+          color: MatCareTheme.success,
+          title: 'On-Device Privacy Architecture',
+          body:
+              'MatCare stores your maternal health records, pregnancy timeline, appointments, and personal trackers locally on your device with hardware-backed encryption (Android Keystore / Apple Keychain). We do not collect your health logs into a central cloud database or sell your data.',
+        ),
+        const SizedBox(height: 16),
+        _sectionHeader('1. Core Privacy Architecture'),
+        _bodyParagraph(
+          'MatCare provides an on-device first maternal wellness companion designed to empower expectant mothers. All sensitive pregnancy details remain under your direct physical custody on your device.',
+        ),
+        _bulletPoint('Pure On-Device Storage for blood pressure, weight, kick counts, contractions, mood, and appointments.'),
+        _bulletPoint('No mandatory cloud account or sign-up needed for native mobile use.'),
+        _bulletPoint('No sale, brokering, or advertising monetization of health records.'),
+        _bulletPoint('Stateless proxy routing for AI Care and Calorie Vision scanning without personal medical histories attached.'),
+        const SizedBox(height: 16),
+        _sectionHeader('2. Network Features & Disclosures'),
+        _bulletPoint(
+          'AI Care: General pregnancy education queries are securely proxied to Google Gemini API via MatCare’s Cloudflare Worker without personal identifiers.',
+        ),
+        _bulletPoint(
+          'Calorie Scanner: Meal photos are sent transiently to Google Gemini Vision for macronutrient estimation and are not retained in a persistent gallery.',
+        ),
+        _bulletPoint(
+          'Care Locator: Vector map tiles load from OpenFreeMap. Facility searches send rounded coordinates to OpenStreetMap data. Route previews send endpoints to OSRM.',
+        ),
+        const SizedBox(height: 16),
+        _calloutBox(
+          icon: Icons.medical_services_outlined,
+          color: MatCareTheme.warning,
+          title: 'Medical Disclaimer',
+          body:
+              'MatCare is an informational wellness companion, NOT a certified medical device. It does not diagnose, treat, cure, or prevent any condition. Always consult an obstetrician or physician for clinical care. In an emergency, dial 999, 112, 911, or 922 (Kenya) immediately.',
+        ),
+        const SizedBox(height: 16),
+        _sectionHeader('3. Data Retention and Erasure'),
+        _bodyParagraph(
+          'You can wipe 100% of stored records at any time via Settings > "Delete on-device MatCare data". You can also export a password-protected JSON backup at any time.',
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _buildTermsTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _calloutBox(
+          icon: Icons.warning_amber_rounded,
+          color: MatCareTheme.emergency,
+          title: 'Emergency Medical Notice',
+          body:
+              'MatCare does NOT provide emergency dispatch or real-time clinical monitoring. If you experience severe pain, vaginal bleeding, vision changes, or decreased fetal movement, seek immediate hospital emergency care or call 999 / 112 / 911 / 922 in Kenya.',
+        ),
+        const SizedBox(height: 16),
+        _sectionHeader('1. Agreement to Terms'),
+        _bodyParagraph(
+          'By using MatCare, you agree to these Terms. If you do not agree with any part, please refrain from using the application.',
+        ),
+        const SizedBox(height: 16),
+        _sectionHeader('2. Educational Nature of AI and Scanning'),
+        _bodyParagraph(
+          'The AI Care companion and Calorie Scanner provide informational approximations. They are not intended as clinical diagnostic tools or individualized medical prescriptions.',
+        ),
+        const SizedBox(height: 16),
+        _sectionHeader('3. User Security Responsibilities'),
+        _bodyParagraph(
+          'Because your health data is stored locally with hardware-backed encryption, you are responsible for maintaining your device security lock and safekeeping any backup passwords you generate.',
+        ),
+        const SizedBox(height: 16),
+        _sectionHeader('4. Limitation of Liability'),
+        _bodyParagraph(
+          'To the maximum extent permitted by applicable law, MatCare Health is not liable for indirect, incidental, or personal health consequences resulting from reliance on the informational features of the app.',
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _buildCookieTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _calloutBox(
+          icon: Icons.cookie_outlined,
+          color: MatCareTheme.primaryPink,
+          title: 'Cookie & Tracking Notice',
+          body:
+              'We never use advertising cookies or cross-site tracking pixels. We use strictly necessary local storage for your encrypted records and language preferences. Non-essential diagnostics are strictly consent-gated.',
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: MatCareTheme.primaryPink,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          onPressed: () => showCookieConsentModal(context),
+          icon: const Icon(Icons.tune_rounded),
+          label: const Text(
+            'Manage Cookie & Tracking Preferences',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(height: 20),
+        _sectionHeader('Storage & Tracking Categories'),
+        _categoryTile(
+          title: '1. Strictly Necessary Storage',
+          badge: 'Always Active',
+          desc:
+              'Hardware encryption keys (Keystore/Keychain), user language code, and session safety. Cannot be disabled.',
+        ),
+        const SizedBox(height: 10),
+        _categoryTile(
+          title: '2. Functional & Map Cache',
+          badge: 'Configurable',
+          desc:
+              'Caches vector map assets to reduce network bandwidth and remembers UI state.',
+        ),
+        const SizedBox(height: 10),
+        _categoryTile(
+          title: '3. Analytics & Diagnostics',
+          badge: 'Opt-in Only',
+          desc:
+              'Anonymous crash reporting and performance metrics. Never shared with third-party advertisers.',
+        ),
+        const SizedBox(height: 20),
+        _sectionHeader('Your Consent Choices'),
+        _bodyParagraph(
+          'You may change your tracking and cookie preferences at any time by tapping the button above or navigating to Settings > Legal & Policies.',
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _sectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _bodyParagraph(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Color(0xFFCBD5E1),
+          fontSize: 13,
+          height: 1.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _bulletPoint(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 8, bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            '• ',
+            style: TextStyle(
+              color: MatCareTheme.primaryPink,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: Color(0xFFCBD5E1),
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _calloutBox({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String body,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: const TextStyle(
+                    color: Color(0xFFE2E8F0),
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryTile({
+    required String title,
+    required String badge,
+    required String desc,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: MatCareTheme.cardSurface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: MatCareTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: badge == 'Always Active'
+                      ? MatCareTheme.primaryDark
+                      : MatCareTheme.inputSurface,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  badge,
+                  style: TextStyle(
+                    color: badge == 'Always Active'
+                        ? Colors.white
+                        : MatCareTheme.secondaryText,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            desc,
+            style: const TextStyle(
+              color: Color(0xFF94A3B8),
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

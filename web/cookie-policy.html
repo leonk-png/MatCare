@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MatCare - Cookie & Tracking Policy</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.65;
+      padding: 0 1rem 4rem;
+    }
+    header {
+      max-width: 860px;
+      margin: 2rem auto 3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 1.25rem;
+    }
+    .logo img { width: 36px; height: 36px; border-radius: 8px; }
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin-left: 1.5rem;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+    nav a:hover, nav a.active { color: var(--primary); }
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+    }
+    h1 { font-size: 2.2rem; color: #fff; margin-bottom: 0.5rem; }
+    .meta { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem; }
+    h2 { font-size: 1.4rem; color: var(--primary); margin: 2rem 0 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    p { margin-bottom: 1rem; color: #cbd5e1; }
+    ul { margin: 0 0 1.25rem 1.5rem; color: #cbd5e1; }
+    li { margin-bottom: 0.5rem; }
+    strong { color: #fff; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.5rem 0;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.75rem 1rem;
+      text-align: left;
+    }
+    th {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: var(--primary);
+    }
+    td { color: #cbd5e1; }
+    .btn-action {
+      display: inline-block;
+      background-color: var(--primary);
+      color: #042f2e;
+      font-weight: 600;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      margin: 1rem 0;
+      transition: background 0.2s;
+    }
+    .btn-action:hover { background-color: var(--primary-hover); }
+    footer {
+      max-width: 860px;
+      margin: 3rem auto 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">
+      <img src="favicon.png" alt="MatCare logo">
+      <span>MatCare</span>
+    </a>
+    <nav>
+      <a href="privacy-policy.html">Privacy</a>
+      <a href="terms-of-service.html">Terms</a>
+      <a href="cookie-policy.html" class="active">Cookies</a>
+      <a href="#" onclick="window.MatCareConsent && window.MatCareConsent.openPreferences(); return false;">Cookie Settings</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Cookie &amp; Tracking Technologies Policy</h1>
+    <div class="meta">Effective Date: November 27, 2026 | Last Updated: November 27, 2026</div>
+
+    <p>This Cookie &amp; Tracking Policy explains how MatCare uses cookies, browser storage, and device identifiers. <strong>MatCare does not engage in cross-site tracking, third-party advertising cookies, or data brokerage.</strong></p>
+
+    <button class="btn-action" onclick="window.MatCareConsent && window.MatCareConsent.openPreferences();">Manage Cookie Preferences</button>
+
+    <h2>1. Categories of Storage &amp; Tracking Technologies</h2>
+    <p>We classify technologies into three simple categories:</p>
+    <ul>
+      <li><strong>Strictly Necessary:</strong> Essential for app operation, device encryption keys, security tokens, and language selection. Always enabled.</li>
+      <li><strong>Functional:</strong> Stores user interface preferences, map asset cache, and onboarding status.</li>
+      <li><strong>Analytics &amp; Performance (Consent-Gated):</strong> Anonymous app diagnostics and aggregate usage metrics. Strictly opt-in; never linked to personal advertising profiles.</li>
+    </ul>
+
+    <h2>2. Storage Inventory</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Key / Cookie</th>
+          <th>Type</th>
+          <th>Category</th>
+          <th>Purpose</th>
+          <th>Duration</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>matcare_cookie_consent</code></td>
+          <td>Local Storage</td>
+          <td>Strictly Necessary</td>
+          <td>Remembers user consent choices for cookie tiers.</td>
+          <td>12 months</td>
+        </tr>
+        <tr>
+          <td><code>matcare_language_code</code></td>
+          <td>Preferences</td>
+          <td>Strictly Necessary</td>
+          <td>Persists English or Kiswahili language choice.</td>
+          <td>Persistent</td>
+        </tr>
+        <tr>
+          <td><code>matcare_local_v1_*</code></td>
+          <td>Device Keystore</td>
+          <td>Strictly Necessary</td>
+          <td>Encrypted local maternal health records &amp; logs.</td>
+          <td>Until deleted in Settings</td>
+        </tr>
+        <tr>
+          <td><code>matcare_cached_map_tiles</code></td>
+          <td>Cache Storage</td>
+          <td>Functional</td>
+          <td>Caches vector map tiles to save mobile bandwidth.</td>
+          <td>7 days</td>
+        </tr>
+        <tr>
+          <td><code>matcare_analytics_consent</code></td>
+          <td>Local Storage</td>
+          <td>Analytics</td>
+          <td>Records user opt-in status for anonymous telemetry.</td>
+          <td>12 months</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Managing Your Choices</h2>
+    <p>You can adjust or revoke your cookie and tracking preferences at any time:</p>
+    <ul>
+      <li>Click the <strong>Manage Cookie Preferences</strong> button above or in the website footer.</li>
+      <li>In the mobile app, navigate to <strong>Settings &gt; Legal &amp; Policies &gt; Cookie &amp; Tracking Preferences</strong>.</li>
+      <li>You may also clear all cookies and site storage directly in your web browser settings.</li>
+    </ul>
+
+    <h2>4. Contact Us</h2>
+    <p>For questions regarding our cookie practices, email <a href="mailto:privacy@matcare.org" style="color:var(--primary);">privacy@matcare.org</a>.</p>
+  </main>
+
+  <footer>
+    &copy; 2026 MatCare Health. All rights reserved. &bull;
+    <a href="privacy-policy.html">Privacy</a> &bull;
+    <a href="terms-of-service.html">Terms</a> &bull;
+    <a href="cookie-policy.html">Cookie Policy</a>
+  </footer>
+
+  <script src="cookie-banner.js"></script>
+</body>
+</html>

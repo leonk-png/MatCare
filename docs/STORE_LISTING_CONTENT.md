@@ -8,37 +8,42 @@ MatCare
 
 ## Short description (Google Play draft)
 
-Pregnancy companion for care search, journey tools, and health tracking.
+Privacy-first pregnancy companion for care search, journey tools, and health tracking.
 
 ## Promotional description
 
-MatCare helps you organize pregnancy information and prepare for maternity care visits.
+MatCare helps you organize pregnancy details, track nutrition, and prepare for care visits — 100% on-device.
 
 ## Full description
 
-MatCare is a pregnancy companion for keeping selected pregnancy and wellness information organized on your device.
+MatCare is a privacy-first pregnancy companion designed to keep your maternal wellness and care details organized securely on your device.
 
 With MatCare, you can:
 
-- View an estimated pregnancy timeline based on the due date you enter. Confirm pregnancy dating with your maternity clinician.
-- Keep personal wellness entries such as blood pressure, weight, mood, symptoms, appointments, and medication notes.
-- Search a map-based directory of nearby hospitals, clinics, maternity care, doctors, and pharmacies. Listings come from OpenStreetMap and optional MatCare-curated entries; coverage and details vary, and listings may be incomplete or out of date. Contact a facility directly to confirm its services.
-- Save a trusted emergency contact and open your phone or messaging app when you choose.
-- Optionally use an AI education companion when a supported signed-in service is available. AI responses are general information, not diagnosis or treatment.
+- View an estimated pregnancy timeline based on your estimated due date. Always confirm pregnancy dating with your healthcare provider.
+- Keep personal maternal health records including blood pressure, weight, symptoms, mood, kick counter, appointments, and medication logs.
+- Track nutrition with the Calorie & Meal Scanner: take a photo of your meal for instant maternal nutritional breakdown (calories, protein, iron, and folate insights) with an offline estimation fallback.
+- Ask questions with MatCare AI Care: receive non-prescriptive, friendly maternal health education and visit preparation.
+- Search a map-based directory of nearby hospitals, clinics, maternal centers, and pharmacies across Kenya. Listings include source indicators (OpenStreetMap and MatCare-curated); coverage varies and facility details should always be confirmed directly.
+- Quickly access Kenya national emergency numbers (999, 112, 911, and 922 ambulance dispatch) and your saved personal emergency contact.
 
-Most profile and tracker information is stored locally on the device. Optional cloud document storage requires a supported signed-in session. Device location is accessed only when you request a nearby search. The map loads visible tiles from OpenFreeMap, and a route preview sends its start and destination to public OSRM when requested. Review the in-app privacy information before using optional network features.
+### Pure On-Device Privacy — No Cloud Backup
+MatCare Mobile v1 is built from the ground up for on-device privacy:
+- **No account required:** You never need to sign up, provide an email, or create a password.
+- **On-device encrypted storage:** All personal health entries, appointments, trackers, and nutrition logs are stored exclusively on your device, protected by hardware-backed encryption (Android Keystore / iOS Keychain).
+- **No cloud backup:** MatCare does not upload your personal profile or health logs to a cloud database. No cloud backup is provided. You can export a full, readable JSON backup of your records directly to your device storage at any time via Settings.
+- **Anonymous network features:** When you use the Care Locator, AI Care assistant, or Calorie Scanner, requests are processed through a stateless, privacy-preserving proxy. No personal identity, health history, or profile is ever attached to these requests.
 
-For Android and iOS builds without native sign-in, profile and tracker features work locally; account-linked cloud documents and live AI features are unavailable in those builds.
-
-MatCare is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It does not replace professional care. Consult a healthcare professional for medical advice, diagnosis, or treatment. MatCare does not provide emergency dispatch or guarantee facility availability. In an emergency, contact your local emergency service or seek immediate in-person care.
+MatCare is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It does not replace professional medical advice. Always consult a qualified obstetrician, midwife, or doctor for diagnosis, care, or treatment. In any medical emergency, call your local emergency service or seek immediate emergency care.
 
 ## Feature highlights
 
-- Estimated pregnancy timeline and saved care tools
-- Personal wellness and visit organization
-- Map-based care directory with source labels
-- Optional document storage and AI education features where supported
-- User-initiated access to phone, messaging, and location functions
+- Purely on-device privacy with hardware-backed encryption
+- No cloud account required; full on-device JSON data export
+- Calorie & maternal nutrition scanner with offline fallback
+- AI maternal education companion (educational guidance only)
+- Map-based care directory with Kenya emergency hotline shortcuts
+- Kick counter, contraction timer, and appointment organizer
 
 ## Suggested keywords (Apple draft)
 

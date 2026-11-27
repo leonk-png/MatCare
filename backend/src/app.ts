@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { createDatabase } from "./config/database.js";
-import { authentication, type TokenVerifier } from "./middleware/auth.js";
+import { authentication, optionalAuthentication, type TokenVerifier } from "./middleware/auth.js";
 import { createPrivateRoutes } from "./services/private-api.js";
 import { createHealthRecordRoutes } from "./services/health-records-api.js";
 import { createAccountRoutes } from "./services/account-api.js";
@@ -37,10 +37,12 @@ export function createApp(options: AppOptions = {}) {
 
   app.get("/api/health", (c) => success(c, { status: "ok", environment: c.env.APP_ENV ?? "development", version: c.env.API_VERSION ?? "1" }));
 
-  // Facility discovery is public. The subscription webhook is public but
-  // fail-closed until a provider and signature verifier are configured.
+  // Facility discovery and anonymous AI proxies (chat & food scanning) are public.
+  // The subscription webhook is public but fail-closed until a provider and signature verifier are configured.
   app.route("/api", createHealthcareRoutes(options));
   app.route("/api", createSubscriptionWebhookRoute());
+  app.use("/api/ai/*", optionalAuthentication(options.verifyToken));
+  app.route("/api", createAiRoutes(options));
 
   const auth = authentication(options.verifyToken);
   app.use("/api/*", auth);
@@ -62,7 +64,6 @@ export function createApp(options: AppOptions = {}) {
   app.route("/api", createAccountRoutes(resolvePrivateContext, storageFactory));
   app.route("/api", createMaternalHealthRoutes(resolvePrivateContext));
   app.route("/api", createSubscriptionRoutes());
-  app.route("/api", createAiRoutes(options));
 
   app.route("/api", createHealthRecordRoutes(resolvePrivateContext, storageFactory));
   app.route("/api", createNotificationRoutes({

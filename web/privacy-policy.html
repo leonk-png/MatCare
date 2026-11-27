@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MatCare - Privacy Policy</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.65;
+      padding: 0 1rem 4rem;
+    }
+    header {
+      max-width: 860px;
+      margin: 2rem auto 3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 1.25rem;
+    }
+    .logo img { width: 36px; height: 36px; border-radius: 8px; }
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin-left: 1.5rem;
+      font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+    nav a:hover, nav a.active { color: var(--primary); }
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+    }
+    h1 { font-size: 2.2rem; color: #fff; margin-bottom: 0.5rem; }
+    .meta { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem; }
+    h2 { font-size: 1.4rem; color: var(--primary); margin: 2rem 0 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    h3 { font-size: 1.15rem; color: var(--accent); margin: 1.25rem 0 0.5rem; }
+    p { margin-bottom: 1rem; color: #cbd5e1; }
+    ul { margin: 0 0 1.25rem 1.5rem; color: #cbd5e1; }
+    li { margin-bottom: 0.5rem; }
+    strong { color: #fff; }
+    .alert-box {
+      background: rgba(16, 185, 129, 0.1);
+      border-left: 4px solid var(--primary);
+      padding: 1rem 1.25rem;
+      border-radius: 6px;
+      margin: 1.5rem 0;
+    }
+    .alert-warning {
+      background: rgba(239, 68, 68, 0.1);
+      border-left: 4px solid #ef4444;
+      padding: 1rem 1.25rem;
+      border-radius: 6px;
+      margin: 1.5rem 0;
+    }
+    footer {
+      max-width: 860px;
+      margin: 3rem auto 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">
+      <img src="favicon.png" alt="MatCare logo">
+      <span>MatCare</span>
+    </a>
+    <nav>
+      <a href="privacy-policy.html" class="active">Privacy</a>
+      <a href="terms-of-service.html">Terms</a>
+      <a href="cookie-policy.html">Cookies</a>
+      <a href="#" onclick="window.MatCareConsent && window.MatCareConsent.openPreferences(); return false;">Cookie Settings</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>MatCare Privacy Policy</h1>
+    <div class="meta">Effective Date: November 27, 2026 | Last Updated: November 27, 2026</div>
+
+    <div class="alert-box">
+      <strong>On-Device Privacy First:</strong> MatCare stores your maternal health records, pregnancy timeline, appointments, and personal trackers locally on your device with hardware-backed encryption (Android Keystore / Apple Keychain). We do not collect your health logs into a central cloud database or sell your data.
+    </div>
+
+    <h2>1. Core Privacy Architecture</h2>
+    <p>MatCare ("we", "our", or "us") provides a privacy-first maternal wellness companion designed to support expectant mothers and families throughout pregnancy. We adhere to these fundamental principles:</p>
+    <ul>
+      <li><strong>Pure On-Device Storage:</strong> Personal health records, blood pressure, weight, kick counter, symptoms, appointments, and nutrition logs remain strictly on your physical device.</li>
+      <li><strong>No Mandatory Cloud Accounts:</strong> Native mobile users do not need to register, provide an email address, or maintain cloud accounts.</li>
+      <li><strong>No Sale or Commercial Brokering of Health Data:</strong> We never sell, monetize, or rent personal or maternal health data to third parties, data brokers, or advertisers.</li>
+      <li><strong>Stateless, Anonymous Network Features:</strong> Interactions with AI Care education, meal vision scanning, and map directories route via stateless proxies without personal identifiers or medical records attached.</li>
+      <li><strong>User-Initiated Backups and Wipe:</strong> Full control to create password-protected encrypted backups or wipe all local data with a single tap in Settings.</li>
+    </ul>
+
+    <h2>2. Information Stored on Your Device vs. Network Flows</h2>
+    <h3>A. On-Device Sensitive Records (Encrypted)</h3>
+    <p>All sensitive maternal records you input remain stored locally using hardware-backed encryption:</p>
+    <ul>
+      <li><strong>Maternal Profile:</strong> Estimated due date, gestational age, timeline milestones, blood type, and emergency contacts.</li>
+      <li><strong>Health Logs:</strong> Blood pressure readings, weight history, kick counts, contraction records, symptoms, and mood entries.</li>
+      <li><strong>Care Schedules:</strong> Antenatal visits, doctor contact numbers, and medication schedules.</li>
+      <li><strong>Nutrition History:</strong> Food scanner meal logs and nutrient totals.</li>
+    </ul>
+
+    <h3>B. Network Features (Stateless &amp; Anonymous)</h3>
+    <ul>
+      <li><strong>AI Care Companion:</strong> Pregnancy education questions are securely proxied via MatCare's Cloudflare Worker to Google Gemini API. Requests do not contain your health history or identity, and responses are informational only.</li>
+      <li><strong>Calorie &amp; Meal Vision Scanner:</strong> Photos captured for meal nutrition analysis are transiently transmitted through the secure proxy to Google Gemini Vision to generate estimated calories and micronutrients. Photos are not saved in a central image gallery or used to train third-party AI models.</li>
+      <li><strong>Care Locator &amp; Map Search:</strong> Vector map tiles are fetched from OpenFreeMap. Facility searches send rounded geographic coordinates to MatCare's API to query OpenStreetMap data. Route previews send start and end points to OSRM. None of these requests contain personal health data.</li>
+      <li><strong>Community Listing Reports:</strong> Facility correction reports submit only the facility name, category, and issue description. Users are explicitly instructed not to enter health or identifying details.</li>
+    </ul>
+
+    <h3>C. Device Permissions</h3>
+    <ul>
+      <li><strong>Location:</strong> Requested only when you tap "Locate Me" in Care Locator. We do not track your location in the background.</li>
+      <li><strong>Camera:</strong> Used exclusively when capturing a meal for the nutrition scanner.</li>
+      <li><strong>Push Notifications (Optional):</strong> If enabled, Firebase Cloud Messaging generates an installation identifier to deliver appointment and milestone reminders. Notifications contain no sensitive medical diagnoses.</li>
+    </ul>
+
+    <div class="alert-warning">
+      <strong>Medical Disclaimer:</strong> MatCare is an informational companion and NOT a certified medical device. It does not diagnose, treat, cure, or prevent any medical condition. Always seek professional advice from an obstetrician, doctor, or midwife. In a medical emergency, call emergency services immediately (in Kenya: 999, 112, 911, or 922 ambulance dispatch).
+    </div>
+
+    <h2>3. Data Retention and Complete Erasure</h2>
+    <p>Because records are stored on your device, they remain until you choose to erase them. You can permanently wipe 100% of your local records at any time by going to <strong>Settings &gt; Delete on-device MatCare data</strong>.</p>
+    <p>If you use optional web accounts, account deletion can be initiated directly from Settings, immediately deleting all cloud credentials and associated data.</p>
+
+    <h2>4. Your Legal Rights (GDPR, CCPA/CPRA, Kenya Data Protection Act)</h2>
+    <p>You have the full right to access, export (via Settings &gt; Create backup), rectify, or erase your data, and withdraw consent for optional push notifications or location access at any time.</p>
+
+    <h2>5. Contact Us</h2>
+    <p>If you have any questions or data protection requests, please contact our Data Protection Officer:</p>
+    <ul>
+      <li><strong>Email:</strong> <a href="mailto:privacy@matcare.org" style="color:var(--primary);">privacy@matcare.org</a></li>
+      <li><strong>Organization:</strong> MatCare Health</li>
+      <li><strong>Website:</strong> <a href="https://matcare.org" style="color:var(--primary);">https://matcare.org</a></li>
+    </ul>
+  </main>
+
+  <footer>
+    &copy; 2026 MatCare Health. All rights reserved. &bull;
+    <a href="privacy-policy.html">Privacy</a> &bull;
+    <a href="terms-of-service.html">Terms</a> &bull;
+    <a href="cookie-policy.html">Cookie Policy</a>
+  </footer>
+
+  <script src="cookie-banner.js"></script>
+</body>
+</html>
