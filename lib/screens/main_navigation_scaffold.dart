@@ -6,6 +6,7 @@ import 'journey_screen.dart';
 import 'find_care_screen.dart';
 import 'health_screen.dart';
 import 'ai_care_screen.dart';
+import 'calorie_scanner_screen.dart';
 
 /// The persistent main application scaffold with [MatCareBottomNavigation].
 ///
@@ -30,7 +31,15 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> {
   late final List<Widget> _screens = [
     HomeScreen(onNavigateTab: _onTabSelected),
     TrackerScreen(
-      onOpenCareTool: (tool) => _onTabSelected(tool == 'AI Care' ? 4 : 3),
+      onOpenCareTool: (tool) {
+        if (tool == 'Calorie Scanner') {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const CalorieScannerScreen()),
+          );
+        } else {
+          _onTabSelected(tool == 'AI Care' ? 4 : 3);
+        }
+      },
       onOpenFindCare: () => _onTabSelected(2),
     ),
     const FindCareScreen(),

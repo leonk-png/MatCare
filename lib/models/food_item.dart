@@ -1,0 +1,106 @@
+/// Food item model for the Nutrition & Calorie Scanner tool.
+/// Inspired by cal_scanner food entity and tailored for maternal nutrition tracking.
+class FoodItem {
+  final String id;
+  final String name;
+  final double calories;
+  final double protein;
+  final double carbs;
+  final double fat;
+  final double quantity; // in grams or standard portion
+  final String unit; // 'g', 'serving', 'plate', etc.
+  final String? imageUrl;
+  final String? mealType; // 'Breakfast', 'Lunch', 'Dinner', 'Snack'
+  final String? pregnancyTip; // maternal guidance or precautions
+  final DateTime timestamp;
+
+  const FoodItem({
+    required this.id,
+    required this.name,
+    required this.calories,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+    this.quantity = 100.0,
+    this.unit = 'g',
+    this.imageUrl,
+    this.mealType,
+    this.pregnancyTip,
+    required this.timestamp,
+  });
+
+  /// Scale nutrition metrics according to a new portion size.
+  FoodItem scaledToQuantity(double newQuantity) {
+    if (quantity <= 0 || newQuantity <= 0) return copyWith(quantity: newQuantity);
+    final ratio = newQuantity / quantity;
+    return copyWith(
+      quantity: newQuantity,
+      calories: (calories * ratio).roundToDouble(),
+      protein: double.parse((protein * ratio).toStringAsFixed(1)),
+      carbs: double.parse((carbs * ratio).toStringAsFixed(1)),
+      fat: double.parse((fat * ratio).toStringAsFixed(1)),
+    );
+  }
+
+  FoodItem copyWith({
+    String? id,
+    String? name,
+    double? calories,
+    double? protein,
+    double? carbs,
+    double? fat,
+    double? quantity,
+    String? unit,
+    String? imageUrl,
+    String? mealType,
+    String? pregnancyTip,
+    DateTime? timestamp,
+  }) {
+    return FoodItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      calories: calories ?? this.calories,
+      protein: protein ?? this.protein,
+      carbs: carbs ?? this.carbs,
+      fat: fat ?? this.fat,
+      quantity: quantity ?? this.quantity,
+      unit: unit ?? this.unit,
+      imageUrl: imageUrl ?? this.imageUrl,
+      mealType: mealType ?? this.mealType,
+      pregnancyTip: pregnancyTip ?? this.pregnancyTip,
+      timestamp: timestamp ?? this.timestamp,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'calories': calories,
+        'protein': protein,
+        'carbs': carbs,
+        'fat': fat,
+        'quantity': quantity,
+        'unit': unit,
+        'imageUrl': imageUrl,
+        'mealType': mealType,
+        'pregnancyTip': pregnancyTip,
+        'timestamp': timestamp.toIso8601String(),
+      };
+
+  factory FoodItem.fromJson(Map<String, dynamic> json) => FoodItem(
+        id: json['id'] as String? ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        name: json['name'] as String? ?? 'Unnamed Meal',
+        calories: (json['calories'] as num?)?.toDouble() ?? 0.0,
+        protein: (json['protein'] as num?)?.toDouble() ?? 0.0,
+        carbs: (json['carbs'] as num?)?.toDouble() ?? 0.0,
+        fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
+        quantity: (json['quantity'] as num?)?.toDouble() ?? 100.0,
+        unit: json['unit'] as String? ?? 'g',
+        imageUrl: json['imageUrl'] as String?,
+        mealType: json['mealType'] as String?,
+        pregnancyTip: json['pregnancyTip'] as String?,
+        timestamp: json['timestamp'] != null
+            ? DateTime.tryParse(json['timestamp'] as String) ?? DateTime.now()
+            : DateTime.now(),
+      );
+}

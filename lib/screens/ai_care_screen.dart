@@ -100,10 +100,22 @@ class _AiCareScreenState extends State<AiCareScreen> {
         builder: (dialogContext) => AlertDialog(
           backgroundColor: MatCareTheme.secondarySurfaceColor(context),
           title: const Text('Use Gemini for this chat?'),
-          content: const SingleChildScrollView(
-            child: Text(
-              'Your message and recent chat context will be sent to Google Gemini to generate a reply. MatCare does not save chat history. Avoid names, contact details, or private medical records. Google AI Studio free-tier content may be used to improve Google products. This assistant provides education, not medical care.',
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                'When enabled, questions are processed by Google Gemini to provide conversational pregnancy education.',
+                style: TextStyle(fontSize: 14, height: 1.4),
+              ),
+              SizedBox(height: 12),
+              Text(
+                '• Chat history is not retained on MatCare servers.\n'
+                '• Avoid sharing names, contact details, or private medical records.\n'
+                '• Educational guidance only — does not replace clinical maternity care.',
+                style: TextStyle(fontSize: 13, height: 1.45),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -343,13 +355,13 @@ class _AiCareScreenState extends State<AiCareScreen> {
       children: [
         const SizedBox(height: 10),
         Text(
-          'How can I support you today?',
-          style: MatCareTheme.headlineWhite(fontSize: 29)
+          'Maternal Health Education',
+          style: MatCareTheme.headlineWhite(fontSize: 26)
               .copyWith(color: MatCareTheme.textColor(context)),
         ),
         const SizedBox(height: 8),
         Text(
-          'Ask questions about your pregnancy, prepare for your next appointment, or explore trusted maternal health information.',
+          'Evidence-based information about baby milestones, symptom relief, visit preparation, and birth planning.',
           style: MatCareTheme.bodyText.copyWith(
             color: MatCareTheme.mutedColor(context),
           ),
@@ -651,7 +663,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
             ),
             decoration: MatCareTheme.inputDecoration(
               context: context,
-              hint: 'Ask MatCare anything about maternal health…',
+              hint: 'Ask a question about symptoms, milestones, or prenatal visits…',
               suffix: _controller.text.isEmpty
                   ? null
                   : IconButton(
@@ -702,16 +714,17 @@ class _AiCareScreenState extends State<AiCareScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(
-          Icons.info_outline_rounded,
+          Icons.shield_outlined,
           color: MatCareTheme.accentHeadline,
           size: 19,
         ),
         const SizedBox(width: 9),
         Expanded(
           child: Text(
-            'MatCare AI provides health education and general guidance. It does not replace professional medical care. For urgent or concerning symptoms, contact a qualified healthcare professional or local emergency service.',
+            'MatCare AI provides health education and does not replace professional medical care. For severe or urgent symptoms, contact your maternity triage line or emergency services immediately.',
             style: MatCareTheme.captionText.copyWith(
               color: MatCareTheme.mutedColor(context),
+              height: 1.4,
             ),
           ),
         ),
@@ -765,26 +778,26 @@ class _Prompt {
 
 const _welcomePrompts = [
   _Prompt(
-    Icons.favorite_outline_rounded,
-    'Pregnancy stages',
+    Icons.calendar_month_outlined,
+    'Week-by-week milestones',
     'What happens during week 12 of pregnancy?',
     'What happens during week 12 of pregnancy?',
   ),
   _Prompt(
-    Icons.child_friendly_rounded,
-    'Baby development',
+    Icons.child_care_rounded,
+    'Fetal development',
     'How does a baby develop during pregnancy?',
     'How does a baby develop during pregnancy?',
   ),
   _Prompt(
-    Icons.spa_outlined,
-    'Antenatal care',
+    Icons.medical_services_outlined,
+    'Antenatal checkups',
     'What is antenatal care?',
     'What is antenatal care?',
   ),
   _Prompt(
-    Icons.event_note_rounded,
-    'Prepare for my visit',
+    Icons.checklist_rounded,
+    'Clinician visit prep',
     'What should I discuss at my next prenatal appointment?',
     'What should I discuss at my next prenatal appointment?',
   ),

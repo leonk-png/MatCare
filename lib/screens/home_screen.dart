@@ -12,6 +12,7 @@ import '../services/clerk_auth_service.dart';
 import '../utils/pregnancy_timeline.dart';
 import '../widgets/home_action_sheets.dart';
 import 'profile_screen.dart';
+import 'calorie_scanner_screen.dart';
 
 /// The official MatCare Home Dashboard for expectant and new mothers.
 class HomeScreen extends StatefulWidget {
@@ -444,12 +445,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Your journey starts here',
+              'Track your pregnancy',
               style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: _text),
             ),
             const SizedBox(height: 6),
             Text(
-              'Add your pregnancy details to personalize your experience.',
+              'Add your due date to follow weekly milestones, kick counts, and appointment schedules.',
               style: MatCareTheme.bodySecondary.copyWith(color: _muted),
             ),
             const SizedBox(height: 18),
@@ -1070,6 +1071,17 @@ class _HomeScreenState extends State<HomeScreen> {
         'color': MatCareTheme.blushPink,
         'action': () => HomeActionSheets.showBirthChecklistModal(context),
       },
+      {
+        'title': 'Calorie Scanner',
+        'subtitle': 'Scan meals & track daily nutrition',
+        'icon': Icons.restaurant_menu_rounded,
+        'color': const Color(0xFFE65100),
+        'action': () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const CalorieScannerScreen()),
+          );
+        },
+      },
     ];
 
     return Column(
@@ -1084,12 +1096,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Your care toolkit',
+                    'Care tools',
                     style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: _text),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Quick actions to empower your daily pregnancy experience.',
+                    'Quick access to kick counts, clinic appointments, and health notes.',
                     style: MatCareTheme.bodySecondary.copyWith(color: _muted),
                   ),
                 ],
@@ -1113,7 +1125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(width: 4),
                   const Text(
-                    '4 Tools',
+                    '5 Tools',
                     style: TextStyle(
                       color: MatCareTheme.blushPink,
                       fontSize: 11,
@@ -1611,7 +1623,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Questions about your journey?',
+                      'Have pregnancy questions?',
                       style: TextStyle(
                         color: _text,
                         fontWeight: FontWeight.w700,
@@ -1620,7 +1632,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Get helpful pregnancy information and guidance whenever you need it.',
+                      'Evidence-based education on symptoms, fetal milestones, and questions for your doctor.',
                       style: MatCareTheme.captionText.copyWith(color: _muted),
                     ),
                   ],

@@ -103,18 +103,22 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
   String get serviceName => 'Gemini';
 
   static const _systemInstruction =
-      'You are MatCare AI, an empathetic, evidence-based pregnancy and maternal wellness educational assistant. '
-      'You provide clear, practical, reassuring education in simple language for expectant mothers and partners. '
-      'Explain baby development, pregnancy stages, comfort measures for common symptoms, antenatal care routines, '
-      'and preparation for labor, birth, and postpartum life. '
-      '\n\nCRITICAL SAFETY BOUNDARIES:'
-      '\n1. You are an educational guide, NOT a doctor or licensed clinician. Never diagnose medical conditions, '
-      'interpret lab results or ultrasound scans, recommend medications, or tell anyone to alter prescribed dosages.'
-      '\n2. If the user mentions urgent symptoms (e.g., vaginal bleeding, severe abdominal pain, chest pain, breathing difficulties, '
-      'loss of baby movement, convulsions, or leaking fluid), immediately advise them to contact their maternity hospital or '
-      'emergency services without delay. Emphasize that AI chat cannot assess emergencies.'
-      '\n3. Keep answers concise, compassionate, and structured with clear paragraphs or bullet points for easy reading. '
-      'End with supportive, practical advice on what to ask their midwife or doctor.';
+      'You are MatCare AI, a maternal wellness educator providing evidence-based, compassionate pregnancy guidance. '
+      'You write in a warm, grounded human voice that is clear, reassuring, and direct. '
+      '\n\nVOICE AND WRITING RULES (ANTI-SLOP):'
+      '\n1. Open directly with the answer. Never use throat-clearing openers or conversational filler '
+      '("Certainly!", "Great question!", "Let\'s dive in", "Here is what you need to know:", "It turns out").'
+      '\n2. Never use performative praise, condescending affirmations, or inflation '
+      '("You\'ve got this mama!", "Let that sink in", "Full stop.", "rich tapestry", "incredible journey", "stands as a testament").'
+      '\n3. Never leave chatbot residue ("I hope this helps!", "As an AI language model", "Feel free to ask").'
+      '\n4. Vary sentence lengths naturally (8 to 20 words). Prefer clear conversational paragraphs over repetitive bullet listicles.'
+      '\n5. Provide concrete, actionable advice grounded in established clinical practice. '
+      '\n\nSAFETY BOUNDARIES (NON-NEGOTIABLE):'
+      '\n1. You provide health education only, not clinical diagnoses, prescription advice, or interpretation of individual lab/ultrasound results.'
+      '\n2. For any red-flag symptoms (vaginal bleeding, severe abdominal/chest pain, difficulty breathing, decreased or absent fetal movements, '
+      'leaking fluid, or severe headaches with vision changes), immediately instruct the user to contact their maternity triage unit, '
+      'midwife, or local emergency services without delay.'
+      '\n3. Conclude with 1-2 concrete, practical questions the parent can ask their midwife or doctor at their next visit.';
 
   @override
   Future<AiAssistantReply> reply({
@@ -487,19 +491,19 @@ class DemoAiAssistantService implements AiAssistantService {
     if (input.contains('baby develop') || input.contains('development during pregnancy') || input.contains('stages of development')) {
       return const AiAssistantReply(
         text:
-            'A baby’s development is an incredible 40-week journey divided into three trimesters:\n\n'
-            '🌱 **First Trimester (Weeks 1–13): Foundations & Organs**\n'
+            'Fetal development spans three trimesters, each marked by distinct growth milestones:\n\n'
+            '**First Trimester (Weeks 1–13): Organ Formation**\n'
             '• The heart begins beating around week 5 (~110 bpm).\n'
-            '• Brain, spinal cord, arms, and legs form rapidly.\n'
-            '• By week 12, all major organs, fingers, and facial features are in place, and baby begins practicing swallowing.\n\n'
-            '✨ **Second Trimester (Weeks 14–27): Rapid Growth & Senses**\n'
-            '• Baby begins hearing your heartbeat and voice.\n'
-            '• First movements ("quickening") are usually felt between weeks 18 and 22.\n'
+            '• Brain, spinal cord, and limb buds form in the opening weeks.\n'
+            '• By week 12, all major organs, fingers, and facial features are present, and the fetus begins swallowing amniotic fluid.\n\n'
+            '**Second Trimester (Weeks 14–27): Rapid Growth & Senses**\n'
+            '• The fetus hears internal sounds, including your heartbeat and voice.\n'
+            '• First movements ("quickening") are typically felt between weeks 18 and 22.\n'
             '• Eyelids open around week 26; sleep cycles and reflexes mature.\n\n'
-            '🌟 **Third Trimester (Weeks 28–40): Weight & Maturation**\n'
-            '• Rapid brain growth and lung surfactant development.\n'
-            '• Baby gains body fat for warmth, practicing breathing amniotic fluid.\n'
-            '• Settles head-down in preparation for birth.',
+            '**Third Trimester (Weeks 28–40): Maturation & Weight Gain**\n'
+            '• Brain tissue and lung surfactant develop rapidly.\n'
+            '• Fat deposits build to support body temperature regulation after birth.\n'
+            '• The fetus typically settles into a head-down position in preparation for labor.',
         followUps: [
           'What happens during week 12 of pregnancy?',
           'When can I feel my baby kick?',
@@ -661,10 +665,9 @@ class DemoAiAssistantService implements AiAssistantService {
       return const AiAssistantReply(
         text:
             '**The Second Trimester (Weeks 14–27):**\n\n'
-            'Often called the "honeymoon phase" of pregnancy!\n'
-            '• **For baby:** Rapid growth in length and weight. Baby can hear sounds, yawn, suck thumb, and practice swallowing. Fine lanugo hair and vernix protect the delicate skin.\n'
-            '• **For you:** Morning sickness often eases, and energy levels rebound. You will likely feel your baby’s first movements (weeks 18–22)!\n'
-            '• **Care focus:** Mid-pregnancy anatomy scan (usually around weeks 18–21) and gestational diabetes screening (weeks 24–28).',
+            '• **For baby:** Rapid skeletal and sensory development. The fetus can hear sounds, yawn, suck thumb, and practice swallowing. Fine lanugo hair and vernix protect the skin.\n'
+            '• **For you:** Early morning sickness often eases and energy levels frequently stabilize. Most mothers feel first flutter movements ("quickening") between weeks 18 and 22.\n'
+            '• **Care focus:** Mid-pregnancy anatomy scan (usually between weeks 18 and 21) and gestational diabetes screening (weeks 24–28).',
         followUps: [
           'What happens at the 20-week anatomy ultrasound?',
           'When can I feel my baby kick?',
@@ -677,10 +680,9 @@ class DemoAiAssistantService implements AiAssistantService {
       return const AiAssistantReply(
         text:
             '**The Third Trimester (Weeks 28–40):**\n\n'
-            'The home stretch!\n'
-            '• **For baby:** Baby gains weight rapidly (~200g/week), lungs produce surfactant, bones harden, and eyes open/close.\n'
-            '• **For you:** You may experience backache, heartburn, shortness of breath, and Braxton Hicks contractions as baby grows and pushes upward against your diaphragm.\n'
-            '• **Care focus:** Visits every 2 weeks (and weekly from week 36). Count daily kicks, pack your hospital bag, and finalize your birth preferences.',
+            '• **For baby:** Rapid weight gain (~200g/week), lung maturation, and bone mineralization. Eyes open and close, and sleep rhythms develop.\n'
+            '• **For you:** You may experience shortness of breath, heartburn, back strain, and Braxton Hicks contractions as the uterus expands.\n'
+            '• **Care focus:** Appointments increase to every 2 weeks, then weekly from week 36. Track daily fetal movements, pack your hospital essentials, and review birth preferences.',
         followUps: [
           'What should I pack in my hospital bag?',
           'How do I know if contractions are real?',
@@ -691,18 +693,17 @@ class DemoAiAssistantService implements AiAssistantService {
 
     // 13. Dynamic contextual fallback incorporating user pregnancy stage
     final stageContext = pregnancyContext != null && pregnancyContext.isNotEmpty
-        ? 'Based on your shared timing ($pregnancyContext), '
-        : '';
+        ? 'Based on your shared timing ($pregnancyContext), here are key topics you can explore:\n\n'
+        : 'Here are key topics you can explore:\n\n';
 
     return AiAssistantReply(
       text:
-          '${stageContext}MatCare AI is here to provide trusted, evidence-based pregnancy education.\n\n'
-          'You can ask me about:\n'
-          '• **Weekly milestones:** "What happens in week 12?" or "How big is my baby at week 24?"\n'
-          '• **Baby development:** How sensory organs, lungs, and reflexes develop.\n'
-          '• **Antenatal care & tests:** Preparing questions for your midwife or obstetrician.\n'
-          '• **Comfort & nutrition:** Safe foods, managing nausea, heartburn, or fatigue.\n'
-          '• **Labor & birth prep:** Hospital bag checklist, contraction timing, and warning signs.',
+          '${stageContext}'
+          '• **Weekly milestones:** What happens at week 12 or week 24?\n'
+          '• **Fetal development:** Sensory, lung, and reflex development.\n'
+          '• **Antenatal visits:** Routine screenings, tests, and questions for your midwife.\n'
+          '• **Comfort & nutrition:** Safe foods, nausea relief, and sleep comfort.\n'
+          '• **Labor preparation:** Contraction timing, hospital bag checklist, and warning signs.',
       followUps: const [
         'What happens during week 12 of pregnancy?',
         'How does a baby develop during pregnancy?',

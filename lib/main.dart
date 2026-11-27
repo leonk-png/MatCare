@@ -14,6 +14,7 @@ import 'screens/main_navigation_scaffold.dart';
 import 'screens/profile_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/sos_emergency_screen.dart';
+import 'screens/calorie_scanner_screen.dart';
 import 'services/matcare_notification_service.dart';
 import 'widgets/auth_guard.dart';
 
@@ -90,6 +91,10 @@ class MatCareApp extends StatelessWidget {
                 child: SettingsScreen(),
               ),
           '/sos': (context) => const SosEmergencyScreen(),
+          '/calorie-scanner': (context) => const AuthGuard(
+                routeName: '/calorie-scanner',
+                child: CalorieScannerScreen(),
+              ),
           '/login': (context) => const GuestGuard(child: SignInScreen()),
           '/register': (context) =>
               const GuestGuard(child: CreateAccountScreen()),

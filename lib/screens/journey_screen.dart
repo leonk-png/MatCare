@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../widgets/baby_milestone_card.dart';
+import 'calorie_scanner_screen.dart';
 
 /// Local-first pregnancy timeline and care tools.
 class TrackerScreen extends StatefulWidget {
@@ -137,11 +138,11 @@ class _TrackerScreenState extends State<TrackerScreen> {
                 _weeklyGrowth(),
               ],
               const SizedBox(height: 28),
-              _sectionTitle('Your Care Tools', 'Small steps, thoughtful care'),
+              _sectionTitle('Care Tools', 'Kick counter, clinic visit notes, and symptom logs'),
               const SizedBox(height: 13),
               _careTools(width, padding),
               const SizedBox(height: 28),
-              _sectionTitle('Helpful Resources', 'Guidance for your care journey'),
+              _sectionTitle('Health Guides', 'Antenatal care schedules, nutrition, and birth planning'),
               const SizedBox(height: 13),
               _resourceLibrary(),
               const SizedBox(height: 12),
@@ -217,7 +218,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'PREGNANCY JOURNEY',
+                'TIMELINE & MILESTONES',
                 style: TextStyle(
                   color: MatCareTheme.blushPink,
                   fontSize: 10,
@@ -227,7 +228,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Your journey',
+                'Pregnancy Timeline',
                 style: TextStyle(
                   color: ink,
                   fontSize: 26,
@@ -237,7 +238,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
               ),
               const SizedBox(height: 3),
               Text(
-                'Your estimated timeline and saved care tools.',
+                'Estimated fetal development and active care tools.',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: muted, fontSize: 12),
@@ -732,6 +733,13 @@ class _TrackerScreenState extends State<TrackerScreen> {
         MatCareTheme.warning,
         blush,
       ),
+      _Tool(
+        'Calorie Scanner',
+        'Scan meals & track nutrition',
+        Icons.restaurant_menu_rounded,
+        const Color(0xFFE65100),
+        blush,
+      ),
     ];
     final gap = 12.0;
     final tileWidth = (screenWidth - (padding * 2) - gap) / 2;
@@ -747,7 +755,13 @@ class _TrackerScreenState extends State<TrackerScreen> {
                 label: '${tool.title}. ${tool.description}',
                 child: InkWell(
                   onTap: () {
-                    if (widget.onOpenCareTool != null) {
+                    if (tool.title == 'Calorie Scanner') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const CalorieScannerScreen(),
+                        ),
+                      );
+                    } else if (widget.onOpenCareTool != null) {
                       widget.onOpenCareTool!(tool.title);
                     } else {
                       _message('Open Health to use ${tool.title}.');
