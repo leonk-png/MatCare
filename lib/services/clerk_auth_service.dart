@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../config/clerk_build_config.dart';
-import 'clerk_auth_bridge_stub.dart'
+import 'clerk_auth_bridge_mobile.dart'
     if (dart.library.js_interop) 'clerk_auth_bridge_web.dart'
     as bridge;
 
@@ -63,9 +65,15 @@ class ClerkAuthUser {
 }
 
 class ClerkAuthService {
-  static bool get isSupported => bridge.isSupported;
+  @visibleForTesting
+  static bool? overrideIsSupported;
+
+  @visibleForTesting
+  static bool? overrideIsAvailable;
+
+  static bool get isSupported => overrideIsSupported ?? bridge.isSupported;
   static bool get isAvailable =>
-      _publishableKey.isNotEmpty && bridge.isSupported;
+      overrideIsAvailable ?? (_publishableKey.isNotEmpty && isSupported);
   static bool get isAccountDeletionEnabled =>
       isAvailable && _accountDeletionEnabled;
   static bool get isSignUpAvailable => isAvailable && _accountCreationEnabled;

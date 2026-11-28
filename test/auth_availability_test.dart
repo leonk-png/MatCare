@@ -5,27 +5,42 @@ import 'package:flutter_application_2/screens/auth/sign_in_screen.dart';
 import 'package:flutter_application_2/services/clerk_auth_service.dart';
 
 void main() {
-  test('account creation stays disabled by default', () async {
-    expect(ClerkAuthService.isSignUpAvailable, isFalse);
-    expect(ClerkAuthService.isAccountDeletionEnabled, isFalse);
-    await expectLater(
-      ClerkAuthService().signUp(
-        email: 'test@example.com',
-        password: 'not-a-real-password',
-        name: 'Test User',
-      ),
-      throwsA(isA<StateError>()),
-    );
-    expect(ClerkAuthService.isGoogleEnabled, isFalse);
-    expect(ClerkAuthService.isAppleEnabled, isFalse);
-    await expectLater(
-      ClerkAuthService().signInSocial(provider: 'google', callbackURL: '/'),
-      throwsA(isA<StateError>()),
-    );
-    await expectLater(
-      ClerkAuthService().deleteAccount(),
-      throwsA(isA<StateError>()),
-    );
+  test(
+    'account creation stays disabled when disabled by configuration',
+    () async {
+      ClerkAuthService.overrideIsAvailable = false;
+      addTearDown(() => ClerkAuthService.overrideIsAvailable = null);
+
+      expect(ClerkAuthService.isSignUpAvailable, isFalse);
+      expect(ClerkAuthService.isAccountDeletionEnabled, isFalse);
+      await expectLater(
+        ClerkAuthService().signUp(
+          email: 'test@example.com',
+          password: 'not-a-real-password',
+          name: 'Test User',
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(ClerkAuthService.isGoogleEnabled, isFalse);
+      expect(ClerkAuthService.isAppleEnabled, isFalse);
+      await expectLater(
+        ClerkAuthService().signInSocial(provider: 'google', callbackURL: '/'),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        ClerkAuthService().deleteAccount(),
+        throwsA(isA<StateError>()),
+      );
+    },
+  );
+
+  test('authentication functions are available and supported on mobile', () {
+    expect(ClerkAuthService.isSupported, isTrue);
+    expect(ClerkAuthService.isAvailable, isTrue);
+    expect(ClerkAuthService.isSignUpAvailable, isTrue);
+    expect(ClerkAuthService.isAccountDeletionEnabled, isTrue);
+    expect(ClerkAuthService.isGoogleEnabled, isTrue);
+    expect(ClerkAuthService.isAppleEnabled, isTrue);
   });
 
   for (final entry in <(String, Widget, String, bool)>[
@@ -37,9 +52,7 @@ void main() {
       false,
     ),
   ]) {
-    testWidgets('unsupported ${entry.$1} screen stays visible', (
-      tester,
-    ) async {
+    testWidgets('unsupported ${entry.$1} screen stays visible', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: entry.$2,
