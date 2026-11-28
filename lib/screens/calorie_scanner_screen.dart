@@ -1,20 +1,21 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../data/food_safety_database.dart';
 import '../models/food_item.dart';
+import '../models/food_safety.dart';
 import '../services/food_scanner_service.dart';
 import '../services/nutrition_storage.dart';
 import '../theme/app_theme.dart';
+import 'food_safety_lookup_screen.dart';
 
 /// Nutrition & Calorie Scanner tool screen.
 /// Adapted from cal_scanner for MatCare maternal health care.
 class CalorieScannerScreen extends StatefulWidget {
-  const CalorieScannerScreen({
-    super.key,
-    this.scannerService,
-  });
+  const CalorieScannerScreen({super.key, this.scannerService});
 
   final FoodScannerService? scannerService;
 
@@ -67,10 +68,16 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
       _meals.fold(0.0, (acc, item) => acc + item.calories);
   double get _totalProtein =>
       _meals.fold(0.0, (acc, item) => acc + item.protein);
-  double get _totalCarbs =>
-      _meals.fold(0.0, (acc, item) => acc + item.carbs);
-  double get _totalFat =>
-      _meals.fold(0.0, (acc, item) => acc + item.fat);
+  double get _totalCarbs => _meals.fold(0.0, (acc, item) => acc + item.carbs);
+  double get _totalFat => _meals.fold(0.0, (acc, item) => acc + item.fat);
+
+  void _openFoodSafetyGuide([String? query]) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FoodSafetyLookupScreen(initialQuery: query),
+      ),
+    );
+  }
 
   void _onDateSelected(DateTime date) {
     if (DateUtils.isSameDay(_selectedDate, date)) return;
@@ -97,7 +104,10 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
       final detectedFood = await _scannerService.scanFoodImage(file);
 
       if (!mounted) return;
-      Navigator.of(context, rootNavigator: true).pop(); // dismiss scanning dialog
+      Navigator.of(
+        context,
+        rootNavigator: true,
+      ).pop(); // dismiss scanning dialog
       setState(() => _scanning = false);
 
       // Present review and customization modal sheet
@@ -125,7 +135,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
         canPop: false,
         child: Dialog(
           backgroundColor: MatCareTheme.surfaceColor(context),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
             child: Column(
@@ -242,14 +254,28 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                                     ),
                                   ),
                                   onChanged: (val) {
-                                    currentItem = currentItem.copyWith(name: val.trim());
+                                    final trimmed = val.trim();
+                                    final dbMatch = FoodSafetyDatabase.matchByName(trimmed);
+                                    setModalState(() {
+                                      currentItem = currentItem.copyWith(
+                                        name: trimmed,
+                                        safetyStatus: dbMatch?.status ?? currentItem.safetyStatus,
+                                        safetyReason: dbMatch?.summary ?? currentItem.safetyReason,
+                                        safetyRecommendation: dbMatch?.safeAlternativeOrPreparation ?? currentItem.safetyRecommendation,
+                                      );
+                                    });
                                   },
                                 ),
                                 const SizedBox(height: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: MatCareTheme.primaryPink.withValues(alpha: 0.15),
+                                    color: MatCareTheme.primaryPink.withValues(
+                                      alpha: 0.15,
+                                    ),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
@@ -266,7 +292,16 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+                      // Pregnancy Safety Assessment Banner
+                      _buildSafetyBanner(
+                        context: context,
+                        status: currentItem.safetyStatus,
+                        reason: currentItem.safetyReason,
+                        recommendation: currentItem.safetyRecommendation,
+                        onOpenGuide: () => _openFoodSafetyGuide(currentItem.name),
+                      ),
+                      const SizedBox(height: 16),
                       // Portion size adjustment
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -288,13 +323,16 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                                     ? () {
                                         setModalState(() {
                                           quantity -= 25;
-                                          currentItem = currentItem.scaledToQuantity(quantity);
+                                          currentItem = currentItem
+                                              .scaledToQuantity(quantity);
                                         });
                                       }
                                     : null,
                               ),
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
                                 child: Text(
                                   '${quantity.toInt()} ${currentItem.unit}',
                                   style: TextStyle(
@@ -309,7 +347,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                                 onPressed: () {
                                   setModalState(() {
                                     quantity += 25;
-                                    currentItem = currentItem.scaledToQuantity(quantity);
+                                    currentItem = currentItem.scaledToQuantity(
+                                      quantity,
+                                    );
                                   });
                                 },
                               ),
@@ -353,39 +393,51 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
-                        children: ['Breakfast', 'Lunch', 'Dinner', 'Snack'].map((type) {
-                          final isSelected = selectedMealType == type;
-                          return ChoiceChip(
-                            label: Text(type),
-                            selected: isSelected,
-                            onSelected: (val) {
-                              if (val) {
-                                setModalState(() => selectedMealType = type);
-                              }
-                            },
-                            selectedColor: MatCareTheme.primaryPink.withValues(alpha: 0.2),
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? MatCareTheme.primaryPink
-                                  : MatCareTheme.textColor(context),
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                            ),
-                          );
-                        }).toList(),
+                        children: ['Breakfast', 'Lunch', 'Dinner', 'Snack'].map(
+                          (type) {
+                            final isSelected = selectedMealType == type;
+                            return ChoiceChip(
+                              label: Text(type),
+                              selected: isSelected,
+                              onSelected: (val) {
+                                if (val) {
+                                  setModalState(() => selectedMealType = type);
+                                }
+                              },
+                              selectedColor: MatCareTheme.primaryPink
+                                  .withValues(alpha: 0.2),
+                              labelStyle: TextStyle(
+                                color: isSelected
+                                    ? MatCareTheme.primaryPink
+                                    : MatCareTheme.textColor(context),
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
+                            );
+                          },
+                        ).toList(),
                       ),
-                      if (currentItem.pregnancyTip != null && currentItem.pregnancyTip!.isNotEmpty) ...[
+                      if (currentItem.pregnancyTip != null &&
+                          currentItem.pregnancyTip!.isNotEmpty) ...[
                         const SizedBox(height: 18),
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: MatCareTheme.secondarySurfaceColor(context),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: MatCareTheme.borderColor(context)),
+                            border: Border.all(
+                              color: MatCareTheme.borderColor(context),
+                            ),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.eco_rounded, size: 20, color: MatCareTheme.primaryPink),
+                              Icon(
+                                Icons.eco_rounded,
+                                size: 20,
+                                color: MatCareTheme.primaryPink,
+                              ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
@@ -413,15 +465,22 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                             ),
                           ),
                           icon: const Icon(Icons.check_rounded),
-                          label: const Text('Save to Daily Log', style: TextStyle(fontSize: 16)),
+                          label: const Text(
+                            'Save to Daily Log',
+                            style: TextStyle(fontSize: 16),
+                          ),
                           onPressed: () async {
                             final finalItem = currentItem.copyWith(
-                              name: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Meal',
+                              name: nameCtrl.text.trim().isNotEmpty
+                                  ? nameCtrl.text.trim()
+                                  : 'Meal',
                               mealType: selectedMealType,
                               quantity: quantity,
                             );
                             await NutritionStorage.saveMeal(finalItem);
-                            if (modalCtx.mounted) Navigator.of(modalCtx).pop(true);
+                            if (modalCtx.mounted) {
+                              Navigator.of(modalCtx).pop(true);
+                            }
                           },
                         ),
                       ),
@@ -461,7 +520,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) => AlertDialog(
           backgroundColor: MatCareTheme.surfaceColor(context),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: Text(
             'Log Meal Manually',
             style: TextStyle(color: MatCareTheme.textColor(context)),
@@ -513,16 +574,14 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                       child: TextField(
                         controller: fatCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Fat (g)',
-                        ),
+                        decoration: const InputDecoration(labelText: 'Fat (g)'),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  value: mealType,
+                  initialValue: mealType,
                   decoration: const InputDecoration(labelText: 'Meal Type'),
                   items: ['Breakfast', 'Lunch', 'Dinner', 'Snack']
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
@@ -540,12 +599,15 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: MatCareTheme.primaryPink),
+              style: FilledButton.styleFrom(
+                backgroundColor: MatCareTheme.primaryPink,
+              ),
               onPressed: () async {
                 final name = nameCtrl.text.trim();
                 final cals = double.tryParse(calCtrl.text.trim()) ?? 0.0;
                 if (name.isEmpty || cals <= 0) return;
 
+                final dbMatch = FoodSafetyDatabase.matchByName(name);
                 final item = FoodItem(
                   id: DateTime.now().millisecondsSinceEpoch.toString(),
                   name: name,
@@ -554,6 +616,10 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   carbs: double.tryParse(carbsCtrl.text.trim()) ?? 0.0,
                   fat: double.tryParse(fatCtrl.text.trim()) ?? 0.0,
                   mealType: mealType,
+                  safetyStatus: dbMatch?.status ?? FoodSafetyStatus.safe,
+                  safetyReason: dbMatch?.summary ??
+                      'Safe when freshly prepared, thoroughly cooked, and handled hygienically.',
+                  safetyRecommendation: dbMatch?.safeAlternativeOrPreparation,
                   timestamp: _selectedDate,
                 );
                 await NutritionStorage.saveMeal(item);
@@ -630,7 +696,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: MatCareTheme.primaryPink),
+            style: FilledButton.styleFrom(
+              backgroundColor: MatCareTheme.primaryPink,
+            ),
             onPressed: () async {
               final c = int.tryParse(calCtrl.text.trim()) ?? _calorieGoal;
               final p = int.tryParse(proteinCtrl.text.trim()) ?? _proteinGoal;
@@ -681,7 +749,8 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (meal.imageUrl != null && File(meal.imageUrl!).existsSync()) ...[
+                  if (meal.imageUrl != null &&
+                      File(meal.imageUrl!).existsSync()) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(14),
                       child: Image.file(
@@ -717,7 +786,10 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: MatCareTheme.primaryPink.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
@@ -755,7 +827,31 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   ),
                 ],
               ),
-              if (meal.pregnancyTip != null && meal.pregnancyTip!.isNotEmpty) ...[
+              if (meal.safetyStatus != null ||
+                  FoodSafetyDatabase.matchByName(meal.name) != null) ...[
+                const SizedBox(height: 16),
+                Builder(
+                  builder: (bCtx) {
+                    final dbMatch = FoodSafetyDatabase.matchByName(meal.name);
+                    final effectiveStatus = meal.safetyStatus ?? dbMatch?.status;
+                    final effectiveReason = meal.safetyReason ?? dbMatch?.summary;
+                    final effectiveRec = meal.safetyRecommendation ??
+                        dbMatch?.safeAlternativeOrPreparation;
+                    return _buildSafetyBanner(
+                      context: context,
+                      status: effectiveStatus,
+                      reason: effectiveReason,
+                      recommendation: effectiveRec,
+                      onOpenGuide: () {
+                        Navigator.of(ctx).pop();
+                        _openFoodSafetyGuide(meal.name);
+                      },
+                    );
+                  },
+                ),
+              ],
+              if (meal.pregnancyTip != null &&
+                  meal.pregnancyTip!.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -765,8 +861,11 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.health_and_safety_outlined,
-                          size: 18, color: MatCareTheme.primaryPink),
+                      Icon(
+                        Icons.health_and_safety_outlined,
+                        size: 18,
+                        color: MatCareTheme.primaryPink,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -788,13 +887,20 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: MatCareTheme.emergency,
-                        side: BorderSide(color: MatCareTheme.emergency.withValues(alpha: 0.5)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        side: BorderSide(
+                          color: MatCareTheme.emergency.withValues(alpha: 0.5),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                       icon: const Icon(Icons.delete_outline, size: 18),
                       label: const Text('Delete Meal'),
                       onPressed: () async {
-                        await NutritionStorage.deleteMeal(meal.id, meal.timestamp);
+                        await NutritionStorage.deleteMeal(
+                          meal.id,
+                          meal.timestamp,
+                        );
                         if (ctx.mounted) Navigator.of(ctx).pop();
                         _loadData();
                       },
@@ -805,7 +911,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: MatCareTheme.primaryPink,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                       onPressed: () => Navigator.of(ctx).pop(),
                       child: const Text('Close'),
@@ -874,6 +982,11 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
         backgroundColor: MatCareTheme.pageColor(context),
         actions: [
           IconButton(
+            tooltip: 'Is It Safe? Food Safety Guide',
+            icon: const Icon(Icons.verified_user_rounded),
+            onPressed: () => _openFoodSafetyGuide(),
+          ),
+          IconButton(
             tooltip: 'Nutrition Goals',
             icon: const Icon(Icons.tune_rounded),
             onPressed: _showGoalsDialog,
@@ -889,10 +1002,16 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
               color: MatCareTheme.primaryPink,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Pregnancy Food Safety Quick Guide Banner
+                    _buildFoodSafetyQuickBanner(),
+                    const SizedBox(height: 14),
                     // Calendar Week Strip
                     _buildWeekCalendarStrip(),
                     const SizedBox(height: 18),
@@ -927,7 +1046,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: _meals.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (ctx, idx) {
                           final meal = _meals[idx];
                           return _buildMealTile(meal);
@@ -985,7 +1104,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
   Widget _buildWeekCalendarStrip() {
     final now = DateTime.now();
     // Monday of the week for _selectedDate
-    final firstDayOfWeek = _selectedDate.subtract(Duration(days: _selectedDate.weekday - 1));
+    final firstDayOfWeek = _selectedDate.subtract(
+      Duration(days: _selectedDate.weekday - 1),
+    );
     final days = List.generate(7, (i) => firstDayOfWeek.add(Duration(days: i)));
 
     return Container(
@@ -1004,7 +1125,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                 icon: const Icon(Icons.chevron_left_rounded, size: 20),
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
-                  _onDateSelected(_selectedDate.subtract(const Duration(days: 7)));
+                  _onDateSelected(
+                    _selectedDate.subtract(const Duration(days: 7)),
+                  );
                 },
               ),
               Text(
@@ -1040,8 +1163,8 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     color: isSelected
                         ? MatCareTheme.primaryPink
                         : (isToday
-                            ? MatCareTheme.primaryPink.withValues(alpha: 0.12)
-                            : Colors.transparent),
+                              ? MatCareTheme.primaryPink.withValues(alpha: 0.12)
+                              : Colors.transparent),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
@@ -1065,8 +1188,8 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                           color: isSelected
                               ? Colors.white
                               : (isToday
-                                  ? MatCareTheme.primaryPink
-                                  : MatCareTheme.textColor(context)),
+                                    ? MatCareTheme.primaryPink
+                                    : MatCareTheme.textColor(context)),
                         ),
                       ),
                     ],
@@ -1114,7 +1237,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     CircularProgressIndicator(
                       value: calFraction,
                       strokeWidth: 9,
-                      backgroundColor: MatCareTheme.secondarySurfaceColor(context),
+                      backgroundColor: MatCareTheme.secondarySurfaceColor(
+                        context,
+                      ),
                       color: MatCareTheme.primaryPink,
                       strokeCap: StrokeCap.round,
                     ),
@@ -1183,8 +1308,11 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
             ),
             child: Row(
               children: [
-                Icon(Icons.lightbulb_outline_rounded,
-                    size: 16, color: MatCareTheme.primaryPink),
+                Icon(
+                  Icons.lightbulb_outline_rounded,
+                  size: 16,
+                  color: MatCareTheme.primaryPink,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1287,6 +1415,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
   }
 
   Widget _buildMealTile(FoodItem meal) {
+    final effectiveSafety = meal.safetyStatus ??
+        FoodSafetyDatabase.matchByName(meal.name)?.status;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1297,11 +1428,16 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
           decoration: BoxDecoration(
             color: MatCareTheme.surfaceColor(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: MatCareTheme.borderColor(context)),
+            border: Border.all(
+              color: effectiveSafety == FoodSafetyStatus.avoid
+                  ? MatCareTheme.emergency.withValues(alpha: 0.35)
+                  : MatCareTheme.borderColor(context),
+            ),
           ),
           child: Row(
             children: [
-              if (meal.imageUrl != null && File(meal.imageUrl!).existsSync()) ...[
+              if (meal.imageUrl != null &&
+                  File(meal.imageUrl!).existsSync()) ...[
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.file(
@@ -1332,13 +1468,53 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      meal.name,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: MatCareTheme.textColor(context),
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            meal.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: MatCareTheme.textColor(context),
+                            ),
+                          ),
+                        ),
+                        if (effectiveSafety != null) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: effectiveSafety.badgeBackgroundColor(context),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  effectiveSafety.icon,
+                                  size: 10,
+                                  color: effectiveSafety.color(context),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  effectiveSafety.shortLabel,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: effectiveSafety.color(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -1352,7 +1528,10 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: MatCareTheme.secondarySurfaceColor(context),
                   borderRadius: BorderRadius.circular(12),
@@ -1372,4 +1551,169 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
       ),
     );
   }
+
+  Widget _buildFoodSafetyQuickBanner() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openFoodSafetyGuide(),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isDark
+                  ? [const Color(0xFF381A2D), const Color(0xFF261822)]
+                  : [const Color(0xFFFFF0F5), const Color(0xFFFBE4ED)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: MatCareTheme.primaryPink.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: MatCareTheme.primaryPink.withValues(alpha: 0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.verified_user_rounded,
+                  color: MatCareTheme.primaryPink,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'Is It Safe? Food Safety Guide',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.bold,
+                            color: MatCareTheme.textColor(context),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text('🟢 🟡 🔴', style: TextStyle(fontSize: 10)),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Instant check for cheeses, seafood, caffeine, deli & more.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: MatCareTheme.mutedColor(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: MatCareTheme.primaryPink,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSafetyBanner({
+    required BuildContext context,
+    required FoodSafetyStatus? status,
+    required String? reason,
+    required String? recommendation,
+    VoidCallback? onOpenGuide,
+  }) {
+    final effectiveStatus = status ?? FoodSafetyStatus.safe;
+    final statusColor = effectiveStatus.color(context);
+    final badgeBg = effectiveStatus.badgeBackgroundColor(context);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: badgeBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: statusColor.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(effectiveStatus.icon, size: 18, color: statusColor),
+              const SizedBox(width: 8),
+              Text(
+                effectiveStatus.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: statusColor,
+                ),
+              ),
+              const Spacer(),
+              if (onOpenGuide != null)
+                GestureDetector(
+                  onTap: onOpenGuide,
+                  child: Text(
+                    'Safety Guide',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: MatCareTheme.primaryPink,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (reason != null && reason.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              reason,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.35,
+                color: MatCareTheme.textColor(context),
+              ),
+            ),
+          ],
+          if (recommendation != null && recommendation.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('💡 ', style: TextStyle(fontSize: 11)),
+                Expanded(
+                  child: Text(
+                    recommendation,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: MatCareTheme.textColor(context).withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
+
+ 

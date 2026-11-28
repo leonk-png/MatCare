@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:intl/intl.dart';
 
 import '../models/food_item.dart';
@@ -9,7 +10,8 @@ import 'secure_local_preferences.dart';
 class NutritionStorage {
   NutritionStorage._();
 
-  static const String _kKeyDailyGoalCalories = 'matcare_nutrition_goal_calories';
+  static const String _kKeyDailyGoalCalories =
+      'matcare_nutrition_goal_calories';
   static const String _kKeyDailyGoalProtein = 'matcare_nutrition_goal_protein';
   static const String _kKeyDailyGoalCarbs = 'matcare_nutrition_goal_carbs';
   static const String _kKeyDailyGoalFat = 'matcare_nutrition_goal_fat';

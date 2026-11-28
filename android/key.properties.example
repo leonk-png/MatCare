@@ -3,5 +3,5 @@
 # DO NOT commit the real key.properties or .jks file to source control.
 keyAlias=matcare-release-key
 keyPassword=YOUR_KEY_PASSWORD
-storeFile=../matcare-release.jks
+storeFile=matcare-release.jks
 storePassword=YOUR_STORE_PASSWORD

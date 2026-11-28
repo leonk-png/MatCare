@@ -1509,7 +1509,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   icon: const Icon(Icons.search_rounded, size: 16),
                   label: Text(
                     _t('Search this area', 'Tafuta eneo hili'),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   style: FilledButton.styleFrom(
                     backgroundColor: MatCareTheme.secondarySurfaceColor(context)
@@ -2102,7 +2105,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       DropdownMenuItem(
                         value: 'incorrect_phone',
                         child: Text(
-                          _t('Incorrect phone number', 'Nambari ya simu si sahihi'),
+                          _t(
+                            'Incorrect phone number',
+                            'Nambari ya simu si sahihi',
+                          ),
                         ),
                       ),
                       DropdownMenuItem(
@@ -2136,7 +2142,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     maxLines: 5,
                     maxLength: 1000,
                     decoration: InputDecoration(
-                      labelText: _t('What should we correct?', 'Turekebishe nini?'),
+                      labelText: _t(
+                        'What should we correct?',
+                        'Turekebishe nini?',
+                      ),
                       errorText: validationMessage,
                       alignLabelWithHint: true,
                     ),
@@ -2472,7 +2481,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 onPressed: () => _reportListing(f),
                 icon: const Icon(Icons.flag_outlined, size: 16),
                 label: Text(
-                  _t('Report incorrect listing', 'Ripoti taarifa zisizo sahihi'),
+                  _t(
+                    'Report incorrect listing',
+                    'Ripoti taarifa zisizo sahihi',
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

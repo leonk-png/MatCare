@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,10 +102,13 @@ void main() {
       // Verify retrieval
       final retrieved = await NutritionStorage.getMealsForDate(date);
       expect(retrieved, hasLength(2));
-      expect(retrieved.map((m) => m.name), containsAll([
-        'Grilled Salmon with Brown Rice',
-        'Spinach & Berry Smoothie',
-      ]));
+      expect(
+        retrieved.map((m) => m.name),
+        containsAll([
+          'Grilled Salmon with Brown Rice',
+          'Spinach & Berry Smoothie',
+        ]),
+      );
 
       // Verify date isolation
       final otherDate = DateTime(2026, 11, 28);
@@ -119,7 +123,10 @@ void main() {
     });
 
     test('persists custom calorie and macro goals', () async {
-      expect(await NutritionStorage.getCalorieGoal(), NutritionStorage.defaultCaloriesGoal);
+      expect(
+        await NutritionStorage.getCalorieGoal(),
+        NutritionStorage.defaultCaloriesGoal,
+      );
 
       await NutritionStorage.setMacroGoals(
         calories: 2400,
@@ -136,27 +143,35 @@ void main() {
   });
 
   group('FoodScannerService', () {
-    test('falls back gracefully to offline estimation when no API keys are set', () async {
-      final tempDir = await Directory.systemTemp.createTemp('food_test');
-      final testFile = File('${tempDir.path}/test_meal.jpg');
-      await testFile.writeAsBytes([0xFF, 0xD8, 0xFF, 0xE0]); // dummy JPEG bytes
+    test(
+      'falls back gracefully to offline estimation when no API keys are set',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp('food_test');
+        final testFile = File('${tempDir.path}/test_meal.jpg');
+        await testFile.writeAsBytes([
+          0xFF,
+          0xD8,
+          0xFF,
+          0xE0,
+        ]); // dummy JPEG bytes
 
-      final service = FoodScannerService(
-        geminiApiKey: '',
-        groqApiKey: '',
-        workerBaseUrl: '',
-      );
+        final service = FoodScannerService(
+          geminiApiKey: '',
+          groqApiKey: '',
+          workerBaseUrl: '',
+        );
 
-      final result = await service.scanFoodImage(testFile);
-      expect(result.name, isNotEmpty);
-      expect(result.calories, greaterThan(0));
-      expect(result.protein, greaterThan(0));
-      expect(result.carbs, greaterThan(0));
-      expect(result.fat, greaterThan(0));
-      expect(result.pregnancyTip, isNotNull);
+        final result = await service.scanFoodImage(testFile);
+        expect(result.name, isNotEmpty);
+        expect(result.calories, greaterThan(0));
+        expect(result.protein, greaterThan(0));
+        expect(result.carbs, greaterThan(0));
+        expect(result.fat, greaterThan(0));
+        expect(result.pregnancyTip, isNotNull);
 
-      await tempDir.delete(recursive: true);
-    });
+        await tempDir.delete(recursive: true);
+      },
+    );
 
     test('successfully parses meal data returned from Worker anonymous vision proxy', () async {
       final tempDir = await Directory.systemTemp.createTemp('food_worker_test');
@@ -196,16 +211,15 @@ void main() {
   });
 
   group('CalorieScannerScreen Widget', () {
-    testWidgets('renders header, date strip, daily tracker, and empty state', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: CalorieScannerScreen(),
-        ),
-      );
+    testWidgets('renders header, date strip, daily tracker, and empty state', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: CalorieScannerScreen()));
 
       await tester.pumpAndSettle();
 
       expect(find.text('Nutrition & Calorie Scanner'), findsOneWidget);
+      expect(find.text('Is It Safe? Food Safety Guide'), findsOneWidget);
       expect(find.text('of 2200'), findsOneWidget); // default calorie goal
       expect(find.text('Protein'), findsWidgets);
       expect(find.text('Carbs'), findsWidgets);

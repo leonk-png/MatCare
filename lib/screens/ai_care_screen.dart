@@ -11,8 +11,9 @@ import '../services/worker_api_client.dart';
 /// MatCare's educational chat interface. Uses Gemini when the authenticated
 /// Worker is configured; otherwise the screen clearly labels the local demo.
 class AiCareScreen extends StatefulWidget {
-  const AiCareScreen({super.key, this.service});
+  const AiCareScreen({super.key, this.service, this.initialPrompt});
   final AiAssistantService? service;
+  final String? initialPrompt;
 
   @override
   State<AiCareScreen> createState() => _AiCareScreenState();
@@ -34,6 +35,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
   void initState() {
     super.initState();
     _service = widget.service ?? AiAssistantService.createBestService();
+    if (widget.initialPrompt != null && widget.initialPrompt!.isNotEmpty) {
+      _controller.text = widget.initialPrompt!;
+    }
     _loadContext();
   }
 

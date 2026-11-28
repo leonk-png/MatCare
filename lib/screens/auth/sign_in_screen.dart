@@ -80,7 +80,8 @@ class _SignInScreenState extends State<SignInScreen> {
               .replaceFirst('Exception: ', '')
               .replaceFirst('Error: ', '')
               .trim();
-          _error = raw.contains('[object Object]') ||
+          _error =
+              raw.contains('[object Object]') ||
                   raw.isEmpty ||
                   raw.toLowerCase().contains('unexpected authentication error')
               ? 'Incorrect email or password. Please check your credentials and try again.'
@@ -93,7 +94,9 @@ class _SignInScreenState extends State<SignInScreen> {
   Future<void> _verifySignIn() async {
     final code = _verificationCodeController.text.trim();
     if (code.isEmpty) {
-      setState(() => _error = 'Enter the verification code sent to your email.');
+      setState(
+        () => _error = 'Enter the verification code sent to your email.',
+      );
       return;
     }
     setState(() {
@@ -170,7 +173,10 @@ class _SignInScreenState extends State<SignInScreen> {
       _error = null;
     });
     try {
-      await _auth.signInSocial(provider: provider, callbackURL: '/');
+      await _auth.signInSocial(
+        provider: provider,
+        callbackURL: 'matcare://oauth-callback',
+      );
       if (mounted) setState(() => _socialBusyProvider = null);
     } catch (error) {
       if (!mounted) return;
@@ -456,8 +462,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    color: MatCareTheme.primaryPink
-                                        .withValues(alpha: .12),
+                                    color: MatCareTheme.primaryPink.withValues(
+                                      alpha: .12,
+                                    ),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
                                       color: MatCareTheme.primaryPink
@@ -492,9 +499,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                               'A 6-digit verification code was sent to ${_verificationIdentifier ?? _emailController.text.trim()}. Enter it below to finish signing in.',
                                               style: MatCareTheme.captionText
                                                   .copyWith(
-                                                color: Colors.white70,
-                                                fontSize: 12.5,
-                                              ),
+                                                    color: Colors.white70,
+                                                    fontSize: 12.5,
+                                                  ),
                                             ),
                                           ],
                                         ),
@@ -513,7 +520,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   keyboardType: TextInputType.number,
                                   textInputAction: TextInputAction.done,
                                   autofillHints: const [
-                                    AutofillHints.oneTimeCode
+                                    AutofillHints.oneTimeCode,
                                   ],
                                   onFieldSubmitted: (_) => _verifySignIn(),
                                   decoration: MatCareTheme.inputDecoration(
@@ -533,11 +540,15 @@ class _SignInScreenState extends State<SignInScreen> {
                                     TextButton(
                                       onPressed: _busy
                                           ? null
-                                          : () => setState(() =>
-                                              _verificationPending = false),
+                                          : () => setState(
+                                              () =>
+                                                  _verificationPending = false,
+                                            ),
                                       style: TextButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 4, vertical: 4),
+                                          horizontal: 4,
+                                          vertical: 4,
+                                        ),
                                         visualDensity: VisualDensity.compact,
                                       ),
                                       child: Text(
@@ -552,7 +563,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                       onPressed: _busy ? null : _resendCode,
                                       style: TextButton.styleFrom(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 4, vertical: 4),
+                                          horizontal: 4,
+                                          vertical: 4,
+                                        ),
                                         visualDensity: VisualDensity.compact,
                                       ),
                                       child: Text(
@@ -579,8 +592,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                       backgroundColor: MatCareTheme.primaryPink,
                                       foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(14),
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
                                     ),
                                     child: _busy
@@ -654,7 +666,10 @@ class _SignInScreenState extends State<SignInScreen> {
                                   },
                                 ),
                                 const SizedBox(height: 16),
-                                Text('PASSWORD', style: MatCareTheme.fieldLabel),
+                                Text(
+                                  'PASSWORD',
+                                  style: MatCareTheme.fieldLabel,
+                                ),
                                 const SizedBox(height: 8),
                                 TextFormField(
                                   controller: _passwordController,
@@ -674,8 +689,8 @@ class _SignInScreenState extends State<SignInScreen> {
                                           ? 'Hide password'
                                           : 'Show password',
                                       onPressed: () => setState(
-                                        () =>
-                                            _passwordVisible = !_passwordVisible,
+                                        () => _passwordVisible =
+                                            !_passwordVisible,
                                       ),
                                       icon: Icon(
                                         _passwordVisible

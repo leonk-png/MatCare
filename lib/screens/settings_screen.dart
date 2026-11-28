@@ -759,6 +759,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ]),
                   const SizedBox(height: 22),
                   _section('PRIVACY & DATA', [
+                    if (ClerkAuthService.isAvailable)
+                      _actionTile(
+                        Icons.lock_reset_rounded,
+                        'Change password',
+                        'Set a new password for your MatCare account.',
+                        () => Navigator.of(context)
+                            .pushNamed('/change-password'),
+                      ),
                     _actionTile(
                       Icons.privacy_tip_outlined,
                       'Where your data is stored',
@@ -805,28 +813,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Icons.policy_outlined,
                       'Privacy Policy',
                       'Read about our on-device encryption and zero-sale guarantee.',
-                      () => Navigator.of(context).pushNamed(
-                        '/policies',
-                        arguments: {'initialTab': 0},
-                      ),
+                      () => Navigator.of(context)
+                          .pushNamed('/policies', arguments: {'initialTab': 0}),
                     ),
                     _actionTile(
                       Icons.gavel_outlined,
                       'Terms of Service',
                       'Review acceptable use, medical disclaimer, and emergency guidance.',
-                      () => Navigator.of(context).pushNamed(
-                        '/policies',
-                        arguments: {'initialTab': 1},
-                      ),
+                      () => Navigator.of(context)
+                          .pushNamed('/policies', arguments: {'initialTab': 1}),
                     ),
                     _actionTile(
                       Icons.cookie_outlined,
                       'Cookie & Tracking Policy',
                       'Understand what cookies and storage keys are utilized.',
-                      () => Navigator.of(context).pushNamed(
-                        '/policies',
-                        arguments: {'initialTab': 2},
-                      ),
+                      () => Navigator.of(context)
+                          .pushNamed('/policies', arguments: {'initialTab': 2}),
                     ),
                     _actionTile(
                       Icons.tune_rounded,

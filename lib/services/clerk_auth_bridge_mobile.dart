@@ -43,8 +43,15 @@ class ClerkMobileAuthClient {
 
   final Map<String, String> _memoryCache = {};
   bool _storageInitialized = false;
+  // Completer guards concurrent callers – only one initialization runs.
+  Future<void>? _storageInitFuture;
 
-  Future<void> _ensureStorageInitialized() async {
+  Future<void> _ensureStorageInitialized() {
+    _storageInitFuture ??= _doInitStorage();
+    return _storageInitFuture!;
+  }
+
+  Future<void> _doInitStorage() async {
     if (_storageInitialized) return;
     _storageInitialized = true;
     for (final key in [

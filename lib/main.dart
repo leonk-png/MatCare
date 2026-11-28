@@ -8,6 +8,7 @@ import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth/sign_in_screen.dart';
 import 'screens/auth/create_account_screen.dart';
+import 'screens/auth/change_password_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/onboarding/health_onboarding_screen.dart';
 import 'screens/main_navigation_scaffold.dart';
@@ -64,49 +65,50 @@ class MatCareApp extends StatelessWidget {
           '/': (context) => const SplashScreen(),
           '/onboarding': (context) => const OnboardingScreen(),
           '/health-onboarding': (context) => const AuthGuard(
-                routeName: '/health-onboarding',
-                child: HealthOnboardingScreen(),
-              ),
+            routeName: '/health-onboarding',
+            child: HealthOnboardingScreen(),
+          ),
           '/home': (context) => const AuthGuard(
-                routeName: '/home',
-                child: MainNavigationScaffold(initialIndex: 0),
-              ),
+            routeName: '/home',
+            child: MainNavigationScaffold(initialIndex: 0),
+          ),
           '/journey': (context) => const AuthGuard(
-                routeName: '/journey',
-                child: MainNavigationScaffold(initialIndex: 1),
-              ),
+            routeName: '/journey',
+            child: MainNavigationScaffold(initialIndex: 1),
+          ),
           '/find-care': (context) =>
               const MainNavigationScaffold(initialIndex: 2),
           '/health': (context) => const AuthGuard(
-                routeName: '/health',
-                child: MainNavigationScaffold(initialIndex: 3),
-              ),
+            routeName: '/health',
+            child: MainNavigationScaffold(initialIndex: 3),
+          ),
           '/ai-care': (context) => const AuthGuard(
-                routeName: '/ai-care',
-                child: MainNavigationScaffold(initialIndex: 4),
-              ),
-          '/profile': (context) => const AuthGuard(
-                routeName: '/profile',
-                child: ProfileScreen(),
-              ),
-          '/settings': (context) => const AuthGuard(
-                routeName: '/settings',
-                child: SettingsScreen(),
-              ),
+            routeName: '/ai-care',
+            child: MainNavigationScaffold(initialIndex: 4),
+          ),
+          '/profile': (context) =>
+              const AuthGuard(routeName: '/profile', child: ProfileScreen()),
+          '/settings': (context) =>
+              const AuthGuard(routeName: '/settings', child: SettingsScreen()),
           '/sos': (context) => const SosEmergencyScreen(),
           '/calorie-scanner': (context) => const AuthGuard(
-                routeName: '/calorie-scanner',
-                child: CalorieScannerScreen(),
-              ),
+            routeName: '/calorie-scanner',
+            child: CalorieScannerScreen(),
+          ),
           '/policies': (context) {
-            final args = ModalRoute.of(context)?.settings.arguments
-                as Map<String, dynamic>?;
+            final args =
+                ModalRoute.of(context)?.settings.arguments
+                    as Map<String, dynamic>?;
             final initialTab = args?['initialTab'] as int? ?? 0;
             return PolicyViewerScreen(initialTab: initialTab);
           },
           '/login': (context) => const GuestGuard(child: SignInScreen()),
           '/register': (context) =>
               const GuestGuard(child: CreateAccountScreen()),
+          '/change-password': (context) => const AuthGuard(
+            routeName: '/change-password',
+            child: ChangePasswordScreen(),
+          ),
         },
       ),
     );

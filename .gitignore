@@ -62,5 +62,7 @@ ios/Runner/GoogleService-Info.plist
 android/key.properties
 android/*.jks
 android/*.keystore
+ios/ExportOptions.plist
+!ios/ExportOptions.plist.example
 .neon
 node_modules/

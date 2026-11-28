@@ -147,7 +147,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               onPrimaryAction: _onPrimaryAction,
                               onSignIn: ClerkAuthService.isAvailable
                                   ? () =>
-                                      Navigator.of(context).pushNamed('/login')
+                                        Navigator.of(context)
+                                            .pushNamed('/login')
                                   : null,
                             ),
                           ),

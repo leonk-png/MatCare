@@ -49,8 +49,9 @@ class TrackingConsentService {
     final functional = prefs.getBool(_prefFunctional) ?? true;
     final analytics = prefs.getBool(_prefAnalytics) ?? false;
     final timestampStr = prefs.getString(_prefTimestamp);
-    final timestamp =
-        timestampStr != null ? DateTime.tryParse(timestampStr) : null;
+    final timestamp = timestampStr != null
+        ? DateTime.tryParse(timestampStr)
+        : null;
 
     final state = TrackingConsentState(
       hasAnswered: hasAnswered,

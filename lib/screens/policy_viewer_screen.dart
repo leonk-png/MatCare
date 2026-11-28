@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 import '../widgets/cookie_consent_banner.dart';
 
@@ -7,10 +8,7 @@ import '../widgets/cookie_consent_banner.dart';
 class PolicyViewerScreen extends StatefulWidget {
   final int initialTab;
 
-  const PolicyViewerScreen({
-    super.key,
-    this.initialTab = 0,
-  });
+  const PolicyViewerScreen({super.key, this.initialTab = 0});
 
   @override
   State<PolicyViewerScreen> createState() => _PolicyViewerScreenState();
@@ -58,11 +56,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
       ),
       body: TabBarView(
         controller: _tabController,
-        children: [
-          _buildPrivacyTab(),
-          _buildTermsTab(),
-          _buildCookieTab(),
-        ],
+        children: [_buildPrivacyTab(), _buildTermsTab(), _buildCookieTab()],
       ),
     );
   }
@@ -75,18 +69,25 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           icon: Icons.shield_outlined,
           color: MatCareTheme.success,
           title: 'On-Device Privacy Architecture',
-          body:
-              'MatCare stores your maternal health records, pregnancy timeline, appointments, and personal trackers locally on your device with hardware-backed encryption (Android Keystore / Apple Keychain). We do not collect your health logs into a central cloud database or sell your data.',
+          body: 'MatCare stores your maternal health records, pregnancy timeline, appointments, and personal trackers locally on your device with hardware-backed encryption (Android Keystore / Apple Keychain). We do not collect your health logs into a central cloud database or sell your data.',
         ),
         const SizedBox(height: 16),
         _sectionHeader('1. Core Privacy Architecture'),
         _bodyParagraph(
           'MatCare provides an on-device first maternal wellness companion designed to empower expectant mothers. All sensitive pregnancy details remain under your direct physical custody on your device.',
         ),
-        _bulletPoint('Pure On-Device Storage for blood pressure, weight, kick counts, contractions, mood, and appointments.'),
-        _bulletPoint('No mandatory cloud account or sign-up needed for native mobile use.'),
-        _bulletPoint('No sale, brokering, or advertising monetization of health records.'),
-        _bulletPoint('Stateless proxy routing for AI Care and Calorie Vision scanning without personal medical histories attached.'),
+        _bulletPoint(
+          'Pure On-Device Storage for blood pressure, weight, kick counts, contractions, mood, and appointments.',
+        ),
+        _bulletPoint(
+          'No mandatory cloud account or sign-up needed for native mobile use.',
+        ),
+        _bulletPoint(
+          'No sale, brokering, or advertising monetization of health records.',
+        ),
+        _bulletPoint(
+          'Stateless proxy routing for AI Care and Calorie Vision scanning without personal medical histories attached.',
+        ),
         const SizedBox(height: 16),
         _sectionHeader('2. Network Features & Disclosures'),
         _bulletPoint(
@@ -103,8 +104,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           icon: Icons.medical_services_outlined,
           color: MatCareTheme.warning,
           title: 'Medical Disclaimer',
-          body:
-              'MatCare is an informational wellness companion, NOT a certified medical device. It does not diagnose, treat, cure, or prevent any condition. Always consult an obstetrician or physician for clinical care. In an emergency, dial 999, 112, 911, or 922 (Kenya) immediately.',
+          body: 'MatCare is an informational wellness companion, NOT a certified medical device. It does not diagnose, treat, cure, or prevent any condition. Always consult an obstetrician or physician for clinical care. In an emergency, dial 999, 112, 911, or 922 (Kenya) immediately.',
         ),
         const SizedBox(height: 16),
         _sectionHeader('3. Data Retention and Erasure'),
@@ -124,8 +124,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           icon: Icons.warning_amber_rounded,
           color: MatCareTheme.emergency,
           title: 'Emergency Medical Notice',
-          body:
-              'MatCare does NOT provide emergency dispatch or real-time clinical monitoring. If you experience severe pain, vaginal bleeding, vision changes, or decreased fetal movement, seek immediate hospital emergency care or call 999 / 112 / 911 / 922 in Kenya.',
+          body: 'MatCare does NOT provide emergency dispatch or real-time clinical monitoring. If you experience severe pain, vaginal bleeding, vision changes, or decreased fetal movement, seek immediate hospital emergency care or call 999 / 112 / 911 / 922 in Kenya.',
         ),
         const SizedBox(height: 16),
         _sectionHeader('1. Agreement to Terms'),
@@ -160,8 +159,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           icon: Icons.cookie_outlined,
           color: MatCareTheme.primaryPink,
           title: 'Cookie & Tracking Notice',
-          body:
-              'We never use advertising cookies or cross-site tracking pixels. We use strictly necessary local storage for your encrypted records and language preferences. Non-essential diagnostics are strictly consent-gated.',
+          body: 'We never use advertising cookies or cross-site tracking pixels. We use strictly necessary local storage for your encrypted records and language preferences. Non-essential diagnostics are strictly consent-gated.',
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
@@ -185,22 +183,19 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
         _categoryTile(
           title: '1. Strictly Necessary Storage',
           badge: 'Always Active',
-          desc:
-              'Hardware encryption keys (Keystore/Keychain), user language code, and session safety. Cannot be disabled.',
+          desc: 'Hardware encryption keys (Keystore/Keychain), user language code, and session safety. Cannot be disabled.',
         ),
         const SizedBox(height: 10),
         _categoryTile(
           title: '2. Functional & Map Cache',
           badge: 'Configurable',
-          desc:
-              'Caches vector map assets to reduce network bandwidth and remembers UI state.',
+          desc: 'Caches vector map assets to reduce network bandwidth and remembers UI state.',
         ),
         const SizedBox(height: 10),
         _categoryTile(
           title: '3. Analytics & Diagnostics',
           badge: 'Opt-in Only',
-          desc:
-              'Anonymous crash reporting and performance metrics. Never shared with third-party advertisers.',
+          desc: 'Anonymous crash reporting and performance metrics. Never shared with third-party advertisers.',
         ),
         const SizedBox(height: 20),
         _sectionHeader('Your Consent Choices'),
@@ -278,9 +273,9 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.4)),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,10 +361,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           const SizedBox(height: 6),
           Text(
             desc,
-            style: const TextStyle(
-              color: Color(0xFF94A3B8),
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
           ),
         ],
       ),

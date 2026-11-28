@@ -133,16 +133,25 @@ class _TrackerScreenState extends State<TrackerScreen> {
                 const SizedBox(height: 22),
                 _progressCard(),
                 const SizedBox(height: 18),
-                _sectionTitle('Week-by-week growth details', 'Changes in your body and baby'),
+                _sectionTitle(
+                  'Week-by-week growth details',
+                  'Changes in your body and baby',
+                ),
                 const SizedBox(height: 12),
                 _weeklyGrowth(),
               ],
               const SizedBox(height: 28),
-              _sectionTitle('Care Tools', 'Kick counter, clinic visit notes, and symptom logs'),
+              _sectionTitle(
+                'Care Tools',
+                'Kick counter, clinic visit notes, and symptom logs',
+              ),
               const SizedBox(height: 13),
               _careTools(width, padding),
               const SizedBox(height: 28),
-              _sectionTitle('Health Guides', 'Antenatal care schedules, nutrition, and birth planning'),
+              _sectionTitle(
+                'Health Guides',
+                'Antenatal care schedules, nutrition, and birth planning',
+              ),
               const SizedBox(height: 13),
               _resourceLibrary(),
               const SizedBox(height: 12),
@@ -178,8 +187,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
         const SizedBox(height: 12),
         Text(
           'Add your due date to see your pregnancy timeline',
-          style: MatCareTheme.headlineWhite(fontSize: 18)
-              .copyWith(color: ink),
+          style: MatCareTheme.headlineWhite(fontSize: 18).copyWith(color: ink),
         ),
         const SizedBox(height: 7),
         Text(
@@ -616,48 +624,51 @@ class _TrackerScreenState extends State<TrackerScreen> {
         BabyMilestoneCard(week: week, key: ValueKey(week)),
         const SizedBox(height: 12),
         Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: blush,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: MatCareTheme.borderColor(context)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: blush,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: MatCareTheme.borderColor(context)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                tooltip: 'Previous week',
-                onPressed: week > 4
-                    ? () => setState(() => _selectedGrowthWeek = week - 1)
-                    : null,
-                icon: const Icon(Icons.chevron_left_rounded),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    tooltip: 'Previous week',
+                    onPressed: week > 4
+                        ? () => setState(() => _selectedGrowthWeek = week - 1)
+                        : null,
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Text(
+                    'Week $week',
+                    style: MatCareTheme.tileLabel.copyWith(color: ink),
+                  ),
+                  IconButton(
+                    tooltip: 'Next week',
+                    onPressed: week < 40
+                        ? () => setState(() => _selectedGrowthWeek = week + 1)
+                        : null,
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ],
               ),
-              Text('Week $week', style: MatCareTheme.tileLabel.copyWith(color: ink)),
-              IconButton(
-                tooltip: 'Next week',
-                onPressed: week < 40
-                    ? () => setState(() => _selectedGrowthWeek = week + 1)
-                    : null,
-                icon: const Icon(Icons.chevron_right_rounded),
+              const SizedBox(height: 14),
+              _changeSection(
+                icon: Icons.favorite_outline_rounded,
+                title: 'Changes in your body',
+                detail: motherChanges,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'These are general educational details, not a personal assessment. Pregnancy experiences vary; discuss individual questions or concerns with your maternity clinician.',
+                style: TextStyle(color: muted, fontSize: 11, height: 1.45),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _changeSection(
-            icon: Icons.favorite_outline_rounded,
-            title: 'Changes in your body',
-            detail: motherChanges,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'These are general educational details, not a personal assessment. Pregnancy experiences vary; discuss individual questions or concerns with your maternity clinician.',
-            style: TextStyle(color: muted, fontSize: 11, height: 1.45),
-          ),
-        ],
-      ),
         ),
       ],
     );
@@ -687,7 +698,12 @@ class _TrackerScreenState extends State<TrackerScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('•  ', style: TextStyle(color: pink, fontSize: 13)),
-              Expanded(child: Text(bullet, style: TextStyle(color: ink, fontSize: 12.5, height: 1.45))),
+              Expanded(
+                child: Text(
+                  bullet,
+                  style: TextStyle(color: ink, fontSize: 12.5, height: 1.45),
+                ),
+              ),
             ],
           ),
         ),
@@ -774,7 +790,9 @@ class _TrackerScreenState extends State<TrackerScreen> {
                     decoration: BoxDecoration(
                       color: blush,
                       borderRadius: BorderRadius.circular(19),
-                      border: Border.all(color: MatCareTheme.borderColor(context)),
+                      border: Border.all(
+                        color: MatCareTheme.borderColor(context),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -828,7 +846,10 @@ class _TrackerScreenState extends State<TrackerScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Care guidance', style: MatCareTheme.tileLabel.copyWith(color: ink)),
+        Text(
+          'Care guidance',
+          style: MatCareTheme.tileLabel.copyWith(color: ink),
+        ),
         const SizedBox(height: 7),
         Text(
           'Keep antenatal appointments and bring questions about your health, medicines, tests, and any symptoms to your maternity care team. Recommendations can vary with your health and pregnancy.',

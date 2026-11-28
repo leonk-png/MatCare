@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 import '../config/ai_build_config.dart';
@@ -73,9 +74,9 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
     String? apiKey,
     String? model,
     http.Client? httpClient,
-  })  : _apiKey = (apiKey ?? _envApiKey).trim(),
-        _model = (model ?? _envModel).trim(),
-        _httpClient = httpClient ?? http.Client();
+  }) : _apiKey = (apiKey ?? _envApiKey).trim(),
+       _model = (model ?? _envModel).trim(),
+       _httpClient = httpClient ?? http.Client();
 
   final String _apiKey;
   final String _model;
@@ -153,14 +154,14 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
       contents.add({
         'role': turn.role == 'assistant' ? 'model' : 'user',
         'parts': [
-          {'text': turn.text}
+          {'text': turn.text},
         ],
       });
     }
     contents.add({
       'role': 'user',
       'parts': [
-        {'text': promptWithContext.toString()}
+        {'text': promptWithContext.toString()},
       ],
     });
 
@@ -176,14 +177,11 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
             body: jsonEncode({
               'systemInstruction': {
                 'parts': [
-                  {'text': _systemInstruction}
+                  {'text': _systemInstruction},
                 ],
               },
               'contents': contents,
-              'generationConfig': {
-                'maxOutputTokens': 800,
-                'temperature': 0.35,
-              },
+              'generationConfig': {'maxOutputTokens': 800, 'temperature': 0.35},
             }),
           )
           .timeout(const Duration(seconds: 18));
@@ -225,7 +223,8 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
       final candidate = candidates.first as Map<String, dynamic>;
       final content = candidate['content'] as Map<String, dynamic>?;
       final parts = content?['parts'] as List?;
-      final replyText = parts?.map((p) => p['text']?.toString() ?? '').join().trim() ?? '';
+      final replyText =
+          parts?.map((p) => p['text']?.toString() ?? '').join().trim() ?? '';
 
       if (replyText.isEmpty) {
         throw const WorkerApiException(
@@ -262,28 +261,39 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
 
   List<String> _deriveFollowUps(String userMessage, String aiReply) {
     final query = userMessage.toLowerCase();
-    if (query.contains('week') || query.contains('month') || query.contains('trimester')) {
+    if (query.contains('week') ||
+        query.contains('month') ||
+        query.contains('trimester')) {
       return const [
         'What symptoms are common right now?',
         'What should I ask at my next checkup?',
         'How big is my baby this week?',
       ];
     }
-    if (query.contains('nausea') || query.contains('sick') || query.contains('fatigue') || query.contains('pain')) {
+    if (query.contains('nausea') ||
+        query.contains('sick') ||
+        query.contains('fatigue') ||
+        query.contains('pain')) {
       return const [
         'What safe comfort measures can I try at home?',
         'When should I contact my midwife about this?',
         'What foods might help?',
       ];
     }
-    if (query.contains('food') || query.contains('eat') || query.contains('diet') || query.contains('vitamin')) {
+    if (query.contains('food') ||
+        query.contains('eat') ||
+        query.contains('diet') ||
+        query.contains('vitamin')) {
       return const [
         'What vitamins are most important right now?',
         'What foods should I avoid?',
         'How much water should I drink daily?',
       ];
     }
-    if (query.contains('labor') || query.contains('birth') || query.contains('hospital') || query.contains('pack')) {
+    if (query.contains('labor') ||
+        query.contains('birth') ||
+        query.contains('hospital') ||
+        query.contains('pack')) {
       return const [
         'What should I pack in my hospital bag?',
         'How do I know if contractions are real?',
@@ -478,9 +488,12 @@ class DemoAiAssistantService implements AiAssistantService {
     }
 
     // 3. Week-specific milestones (e.g. "week 12", "week 20", "28 weeks")
-    final weekMatch = RegExp(r'\b(?:week\s*(\d{1,2})|(\d{1,2})\s*weeks?)\b').firstMatch(input);
+    final weekMatch = RegExp(r'\b(?:week\s*(\d{1,2})|(\d{1,2})\s*weeks?)\b')
+        .firstMatch(input);
     if (weekMatch != null) {
-      final weekNum = int.tryParse(weekMatch.group(1) ?? weekMatch.group(2) ?? '');
+      final weekNum = int.tryParse(
+        weekMatch.group(1) ?? weekMatch.group(2) ?? '',
+      );
       if (weekNum != null && weekNum >= 4 && weekNum <= 40) {
         return _buildWeekMilestoneReply(weekNum);
       }
@@ -492,7 +505,9 @@ class DemoAiAssistantService implements AiAssistantService {
     }
 
     // 5. Welcome Prompt 2: How baby develops during pregnancy
-    if (input.contains('baby develop') || input.contains('development during pregnancy') || input.contains('stages of development')) {
+    if (input.contains('baby develop') ||
+        input.contains('development during pregnancy') ||
+        input.contains('stages of development')) {
       return const AiAssistantReply(
         text:
             'Fetal development spans three trimesters, each marked by distinct growth milestones:\n\n'
@@ -517,7 +532,9 @@ class DemoAiAssistantService implements AiAssistantService {
     }
 
     // 6. Welcome Prompt 3: What is antenatal care
-    if (input.contains('antenatal care') || input.contains('prenatal care') || input.contains('what is antenatal')) {
+    if (input.contains('antenatal care') ||
+        input.contains('prenatal care') ||
+        input.contains('what is antenatal')) {
       return const AiAssistantReply(
         text:
             '**Antenatal (prenatal) care** is the planned medical care, screening, and education you receive '
@@ -566,7 +583,10 @@ class DemoAiAssistantService implements AiAssistantService {
     }
 
     // 8. Baby movements & Kick counts
-    if (input.contains('kick') || input.contains('movement') || input.contains('flutters') || input.contains('quickening')) {
+    if (input.contains('kick') ||
+        input.contains('movement') ||
+        input.contains('flutters') ||
+        input.contains('quickening')) {
       return const AiAssistantReply(
         text:
             '**Baby Movements & Kick Counting:**\n\n'
@@ -583,7 +603,10 @@ class DemoAiAssistantService implements AiAssistantService {
     }
 
     // 9. Nausea & Morning sickness
-    if (input.contains('nausea') || input.contains('morning sickness') || input.contains('vomit') || input.contains('throwing up')) {
+    if (input.contains('nausea') ||
+        input.contains('morning sickness') ||
+        input.contains('vomit') ||
+        input.contains('throwing up')) {
       return const AiAssistantReply(
         text:
             '**Managing Pregnancy Nausea ("Morning Sickness"):**\n\n'
@@ -603,7 +626,13 @@ class DemoAiAssistantService implements AiAssistantService {
     }
 
     // 10. Nutrition, Food safety & Vitamins
-    if (input.contains('nutrition') || input.contains('food') || input.contains('eat') || input.contains('diet') || input.contains('vitamin') || input.contains('folic') || input.contains('iron')) {
+    if (input.contains('nutrition') ||
+        input.contains('food') ||
+        input.contains('eat') ||
+        input.contains('diet') ||
+        input.contains('vitamin') ||
+        input.contains('folic') ||
+        input.contains('iron')) {
       return const AiAssistantReply(
         text:
             '**Pregnancy Nutrition & Food Safety Essentials:**\n\n'
@@ -626,7 +655,11 @@ class DemoAiAssistantService implements AiAssistantService {
     }
 
     // 11. Labor, Birth prep & Hospital bag
-    if (input.contains('hospital bag') || input.contains('pack') || input.contains('labor') || input.contains('birth plan') || input.contains('contractions')) {
+    if (input.contains('hospital bag') ||
+        input.contains('pack') ||
+        input.contains('labor') ||
+        input.contains('birth plan') ||
+        input.contains('contractions')) {
       return const AiAssistantReply(
         text:
             '**Labor Preparation & Hospital Bag Checklist:**\n\n'
@@ -702,7 +735,7 @@ class DemoAiAssistantService implements AiAssistantService {
 
     return AiAssistantReply(
       text:
-          '${stageContext}'
+          '$stageContext'
           '• **Weekly milestones:** What happens at week 12 or week 24?\n'
           '• **Fetal development:** Sensory, lung, and reflex development.\n'
           '• **Antenatal visits:** Routine screenings, tests, and questions for your midwife.\n'
@@ -731,7 +764,9 @@ class DemoAiAssistantService implements AiAssistantService {
     final milestone = milestoneForWeek(week);
     final buffer = StringBuffer();
     buffer.writeln('**Week $week of Pregnancy:**\n');
-    buffer.writeln('${milestone.emoji} **Size:** About the size of a ${milestone.sizeComparison} (approx. ${milestone.lengthCm}, ${milestone.weightG}).\n');
+    buffer.writeln(
+      '${milestone.emoji} **Size:** About the size of a ${milestone.sizeComparison} (approx. ${milestone.lengthCm}, ${milestone.weightG}).\n',
+    );
     buffer.writeln('**Key Developments This Week:**');
     for (final highlight in milestone.highlights) {
       buffer.writeln('• $highlight');

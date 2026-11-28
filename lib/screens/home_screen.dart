@@ -26,21 +26,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool get _lightMode => Theme.of(context).brightness == Brightness.light;
-  Color get _pageBackground => _lightMode
-      ? MatCareTheme.lightBackground
-      : MatCareTheme.background;
-  Color get _surface => _lightMode
-      ? MatCareTheme.lightSurface
-      : MatCareTheme.cardSurface;
+  Color get _pageBackground =>
+      _lightMode ? MatCareTheme.lightBackground : MatCareTheme.background;
+  Color get _surface =>
+      _lightMode ? MatCareTheme.lightSurface : MatCareTheme.cardSurface;
   Color get _secondarySurface => _lightMode
       ? MatCareTheme.lightSecondarySurface
       : MatCareTheme.tintedSurface;
-  Color get _outline => _lightMode ? MatCareTheme.lightBorder : MatCareTheme.border;
+  Color get _outline =>
+      _lightMode ? MatCareTheme.lightBorder : MatCareTheme.border;
   Color get _text => MatCareTheme.textColor(context);
   Color get _muted => MatCareTheme.mutedColor(context);
-  Color get _accentText => _lightMode
-      ? const Color(0xFFC90055)
-      : MatCareTheme.accentHeadline;
+  Color get _accentText =>
+      _lightMode ? const Color(0xFFC90055) : MatCareTheme.accentHeadline;
   MaternalProfile? _profile;
   ClerkAuthUser? _clerkUser;
   BloodPressureReading? _latestBp;
@@ -246,14 +244,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: MatCareTheme.primaryPink.withValues(alpha: 0.5),
                       width: 1.5,
                     ),
-                    image: _clerkUser?.imageUrl != null && _clerkUser!.imageUrl!.isNotEmpty
+                    image:
+                        _clerkUser?.imageUrl != null &&
+                            _clerkUser!.imageUrl!.isNotEmpty
                         ? DecorationImage(
                             image: NetworkImage(_clerkUser!.imageUrl!),
                             fit: BoxFit.cover,
                           )
                         : null,
                   ),
-                  child: (_clerkUser?.imageUrl != null && _clerkUser!.imageUrl!.isNotEmpty)
+                  child:
+                      (_clerkUser?.imageUrl != null &&
+                          _clerkUser!.imageUrl!.isNotEmpty)
                       ? null
                       : Icon(
                           Icons.person_rounded,
@@ -270,10 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       color: MatCareTheme.success,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _pageBackground,
-                        width: 2,
-                      ),
+                      border: Border.all(color: _pageBackground, width: 2),
                     ),
                   ),
                 ),
@@ -398,11 +397,13 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Text(
           _getTimeGreeting(),
-          style: MatCareTheme.headlineWhite(fontSize: 26).copyWith(color: _text),
+          style: MatCareTheme.headlineWhite(fontSize: 26)
+              .copyWith(color: _text),
         ),
         Text(
           name?.isNotEmpty == true ? name! : 'Welcome to MatCare',
-          style: MatCareTheme.headlineAccent(fontSize: 28).copyWith(color: _accentText),
+          style: MatCareTheme.headlineAccent(fontSize: 28)
+              .copyWith(color: _accentText),
         ),
         const SizedBox(height: 6),
         Text(
@@ -446,7 +447,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 12),
             Text(
               'Track your pregnancy',
-              style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: _text),
+              style: MatCareTheme.headlineWhite(fontSize: 20)
+                  .copyWith(color: _text),
             ),
             const SizedBox(height: 6),
             Text(
@@ -536,7 +538,8 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Text(
                   'Week $currentWeek · Day $currentDay',
-                  style: MatCareTheme.headlineWhite(fontSize: 24).copyWith(color: _text),
+                  style: MatCareTheme.headlineWhite(fontSize: 24)
+                      .copyWith(color: _text),
                 ),
                 Container(
                   width: 32,
@@ -643,7 +646,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     'Your health today',
-                    style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: _text),
+                    style: MatCareTheme.headlineWhite(fontSize: 20)
+                        .copyWith(color: _text),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -675,9 +679,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? Icons.check_circle_rounded
                         : Icons.pie_chart_outline_rounded,
                     size: 13,
-                    color: completedCount > 0
-                        ? MatCareTheme.blushPink
-                        : _muted,
+                    color: completedCount > 0 ? MatCareTheme.blushPink : _muted,
                   ),
                   const SizedBox(width: 5),
                   Text(
@@ -956,9 +958,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: isRecorded
-                      ? _text
-                      : _muted.withValues(alpha: 0.55),
+                  color: isRecorded ? _text : _muted.withValues(alpha: 0.55),
                   fontWeight: isRecorded ? FontWeight.w800 : FontWeight.w600,
                   fontSize: 15.5,
                   letterSpacing: isRecorded ? -0.2 : 0,
@@ -985,10 +985,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
 
               const SizedBox(height: 12),
-              Divider(
-                color: _outline.withValues(alpha: 0.4),
-                height: 1,
-              ),
+              Divider(color: _outline.withValues(alpha: 0.4), height: 1),
               const SizedBox(height: 10),
 
               // Bottom Action Row
@@ -1000,9 +997,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: isRecorded
-                            ? _muted
-                            : MatCareTheme.blushPink,
+                        color: isRecorded ? _muted : MatCareTheme.blushPink,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1010,9 +1005,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Icon(
                     Icons.arrow_forward_rounded,
-                    color: isRecorded
-                        ? _muted
-                        : MatCareTheme.blushPink,
+                    color: isRecorded ? _muted : MatCareTheme.blushPink,
                     size: 13,
                   ),
                 ],
@@ -1072,8 +1065,8 @@ class _HomeScreenState extends State<HomeScreen> {
         'action': () => HomeActionSheets.showBirthChecklistModal(context),
       },
       {
-        'title': 'Calorie Scanner',
-        'subtitle': 'Scan meals & track daily nutrition',
+        'title': 'Food Safety & Nutrition',
+        'subtitle': 'Scan meals & check pregnancy safe foods',
         'icon': Icons.restaurant_menu_rounded,
         'color': const Color(0xFFE65100),
         'action': () {
@@ -1097,7 +1090,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     'Care tools',
-                    style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: _text),
+                    style: MatCareTheme.headlineWhite(fontSize: 20)
+                        .copyWith(color: _text),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -1239,9 +1233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: _muted.withValues(
-                                alpha: 0.8,
-                              ),
+                              color: _muted.withValues(alpha: 0.8),
                               fontSize: 11.5,
                               height: 1.3,
                             ),
@@ -1298,7 +1290,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     'Kick counter',
-                    style: MatCareTheme.headlineWhite(fontSize: 22).copyWith(color: _text),
+                    style: MatCareTheme.headlineWhite(fontSize: 22)
+                        .copyWith(color: _text),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -1320,10 +1313,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Text(
                     'movements this session',
-                    style: TextStyle(
-                      color: _muted,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: _muted, fontSize: 13),
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
@@ -1436,7 +1426,11 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Coming up', style: MatCareTheme.headlineWhite(fontSize: 20).copyWith(color: _text)),
+            Text(
+              'Coming up',
+              style: MatCareTheme.headlineWhite(fontSize: 20)
+                  .copyWith(color: _text),
+            ),
             TextButton(
               onPressed: () {
                 HomeActionSheets.showAppointmentScheduler(

@@ -135,7 +135,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 6),
                 Text(
                   'Only share details you are comfortable storing on this device.',
-                  style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+                  style: MatCareTheme.captionText.copyWith(
+                    color: MatCareTheme.mutedColor(context),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 _field(name, 'Display name', required: true),
@@ -191,9 +193,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) => TextFormField(
     controller: controller,
     keyboardType: phone ? TextInputType.phone : TextInputType.text,
-    style: MatCareTheme.inputText.copyWith(color: MatCareTheme.textColor(context)),
-    decoration: MatCareTheme.inputDecoration(context: context, hint: 'Enter $label')
-        .copyWith(labelText: label),
+    style: MatCareTheme.inputText.copyWith(
+      color: MatCareTheme.textColor(context),
+    ),
+    decoration: MatCareTheme.inputDecoration(
+      context: context,
+      hint: 'Enter $label',
+    ).copyWith(labelText: label),
     validator: (value) {
       final text = value?.trim() ?? '';
       if (required && text.isEmpty) return '$label is required.';
@@ -233,7 +239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Expanded(
                         child: Text(
                           context.l10n.text('My Profile', 'Wasifu wangu'),
-                          style: MatCareTheme.headlineWhite(fontSize: 30).copyWith(color: MatCareTheme.textColor(context)),
+                          style: MatCareTheme.headlineWhite(fontSize: 30)
+                              .copyWith(color: MatCareTheme.textColor(context)),
                         ),
                       ),
                       IconButton(
@@ -247,20 +254,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 18),
                   _header(p),
                   const SizedBox(height: 26),
-                  _section(context.l10n.text('PERSONAL INFORMATION', 'TAARIFA BINAFSI'), [
-                    _row(
-                      Icons.person_outline_rounded,
-                      context.l10n.text('Personal details', 'Taarifa binafsi'),
-                      _name(p) ?? context.l10n.text('Add your display name', 'Ongeza jina lako'),
-                      _edit,
+                  _section(
+                    context.l10n.text(
+                      'PERSONAL INFORMATION',
+                      'TAARIFA BINAFSI',
                     ),
-                    _row(
-                      Icons.emergency_outlined,
-                      context.l10n.text('Emergency contact', 'Mawasiliano ya dharura'),
-                      _contact(p),
-                      _edit,
-                    ),
-                  ]),
+                    [
+                      _row(
+                        Icons.person_outline_rounded,
+                        context.l10n.text(
+                          'Personal details',
+                          'Taarifa binafsi',
+                        ),
+                        _name(p) ??
+                            context.l10n.text(
+                              'Add your display name',
+                              'Ongeza jina lako',
+                            ),
+                        _edit,
+                      ),
+                      _row(
+                        Icons.emergency_outlined,
+                        context.l10n.text(
+                          'Emergency contact',
+                          'Mawasiliano ya dharura',
+                        ),
+                        _contact(p),
+                        _edit,
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 22),
                   _pregnancy(p, timeline),
                   const SizedBox(height: 22),
@@ -279,8 +302,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _section(context.l10n.text('PRIVACY', 'FARAGHA'), [
                     _row(
                       Icons.privacy_tip_outlined,
-                      context.l10n.text('Privacy and health data', 'Faragha na taarifa za afya'),
-                      context.l10n.text('How your local profile is handled', 'Jinsi taarifa zako zinavyohifadhiwa kwenye kifaa hiki'),
+                      context.l10n.text(
+                        'Privacy and health data',
+                        'Faragha na taarifa za afya',
+                      ),
+                      context.l10n.text(
+                        'How your local profile is handled',
+                        'Jinsi taarifa zako zinavyohifadhiwa kwenye kifaa hiki',
+                      ),
                       _privacy,
                     ),
                   ]),
@@ -289,7 +318,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _row(
                       Icons.help_outline_rounded,
                       context.l10n.text('Help and support', 'Usaidizi'),
-                      context.l10n.text('Find answers about using MatCare', 'Pata maelezo kuhusu kutumia MatCare'),
+                      context.l10n.text(
+                        'Find answers about using MatCare',
+                        'Pata maelezo kuhusu kutumia MatCare',
+                      ),
                       () => _info(
                         'Help and support',
                         'Support channels have not been configured in this build.',
@@ -306,47 +338,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ]),
                   const SizedBox(height: 22),
-                  _section(context.l10n.text('DATA & ACCOUNT', 'TAARIFA NA AKAUNTI'), [
-                    if (!ClerkAuthService.isAvailable)
-                      _row(
-                        Icons.shield_outlined,
-                        context.l10n.text('On-device privacy', 'Hifadhi kwenye kifaa'),
-                        context.l10n.text(
-                          'All health and care data is encrypted locally on this phone. No cloud account required.',
-                          'Taarifa zote za afya zimehifadhiwa kwa siri kwenye simu hii. Hakuna akaunti inayohitajika.',
+                  _section(
+                    context.l10n.text('DATA & ACCOUNT', 'TAARIFA NA AKAUNTI'),
+                    [
+                      if (!ClerkAuthService.isAvailable)
+                        _row(
+                          Icons.shield_outlined,
+                          context.l10n.text(
+                            'On-device privacy',
+                            'Hifadhi kwenye kifaa',
+                          ),
+                          context.l10n.text(
+                            'All health and care data is encrypted locally on this phone. No cloud account required.',
+                            'Taarifa zote za afya zimehifadhiwa kwa siri kwenye simu hii. Hakuna akaunti inayohitajika.',
+                          ),
+                          _privacy,
+                        )
+                      else ...[
+                        _row(
+                          Icons.manage_accounts_outlined,
+                          'Clerk account management',
+                          _clerkUser != null
+                              ? 'Signed in as ${_clerkUser!.email}'
+                              : 'Manage security, email, and social accounts',
+                          () async {
+                            try {
+                              await ClerkAuthService().openUserProfile();
+                            } catch (_) {}
+                          },
                         ),
-                        _privacy,
-                      )
-                    else ...[
+                        _row(
+                          Icons.logout_rounded,
+                          context.l10n.text('Log out', 'Toka kwenye akaunti'),
+                          _clerkUser != null
+                              ? 'Sign out of ${_clerkUser!.email}'
+                              : context.l10n.text(
+                                  'Sign out of your MatCare account',
+                                  'Toka kwenye akaunti yako ya MatCare',
+                                ),
+                          _logOut,
+                        ),
+                      ],
                       _row(
-                        Icons.manage_accounts_outlined,
-                        'Clerk account management',
-                        _clerkUser != null
-                            ? 'Signed in as ${_clerkUser!.email}'
-                            : 'Manage security, email, and social accounts',
-                        () async {
-                          try {
-                            await ClerkAuthService().openUserProfile();
-                          } catch (_) {}
-                        },
-                      ),
-                      _row(
-                        Icons.logout_rounded,
-                        context.l10n.text('Log out', 'Toka kwenye akaunti'),
-                        _clerkUser != null
-                            ? 'Sign out of ${_clerkUser!.email}'
-                            : context.l10n.text('Sign out of your MatCare account', 'Toka kwenye akaunti yako ya MatCare'),
-                        _logOut,
+                        Icons.delete_forever_outlined,
+                        'Delete local MatCare data',
+                        'Remove profile, tracker entries and preferences from this device',
+                        _deleteProfile,
+                        destructive: true,
                       ),
                     ],
-                    _row(
-                      Icons.delete_forever_outlined,
-                      'Delete local MatCare data',
-                      'Remove profile, tracker entries and preferences from this device',
-                      _deleteProfile,
-                      destructive: true,
-                    ),
-                  ]),
+                  ),
                   const SizedBox(height: 16),
                 ],
               ),
@@ -367,7 +408,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _header(MaternalProfile p) {
     final name = _clerkUser?.name ?? _name(p);
     final initial = name?.isNotEmpty == true ? name![0].toUpperCase() : null;
-    final hasAvatar = _clerkUser?.imageUrl != null && _clerkUser!.imageUrl!.isNotEmpty;
+    final hasAvatar =
+        _clerkUser?.imageUrl != null && _clerkUser!.imageUrl!.isNotEmpty;
 
     return Material(
       color: MatCareTheme.surfaceColor(context),
@@ -382,22 +424,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
             CircleAvatar(
               radius: 29,
               backgroundColor: MatCareTheme.primaryPink.withValues(alpha: .2),
-              backgroundImage: hasAvatar ? NetworkImage(_clerkUser!.imageUrl!) : null,
+              backgroundImage: hasAvatar
+                  ? NetworkImage(_clerkUser!.imageUrl!)
+                  : null,
               child: hasAvatar
                   ? null
                   : (initial == null
-                      ? const Icon(
-                          Icons.person_rounded,
-                          color: MatCareTheme.primaryPink,
-                        )
-                      : Text(
-                          initial,
-                          style: const TextStyle(
-                            fontSize: 24,
+                        ? const Icon(
+                            Icons.person_rounded,
                             color: MatCareTheme.primaryPink,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )),
+                          )
+                        : Text(
+                            initial,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              color: MatCareTheme.primaryPink,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          )),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -464,7 +508,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
           child: Text(
             'Pregnancy timing is based only on information you provided.',
-            style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+            style: MatCareTheme.captionText.copyWith(
+              color: MatCareTheme.mutedColor(context),
+            ),
           ),
         ),
     ]);
@@ -477,10 +523,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Icons.notifications_outlined,
           color: MatCareTheme.primaryPink,
         ),
-        title: Text(item.display, style: MatCareTheme.tileLabel.copyWith(color: MatCareTheme.textColor(context))),
+        title: Text(
+          item.display,
+          style: MatCareTheme.tileLabel.copyWith(
+            color: MatCareTheme.textColor(context),
+          ),
+        ),
         subtitle: Text(
           on ? 'Enabled on this device' : 'Off',
-          style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)),
+          style: MatCareTheme.captionText.copyWith(
+            color: MatCareTheme.mutedColor(context),
+          ),
         ),
         value: on,
         onChanged: (value) {
@@ -526,12 +579,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     title: Text(
       title,
       style: TextStyle(
-        color: destructive ? MatCareTheme.emergency : MatCareTheme.textColor(context),
+        color: destructive
+            ? MatCareTheme.emergency
+            : MatCareTheme.textColor(context),
         fontWeight: FontWeight.w600,
         fontSize: 14,
       ),
     ),
-    subtitle: Text(subtitle, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context))),
+    subtitle: Text(
+      subtitle,
+      style: MatCareTheme.captionText.copyWith(
+        color: MatCareTheme.mutedColor(context),
+      ),
+    ),
     trailing: Icon(
       Icons.chevron_right_rounded,
       color: MatCareTheme.mutedColor(context),
@@ -542,8 +602,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     padding: const EdgeInsets.fromLTRB(18, 2, 18, 15),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: MatCareTheme.captionText.copyWith(color: MatCareTheme.mutedColor(context)))),
-        Text(value, style: MatCareTheme.tileLabel.copyWith(color: MatCareTheme.textColor(context))),
+        Expanded(
+          child: Text(
+            label,
+            style: MatCareTheme.captionText.copyWith(
+              color: MatCareTheme.mutedColor(context),
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: MatCareTheme.tileLabel.copyWith(
+            color: MatCareTheme.textColor(context),
+          ),
+        ),
       ],
     ),
   );

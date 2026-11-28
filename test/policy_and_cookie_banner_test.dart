@@ -19,15 +19,17 @@ void main() {
       expect(state.strictlyNecessary, isTrue);
     });
 
-    test('acceptAll sets all permissions to true and hasAnswered to true',
-        () async {
-      await TrackingConsentService.instance.acceptAll();
-      final state = TrackingConsentService.instance.consentNotifier.value;
-      expect(state.hasAnswered, isTrue);
-      expect(state.strictlyNecessary, isTrue);
-      expect(state.functional, isTrue);
-      expect(state.analytics, isTrue);
-    });
+    test(
+      'acceptAll sets all permissions to true and hasAnswered to true',
+      () async {
+        await TrackingConsentService.instance.acceptAll();
+        final state = TrackingConsentService.instance.consentNotifier.value;
+        expect(state.hasAnswered, isTrue);
+        expect(state.strictlyNecessary, isTrue);
+        expect(state.functional, isTrue);
+        expect(state.analytics, isTrue);
+      },
+    );
 
     test('rejectNonEssential sets functional and analytics to false', () async {
       await TrackingConsentService.instance.rejectNonEssential();
@@ -61,10 +63,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: Column(
-                children: const [
-                  SizedBox(height: 20),
-                  CookieConsentBanner(),
-                ],
+                children: const [SizedBox(height: 20), CookieConsentBanner()],
               ),
             ),
           ),
@@ -102,10 +101,7 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: Column(
-                children: const [
-                  SizedBox(height: 20),
-                  CookieConsentBanner(),
-                ],
+                children: const [SizedBox(height: 20), CookieConsentBanner()],
               ),
             ),
           ),
@@ -174,10 +170,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Cookie & Tracking Notice'), findsOneWidget);
-      expect(
-        find.text('Manage Cookie & Tracking Preferences'),
-        findsOneWidget,
-      );
+      expect(find.text('Manage Cookie & Tracking Preferences'), findsOneWidget);
     });
   });
 

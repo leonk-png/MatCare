@@ -72,9 +72,8 @@ class AppLocalizations {
   String get symptoms => isSwahili ? 'Dalili' : 'Symptoms';
   String get kickCounter =>
       isSwahili ? 'Kihesabu mateke ya mtoto' : 'Kick Counter';
-  String get contractions => isSwahili
-      ? 'Kipima muda wa mikazo ya uzazi'
-      : 'Contraction Timer';
+  String get contractions =>
+      isSwahili ? 'Kipima muda wa mikazo ya uzazi' : 'Contraction Timer';
   String get appointments => isSwahili ? 'Miadi' : 'Appointments';
   String get healthRecords => isSwahili ? 'Rekodi za Afya' : 'Health Records';
   String get emergencyTitle => isSwahili ? 'Dharura' : 'Emergency SOS';
@@ -103,8 +102,7 @@ class AppLocalizations {
   String get welcomeBack => isSwahili ? 'Karibu tena' : 'Welcome back';
   String get todaysFocus => isSwahili ? 'Kipaumbele cha leo' : "Today's Focus";
   String get quickActions => isSwahili ? 'Vitendo vya haraka' : 'Quick Actions';
-  String get logVitals =>
-      isSwahili ? 'Rekodi vipimo vya afya' : 'Log Vitals';
+  String get logVitals => isSwahili ? 'Rekodi vipimo vya afya' : 'Log Vitals';
   String get viewJourney => isSwahili ? 'Tazama Safari Yangu' : 'View Journey';
   String get pregnancyTimeline =>
       isSwahili ? 'Ratiba ya Ujauzito' : 'Pregnancy Timeline';

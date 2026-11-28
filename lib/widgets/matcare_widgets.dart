@@ -50,9 +50,12 @@ class FormInput extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showLabel) ...[
-          Text(label.toUpperCase(), style: MatCareTheme.fieldLabel.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-          )),
+          Text(
+            label.toUpperCase(),
+            style: MatCareTheme.fieldLabel.copyWith(
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
           const SizedBox(height: 8),
         ],
         TextFormField(
@@ -165,14 +168,18 @@ class MatCareChip extends StatelessWidget {
               : MatCareTheme.secondarySurfaceColor(context),
           borderRadius: MatCareTheme.chipRadius,
           border: Border.all(
-            color: selected ? MatCareTheme.primaryPink : MatCareTheme.borderColor(context),
+            color: selected
+                ? MatCareTheme.primaryPink
+                : MatCareTheme.borderColor(context),
             width: 1.2,
           ),
         ),
         child: Text(
           label,
           style: MatCareTheme.chipLabel.copyWith(
-            color: selected ? MatCareTheme.white : MatCareTheme.textColor(context),
+            color: selected
+                ? MatCareTheme.white
+                : MatCareTheme.textColor(context),
           ),
         ),
       ),
@@ -400,15 +407,22 @@ class NotificationPreferenceTile extends StatelessWidget {
           color: MatCareTheme.secondarySurfaceColor(context),
           borderRadius: MatCareTheme.tileRadius,
           border: Border.all(
-            color: selected ? MatCareTheme.primaryPink : MatCareTheme.borderColor(context),
+            color: selected
+                ? MatCareTheme.primaryPink
+                : MatCareTheme.borderColor(context),
             width: 1.2,
           ),
         ),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: MatCareTheme.tileLabel.copyWith(
-              color: MatCareTheme.textColor(context),
-            ))),
+            Expanded(
+              child: Text(
+                label,
+                style: MatCareTheme.tileLabel.copyWith(
+                  color: MatCareTheme.textColor(context),
+                ),
+              ),
+            ),
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: 24,
@@ -496,7 +510,9 @@ class BloodTypeGrid extends StatelessWidget {
             child: Text(
               t,
               style: TextStyle(
-                color: selected ? MatCareTheme.white : MatCareTheme.textColor(context),
+                color: selected
+                    ? MatCareTheme.white
+                    : MatCareTheme.textColor(context),
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                 fontSize: 14,
               ),

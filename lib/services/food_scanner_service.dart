@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/ai_build_config.dart';
+import '../data/food_safety_database.dart';
 import '../models/food_item.dart';
+import '../models/food_safety.dart';
 
 /// Service for analyzing food images using AI Vision models (Gemini / Groq),
 /// with a graceful offline/local fallback.
@@ -15,10 +18,10 @@ class FoodScannerService {
     String? groqApiKey,
     String? workerBaseUrl,
     http.Client? httpClient,
-  })  : _geminiApiKey = (geminiApiKey ?? _envGeminiApiKey).trim(),
-        _groqApiKey = (groqApiKey ?? _envGroqApiKey).trim(),
-        _workerBaseUrl = (workerBaseUrl ?? _envWorkerBaseUrl).trim(),
-        _httpClient = httpClient ?? http.Client();
+  }) : _geminiApiKey = (geminiApiKey ?? _envGeminiApiKey).trim(),
+       _groqApiKey = (groqApiKey ?? _envGroqApiKey).trim(),
+       _workerBaseUrl = (workerBaseUrl ?? _envWorkerBaseUrl).trim(),
+       _httpClient = httpClient ?? http.Client();
 
   final String _geminiApiKey;
   final String _groqApiKey;
@@ -94,16 +97,21 @@ class FoodScannerService {
     return _offlineFallback(imageFile.path);
   }
 
-  Future<FoodItem?> _scanWithWorker(String base64Image, String imagePath) async {
+  Future<FoodItem?> _scanWithWorker(
+    String base64Image,
+    String imagePath,
+  ) async {
     final endpoint = Uri.parse('$_workerBaseUrl/api/ai/food-scan');
-    final response = await _httpClient.post(
-      endpoint,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'image': base64Image,
-        'mimeType': _mimeTypeFor(imagePath),
-      }),
-    ).timeout(const Duration(seconds: 25));
+    final response = await _httpClient
+        .post(
+          endpoint,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'image': base64Image,
+            'mimeType': _mimeTypeFor(imagePath),
+          }),
+        )
+        .timeout(const Duration(seconds: 25));
 
     if (response.statusCode != 200) return null;
     final json = jsonDecode(response.body);
@@ -118,8 +126,22 @@ class FoodScannerService {
     final fat = (data['fat'] as num?)?.toDouble() ?? 12.0;
     final quantity = (data['quantity'] as num?)?.toDouble() ?? 250.0;
     final unit = (data['unit'] as String?) ?? 'g';
-    final pregnancyTip = (data['pregnancyTip'] as String?) ??
+    final pregnancyTip =
+        (data['pregnancyTip'] as String?) ??
         'Provides balanced energy and essential nutrients.';
+
+    final dbMatch = FoodSafetyDatabase.matchByName(name);
+    final rawSafety = data['safetyStatus'] as String?;
+    final safetyStatus = rawSafety != null
+        ? FoodSafetyStatus.fromString(rawSafety)
+        : (dbMatch?.status ?? FoodSafetyStatus.safe);
+    final safetyReason =
+        (data['safetyReason'] as String?) ??
+        dbMatch?.summary ??
+        'Safe when freshly prepared and cooked thoroughly.';
+    final safetyRecommendation =
+        (data['safetyRecommendation'] as String?) ??
+        dbMatch?.safeAlternativeOrPreparation;
 
     return FoodItem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -132,22 +154,31 @@ class FoodScannerService {
       unit: unit,
       imageUrl: imagePath,
       pregnancyTip: pregnancyTip,
+      safetyStatus: safetyStatus,
+      safetyReason: safetyReason,
+      safetyRecommendation: safetyRecommendation,
       timestamp: DateTime.now(),
     );
   }
 
-  Future<FoodItem?> _scanWithGemini(String base64Image, String imagePath) async {
+  Future<FoodItem?> _scanWithGemini(
+    String base64Image,
+    String imagePath,
+  ) async {
     final endpoint = Uri.parse(
       'https://generativelanguage.googleapis.com/v1beta/models/$_geminiModel:generateContent?key=$_geminiApiKey',
     );
 
     const promptText =
-        'You are an expert clinical maternal nutritionist and food analyzer. '
+        'You are an expert clinical maternal obstetric nutritionist and food safety specialist. '
         'Analyze this meal image. Identify the primary dish, estimate its calories (kcal), '
         'protein (g), carbs (g), and fat (g) for the pictured portion. '
-        'Include a brief (1 sentence) maternal health insight (e.g., protein for fetal growth, iron, hydration, or food safety reminder). '
+        'Assess maternal pregnancy food safety risk (Listeria, Toxoplasmosis, Salmonella, Mercury, raw/unpasteurized ingredients). '
+        'Assign safetyStatus: "safe", "moderate", or "avoid". '
+        'Provide safetyReason (1 sentence on risks or safety factors) and safetyRecommendation (preparation/serving guidance). '
+        'Include a brief (1 sentence) maternal health benefit insight (pregnancyTip). '
         'Respond ONLY with valid JSON with no markdown wrapping in this exact format: '
-        '{"name": "Grilled Salmon & Quinoa", "calories": 420, "protein": 34, "carbs": 28, "fat": 18, "quantity": 250, "unit": "g", "pregnancyTip": "Excellent source of DHA omega-3 and iron for baby’s brain development."}';
+        '{"name": "Grilled Salmon & Quinoa", "calories": 420, "protein": 34, "carbs": 28, "fat": 18, "quantity": 250, "unit": "g", "pregnancyTip": "Excellent source of DHA omega-3 and iron for baby’s brain development.", "safetyStatus": "safe", "safetyReason": "Cooked salmon is low in mercury and free of parasites when cooked through.", "safetyRecommendation": "Ensure internal temperature reaches 63°C (145°F)."}';
 
     final body = {
       'contents': [
@@ -164,10 +195,7 @@ class FoodScannerService {
           ],
         },
       ],
-      'generationConfig': {
-        'temperature': 0.2,
-        'maxOutputTokens': 250,
-      },
+      'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 400},
     };
 
     final response = await _httpClient.post(
@@ -192,7 +220,9 @@ class FoodScannerService {
   }
 
   Future<FoodItem?> _scanWithGroq(String base64Image, String imagePath) async {
-    final endpoint = Uri.parse('https://api.groq.com/openai/v1/chat/completions');
+    final endpoint = Uri.parse(
+      'https://api.groq.com/openai/v1/chat/completions',
+    );
 
     final response = await _httpClient.post(
       endpoint,
@@ -215,14 +245,15 @@ class FoodScannerService {
               {
                 'type': 'text',
                 'text':
-                    'Analyze this food image. Estimate calories, protein, carbs, and fat. '
+                    'Analyze this food image for a pregnant mother. Estimate calories, protein, carbs, and fat. '
+                    'Assess pregnancy safety (safe, moderate, or avoid) and note any bacterial/mercury/parasite risk. '
                     'Return JSON only, no markdown, no explanation, in this exact format: '
-                    '{"name": "Food name", "calories": 250, "protein": 15, "carbs": 30, "fat": 8, "quantity": 150, "pregnancyTip": "Nourishing meal rich in energy and macronutrients."}',
+                    '{"name": "Food name", "calories": 250, "protein": 15, "carbs": 30, "fat": 8, "quantity": 150, "pregnancyTip": "Nourishing meal.", "safetyStatus": "safe", "safetyReason": "Safe when thoroughly cooked.", "safetyRecommendation": "Cook until steaming hot."}',
               },
             ],
           },
         ],
-        'max_tokens': 250,
+        'max_tokens': 350,
       }),
     );
 
@@ -243,18 +274,41 @@ class FoodScannerService {
 
     try {
       final json = jsonDecode(match.group(0)!) as Map<String, dynamic>;
+      final name = (json['name'] as String?)?.trim() ?? 'Scanned Meal';
+      final dbMatch = FoodSafetyDatabase.matchByName(name);
+
+      final rawSafety = json['safetyStatus'] as String?;
+      final safetyStatus = rawSafety != null
+          ? FoodSafetyStatus.fromString(rawSafety)
+          : (dbMatch?.status ?? FoodSafetyStatus.safe);
+      final safetyReason =
+          (json['safetyReason'] as String?) ??
+          dbMatch?.summary ??
+          'Ensure food is cooked thoroughly and served piping hot.';
+      final safetyRecommendation =
+          (json['safetyRecommendation'] as String?) ??
+          dbMatch?.safeAlternativeOrPreparation;
+
       return FoodItem(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: (json['name'] as String?)?.trim() ?? 'Scanned Meal',
-        calories: ((json['calories'] as num?)?.toDouble() ?? 250.0).clamp(10.0, 3000.0),
-        protein: ((json['protein'] as num?)?.toDouble() ?? 10.0).clamp(0.0, 200.0),
+        name: name,
+        calories: ((json['calories'] as num?)?.toDouble() ?? 250.0).clamp(
+          10.0,
+          3000.0,
+        ),
+        protein: ((json['protein'] as num?)?.toDouble() ?? 10.0).clamp(
+          0.0,
+          200.0,
+        ),
         carbs: ((json['carbs'] as num?)?.toDouble() ?? 30.0).clamp(0.0, 400.0),
         fat: ((json['fat'] as num?)?.toDouble() ?? 8.0).clamp(0.0, 150.0),
         quantity: (json['quantity'] as num?)?.toDouble() ?? 150.0,
         unit: (json['unit'] as String?) ?? 'g',
         imageUrl: imagePath,
-        pregnancyTip: (json['pregnancyTip'] as String?) ??
-            'Wholesome nutrient density supports maternal energy and fetal tissue growth.',
+        pregnancyTip: (json['pregnancyTip'] as String?) ?? 'Wholesome nutrient density supports maternal energy and fetal tissue growth.',
+        safetyStatus: safetyStatus,
+        safetyReason: safetyReason,
+        safetyRecommendation: safetyRecommendation,
         timestamp: DateTime.now(),
       );
     } catch (_) {
@@ -262,10 +316,13 @@ class FoodScannerService {
     }
   }
 
-  FoodItem _offlineFallback(String imagePath) {
+  FoodItem _offlineFallback(String imagePath, [String? foodName]) {
+    final name = foodName ?? 'Nutritious Meal';
+    final dbMatch = FoodSafetyDatabase.matchByName(name);
+
     return FoodItem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: 'Nutritious Meal',
+      name: name,
       calories: 320.0,
       protein: 16.0,
       carbs: 42.0,
@@ -273,8 +330,10 @@ class FoodScannerService {
       quantity: 180.0,
       unit: 'g',
       imageUrl: imagePath,
-      pregnancyTip:
-          'Offline estimate: tap to adjust exact calories and macros. Ensure foods are freshly prepared and thoroughly cooked.',
+      pregnancyTip: 'Offline estimate: tap to adjust exact calories and macros. Ensure foods are freshly prepared and thoroughly cooked.',
+      safetyStatus: dbMatch?.status ?? FoodSafetyStatus.safe,
+      safetyReason: dbMatch?.summary ?? 'Safe when freshly prepared, thoroughly cooked, and kept at food-safe temperatures.',
+      safetyRecommendation: dbMatch?.safeAlternativeOrPreparation ?? 'Ensure hot foods are steaming and produce is washed under clean running water.',
       timestamp: DateTime.now(),
     );
   }

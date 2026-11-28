@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/tracking_consent_service.dart';
 import '../theme/app_theme.dart';
 
@@ -104,7 +105,10 @@ class CookieConsentBanner extends StatelessWidget {
                       ),
                     ),
                     onPressed: () => showCookieConsentModal(context),
-                    child: const Text('Customize', style: TextStyle(fontSize: 12)),
+                    child: const Text(
+                      'Customize',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                   FilledButton(
                     style: FilledButton.styleFrom(
@@ -291,7 +295,7 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                             ),
                             Switch(
                               value: functional,
-                              activeColor: MatCareTheme.primaryPink,
+                              activeThumbColor: MatCareTheme.primaryPink,
                               onChanged: (val) {
                                 setState(() => functional = val);
                               },
@@ -336,7 +340,7 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                             ),
                             Switch(
                               value: analytics,
-                              activeColor: MatCareTheme.primaryPink,
+                              activeThumbColor: MatCareTheme.primaryPink,
                               onChanged: (val) {
                                 setState(() => analytics = val);
                               },
