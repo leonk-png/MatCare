@@ -17,6 +17,8 @@ import '../services/clerk_auth_service.dart';
 import '../services/health_records_cache.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
+import '../widgets/doctor_visit_summary_sheet.dart';
+import 'clinical_checklist_screen.dart';
 
 enum _DoctorContactMethod {
   call,
@@ -624,6 +626,62 @@ class _HealthScreenState extends State<HealthScreen>
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        Container(height: 1, color: _border),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 48,
+                child: InkWell(
+                  onTap: _openDoctorSummarySheet,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.picture_as_pdf_rounded, size: 16, color: _pink),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Doctor Visit PDF',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: _pink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 48,
+              child: InkWell(
+                onTap: _openClinicalChecklist,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.fact_check_rounded, size: 16, color: _softPink),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Prenatal Tests',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: _softPink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     ),
   );
@@ -665,6 +723,23 @@ class _HealthScreenState extends State<HealthScreen>
     child: ListView(
       scrollDirection: Axis.horizontal,
       children: [
+        _toolTile(
+          Icons.picture_as_pdf_rounded,
+          'Doctor visit PDF',
+          '1-page clinical summary',
+          _pink,
+          _openDoctorSummarySheet,
+          prominent: true,
+        ),
+        const SizedBox(width: 10),
+        _toolTile(
+          Icons.fact_check_rounded,
+          'Prenatal tests',
+          'Trimester checklist',
+          _softPink,
+          _openClinicalChecklist,
+        ),
+        const SizedBox(width: 10),
         _toolTile(
           Icons.directions_run_rounded,
           'Kick counter',
@@ -3333,6 +3408,20 @@ class _HealthScreenState extends State<HealthScreen>
             child: const Text('Save sleep'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _openDoctorSummarySheet() {
+    DoctorVisitSummarySheet.show(context);
+  }
+
+  void _openClinicalChecklist() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ClinicalChecklistScreen(
+          pregnancyWeek: widget.pregnancyWeek,
+        ),
       ),
     );
   }
