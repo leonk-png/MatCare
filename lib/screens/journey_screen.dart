@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../widgets/baby_milestone_card.dart';
+import 'birth_plan_screen.dart';
 import 'calorie_scanner_screen.dart';
+import 'postpartum_dashboard_screen.dart';
 
 /// Local-first pregnancy timeline and care tools.
 class TrackerScreen extends StatefulWidget {
@@ -756,6 +758,20 @@ class _TrackerScreenState extends State<TrackerScreen> {
         const Color(0xFFE65100),
         blush,
       ),
+      _Tool(
+        'Birth Plan',
+        'Interactive preferences & PDF',
+        Icons.assignment_outlined,
+        MatCareTheme.primaryPink,
+        blush,
+      ),
+      _Tool(
+        'Fourth Trimester',
+        'Postpartum recovery & baby tracker',
+        Icons.family_restroom_rounded,
+        teal,
+        blush,
+      ),
     ];
     final gap = 12.0;
     final tileWidth = (screenWidth - (padding * 2) - gap) / 2;
@@ -775,6 +791,18 @@ class _TrackerScreenState extends State<TrackerScreen> {
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const CalorieScannerScreen(),
+                        ),
+                      );
+                    } else if (tool.title == 'Birth Plan') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const BirthPlanScreen(),
+                        ),
+                      );
+                    } else if (tool.title == 'Fourth Trimester') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const PostpartumDashboardScreen(),
                         ),
                       );
                     } else if (widget.onOpenCareTool != null) {

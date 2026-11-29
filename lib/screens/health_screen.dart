@@ -18,7 +18,9 @@ import '../services/health_records_cache.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/doctor_visit_summary_sheet.dart';
+import 'birth_plan_screen.dart';
 import 'clinical_checklist_screen.dart';
+import 'postpartum_dashboard_screen.dart';
 
 enum _DoctorContactMethod {
   call,
@@ -738,6 +740,22 @@ class _HealthScreenState extends State<HealthScreen>
           'Trimester checklist',
           _softPink,
           _openClinicalChecklist,
+        ),
+        const SizedBox(width: 10),
+        _toolTile(
+          Icons.assignment_outlined,
+          'Birth plan',
+          'Preferences & PDF',
+          _softPink,
+          _openBirthPlan,
+        ),
+        const SizedBox(width: 10),
+        _toolTile(
+          Icons.family_restroom_rounded,
+          'Fourth trimester',
+          'Postpartum recovery',
+          _softPink,
+          _openPostpartumDashboard,
         ),
         const SizedBox(width: 10),
         _toolTile(
@@ -3423,6 +3441,18 @@ class _HealthScreenState extends State<HealthScreen>
           pregnancyWeek: widget.pregnancyWeek,
         ),
       ),
+    );
+  }
+
+  void _openBirthPlan() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const BirthPlanScreen()),
+    );
+  }
+
+  void _openPostpartumDashboard() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const PostpartumDashboardScreen()),
     );
   }
 

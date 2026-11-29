@@ -9,6 +9,7 @@ import '../services/clinical_checklist_storage.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../utils/pregnancy_timeline.dart';
+import 'birth_plan_screen.dart';
 
 /// Screen for the Trimester-Guided Clinical Prenatal Checklist.
 /// Connects gestational week with recommended prenatal tests, screenings,
@@ -529,18 +530,34 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
               ],
 
               const SizedBox(height: 12),
-              // Action Button: Add to appointments
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: MatCareTheme.primaryPink,
+              // Action Buttons: Interactive Birth Plan & Add to appointments
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (test.id == 'birth_plan_review')
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: MatCareTheme.primaryPink,
+                      ),
+                      icon: const Icon(Icons.assignment_outlined, size: 16),
+                      label: const Text('Open Birth Plan Builder', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const BirthPlanScreen()),
+                        );
+                      },
+                    ),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: MatCareTheme.primaryPink,
+                    ),
+                    icon: const Icon(Icons.calendar_month_rounded, size: 16),
+                    label: const Text('Add to Clinic Calendar', style: TextStyle(fontSize: 12)),
+                    onPressed: () => _addTestToAppointments(test),
                   ),
-                  icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                  label: const Text('Add to Clinic Calendar', style: TextStyle(fontSize: 12)),
-                  onPressed: () => _addTestToAppointments(test),
-                ),
+                ],
               ),
             ],
 
