@@ -11,6 +11,11 @@ class FoodItem {
   final double fat;
   final double quantity; // in grams or standard portion
   final String unit; // 'g', 'serving', 'plate', etc.
+  final double folateMcg; // Maternal RDA: ~600 mcg
+  final double ironMg; // Maternal RDA: ~27 mg
+  final double calciumMg; // Maternal RDA: ~1,000 mg
+  final double cholineMg; // Maternal RDA: ~450 mg
+  final double dhaMg; // Maternal RDA: ~200-300 mg
   final String? imageUrl;
   final String? mealType; // 'Breakfast', 'Lunch', 'Dinner', 'Snack'
   final String? pregnancyTip; // maternal guidance or precautions
@@ -28,6 +33,11 @@ class FoodItem {
     required this.fat,
     this.quantity = 100.0,
     this.unit = 'g',
+    this.folateMcg = 0.0,
+    this.ironMg = 0.0,
+    this.calciumMg = 0.0,
+    this.cholineMg = 0.0,
+    this.dhaMg = 0.0,
     this.imageUrl,
     this.mealType,
     this.pregnancyTip,
@@ -49,6 +59,11 @@ class FoodItem {
       protein: double.parse((protein * ratio).toStringAsFixed(1)),
       carbs: double.parse((carbs * ratio).toStringAsFixed(1)),
       fat: double.parse((fat * ratio).toStringAsFixed(1)),
+      folateMcg: double.parse((folateMcg * ratio).toStringAsFixed(1)),
+      ironMg: double.parse((ironMg * ratio).toStringAsFixed(1)),
+      calciumMg: double.parse((calciumMg * ratio).toStringAsFixed(1)),
+      cholineMg: double.parse((cholineMg * ratio).toStringAsFixed(1)),
+      dhaMg: double.parse((dhaMg * ratio).toStringAsFixed(1)),
     );
   }
 
@@ -61,6 +76,11 @@ class FoodItem {
     double? fat,
     double? quantity,
     String? unit,
+    double? folateMcg,
+    double? ironMg,
+    double? calciumMg,
+    double? cholineMg,
+    double? dhaMg,
     String? imageUrl,
     String? mealType,
     String? pregnancyTip,
@@ -78,6 +98,11 @@ class FoodItem {
       fat: fat ?? this.fat,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
+      folateMcg: folateMcg ?? this.folateMcg,
+      ironMg: ironMg ?? this.ironMg,
+      calciumMg: calciumMg ?? this.calciumMg,
+      cholineMg: cholineMg ?? this.cholineMg,
+      dhaMg: dhaMg ?? this.dhaMg,
       imageUrl: imageUrl ?? this.imageUrl,
       mealType: mealType ?? this.mealType,
       pregnancyTip: pregnancyTip ?? this.pregnancyTip,
@@ -98,6 +123,11 @@ class FoodItem {
     'fat': fat,
     'quantity': quantity,
     'unit': unit,
+    'folateMcg': folateMcg,
+    'ironMg': ironMg,
+    'calciumMg': calciumMg,
+    'cholineMg': cholineMg,
+    'dhaMg': dhaMg,
     'imageUrl': imageUrl,
     'mealType': mealType,
     'pregnancyTip': pregnancyTip,
@@ -118,6 +148,11 @@ class FoodItem {
     fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
     quantity: (json['quantity'] as num?)?.toDouble() ?? 100.0,
     unit: json['unit'] as String? ?? 'g',
+    folateMcg: (json['folateMcg'] as num?)?.toDouble() ?? 0.0,
+    ironMg: (json['ironMg'] as num?)?.toDouble() ?? 0.0,
+    calciumMg: (json['calciumMg'] as num?)?.toDouble() ?? 0.0,
+    cholineMg: (json['cholineMg'] as num?)?.toDouble() ?? 0.0,
+    dhaMg: (json['dhaMg'] as num?)?.toDouble() ?? 0.0,
     imageUrl: json['imageUrl'] as String?,
     mealType: json['mealType'] as String?,
     pregnancyTip: json['pregnancyTip'] as String?,

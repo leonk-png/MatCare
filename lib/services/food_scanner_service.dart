@@ -304,6 +304,11 @@ class FoodScannerService {
         fat: ((json['fat'] as num?)?.toDouble() ?? 8.0).clamp(0.0, 150.0),
         quantity: (json['quantity'] as num?)?.toDouble() ?? 150.0,
         unit: (json['unit'] as String?) ?? 'g',
+        folateMcg: ((json['folateMcg'] as num?)?.toDouble() ?? _estimateFolate(name)).clamp(0.0, 1000.0),
+        ironMg: ((json['ironMg'] as num?)?.toDouble() ?? _estimateIron(name)).clamp(0.0, 100.0),
+        calciumMg: ((json['calciumMg'] as num?)?.toDouble() ?? _estimateCalcium(name)).clamp(0.0, 2500.0),
+        cholineMg: ((json['cholineMg'] as num?)?.toDouble() ?? _estimateCholine(name)).clamp(0.0, 1000.0),
+        dhaMg: ((json['dhaMg'] as num?)?.toDouble() ?? _estimateDha(name)).clamp(0.0, 2000.0),
         imageUrl: imagePath,
         pregnancyTip: (json['pregnancyTip'] as String?) ?? 'Wholesome nutrient density supports maternal energy and fetal tissue growth.',
         safetyStatus: safetyStatus,
@@ -329,6 +334,11 @@ class FoodScannerService {
       fat: 10.0,
       quantity: 180.0,
       unit: 'g',
+      folateMcg: _estimateFolate(name),
+      ironMg: _estimateIron(name),
+      calciumMg: _estimateCalcium(name),
+      cholineMg: _estimateCholine(name),
+      dhaMg: _estimateDha(name),
       imageUrl: imagePath,
       pregnancyTip: 'Offline estimate: tap to adjust exact calories and macros. Ensure foods are freshly prepared and thoroughly cooked.',
       safetyStatus: dbMatch?.status ?? FoodSafetyStatus.safe,
@@ -336,6 +346,67 @@ class FoodScannerService {
       safetyRecommendation: dbMatch?.safeAlternativeOrPreparation ?? 'Ensure hot foods are steaming and produce is washed under clean running water.',
       timestamp: DateTime.now(),
     );
+  }
+
+  static double _estimateFolate(String foodName) {
+    final lower = foodName.toLowerCase();
+    if (lower.contains('spinach') || lower.contains('greens') || lower.contains('lentil') || lower.contains('bean')) {
+      return 140.0;
+    }
+    if (lower.contains('orange') || lower.contains('citrus') || lower.contains('cereal') || lower.contains('bread')) {
+      return 90.0;
+    }
+    return 30.0;
+  }
+
+  static double _estimateIron(String foodName) {
+    final lower = foodName.toLowerCase();
+    if (lower.contains('beef') || lower.contains('meat') || lower.contains('lentil') || lower.contains('spinach')) {
+      return 4.5;
+    }
+    if (lower.contains('chicken') || lower.contains('fish') || lower.contains('egg') || lower.contains('bean')) {
+      return 2.5;
+    }
+    return 1.2;
+  }
+
+  static double _estimateCalcium(String foodName) {
+    final lower = foodName.toLowerCase();
+    if (lower.contains('milk') || lower.contains('yogurt') || lower.contains('cheese') || lower.contains('dairy')) {
+      return 300.0;
+    }
+    if (lower.contains('tofu') || lower.contains('chia') || lower.contains('kale') || lower.contains('greens')) {
+      return 150.0;
+    }
+    return 40.0;
+  }
+
+  static double _estimateCholine(String foodName) {
+    final lower = foodName.toLowerCase();
+    if (lower.contains('egg')) {
+      return 147.0; // 1 large egg has ~147 mg choline
+    }
+    if (lower.contains('salmon') || lower.contains('beef') || lower.contains('chicken') || lower.contains('pork')) {
+      return 75.0;
+    }
+    if (lower.contains('broccoli') || lower.contains('bean') || lower.contains('soy')) {
+      return 45.0;
+    }
+    return 20.0;
+  }
+
+  static double _estimateDha(String foodName) {
+    final lower = foodName.toLowerCase();
+    if (lower.contains('salmon') || lower.contains('trout') || lower.contains('sardine')) {
+      return 250.0; // Rich in DHA
+    }
+    if (lower.contains('fish') || lower.contains('tuna') || lower.contains('seafood')) {
+      return 120.0;
+    }
+    if (lower.contains('egg') || lower.contains('walnut') || lower.contains('chia') || lower.contains('flax')) {
+      return 40.0;
+    }
+    return 0.0;
   }
 
   static String _mimeTypeFor(String path) {

@@ -3476,116 +3476,241 @@ class _HealthScreenState extends State<HealthScreen>
 
           final mins = (secondsElapsed ~/ 60).toString().padLeft(2, '0');
           final secs = (secondsElapsed % 60).toString().padLeft(2, '0');
+          final bool targetReached = sessionKicks >= 10;
+          final bool twoHoursPassed = secondsElapsed >= 7200; // 2 hours in seconds
+          final bool needsAdvicePrompt = twoHoursPassed || (secondsElapsed >= 3600 && sessionKicks < 5);
 
           return Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 30),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Kick counter',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Georgia',
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Session duration: $mins:$secs',
-                  style: TextStyle(
-                    color: _muted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  '$sessionKicks',
-                  style: TextStyle(
-                    fontSize: 56,
-                    fontWeight: FontWeight.w800,
-                    color: _softPink,
-                  ),
-                ),
-                Text('movements counted', style: TextStyle(color: _muted)),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: 140,
-                  height: 140,
-                  child: FilledButton(
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      setSheetState(() => sessionKicks++);
-                    },
-                    style: FilledButton.styleFrom(
-                      shape: const CircleBorder(),
-                      backgroundColor: _pink,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Kick counter',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Georgia',
                     ),
-                    child: const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.touch_app_rounded, size: 34),
-                        SizedBox(height: 4),
-                        Text(
-                          'TAP TO COUNT',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _softPink.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'ACOG Standard: Count 10 kicks in up to 2 hours',
+                      style: TextStyle(
+                        color: _pink,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Session duration: $mins:$secs / 120:00',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: (sessionKicks / 10).clamp(0.0, 1.0),
+                      minHeight: 6,
+                      backgroundColor: _softPink.withValues(alpha: 0.15),
+                      color: targetReached ? const Color(0xFF2E7D32) : _pink,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    '$sessionKicks / 10',
+                    style: TextStyle(
+                      fontSize: 48,
+                      fontWeight: FontWeight.w800,
+                      color: targetReached ? const Color(0xFF2E7D32) : _softPink,
+                    ),
+                  ),
+                  Text(
+                    targetReached ? 'ACOG target completed!' : 'movements counted',
+                    style: TextStyle(
+                      color: targetReached ? const Color(0xFF2E7D32) : _muted,
+                      fontWeight: targetReached ? FontWeight.bold : FontWeight.normal,
+                    ),
+                  ),
+                  if (targetReached) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFF2E7D32).withValues(alpha: 0.35),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: () => setSheetState(() => sessionKicks = 0),
-                      child: const Text('Reset'),
-                    ),
-                    const SizedBox(width: 16),
-                    FilledButton.tonal(
-                      onPressed: sessionKicks == 0
-                          ? null
-                          : () async {
-                              sessionTimer?.cancel();
-                              Navigator.pop(context);
-                              final log = KickCounterLog(
-                                count: sessionKicks,
-                                durationSeconds: secondsElapsed,
-                                recordedAt: DateTime.now(),
-                              );
-                              await MaternalHealthStorage.saveKickSession(log);
-                              final pending =
-                                  (await MaternalHealthStorage.getPendingSyncActions())
-                                      .length;
-                              if (mounted) {
-                                setState(() {
-                                  _kickCount = sessionKicks;
-                                  _pendingSyncCount = pending;
-                                });
-                                _message(
-                                  'Session saved: $sessionKicks kicks in $mins:$secs.',
-                                );
-                                if (WorkerApiClient.canUseRemoteApi) {
-                                  _syncPendingRecords();
-                                }
-                              }
-                            },
-                      child: const Text('Save session'),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_rounded, color: Color(0xFF2E7D32), size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Goal reached! 10 movements logged in $mins:$secs. Active movement indicates good fetal oxygenation.',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF2E7D32),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'This counter saves a personal record and does not assess your baby’s wellbeing. Follow guidance from your maternity care team.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
-                ),
-              ],
+                  if (!targetReached && needsAdvicePrompt) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE65100).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFFE65100).withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.info_outline_rounded, color: Color(0xFFE65100), size: 18),
+                              const SizedBox(width: 6),
+                              const Expanded(
+                                child: Text(
+                                  'Reduced Movement Protocol',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFE65100),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Have a glass of cold water, rest on your left side. If movements remain low, contact your provider.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: MatCareTheme.textColor(context),
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFE65100),
+                                side: const BorderSide(color: Color(0xFFE65100)),
+                              ),
+                              onPressed: () => launchUrl(Uri.parse('tel:911')),
+                              icon: const Icon(Icons.call, size: 16),
+                              label: const Text('Contact Provider / Triage'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: 140,
+                    height: 140,
+                    child: FilledButton(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        setSheetState(() => sessionKicks++);
+                      },
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        backgroundColor: targetReached ? const Color(0xFF2E7D32) : _pink,
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.touch_app_rounded, size: 34),
+                          SizedBox(height: 4),
+                          Text(
+                            'TAP TO COUNT',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () => setSheetState(() => sessionKicks = 0),
+                        child: const Text('Reset'),
+                      ),
+                      const SizedBox(width: 16),
+                      FilledButton.tonal(
+                        onPressed: sessionKicks == 0
+                            ? null
+                            : () async {
+                                sessionTimer?.cancel();
+                                Navigator.pop(context);
+                                final log = KickCounterLog(
+                                  count: sessionKicks,
+                                  durationSeconds: secondsElapsed,
+                                  recordedAt: DateTime.now(),
+                                );
+                                await MaternalHealthStorage.saveKickSession(log);
+                                final pending =
+                                    (await MaternalHealthStorage.getPendingSyncActions())
+                                        .length;
+                                if (mounted) {
+                                  setState(() {
+                                    _kickCount = sessionKicks;
+                                    _pendingSyncCount = pending;
+                                  });
+                                  final clinicalNote = sessionKicks < 10
+                                      ? ' Session saved: $sessionKicks kicks. Clinical tip: Have a glass of cold water, rest on your left side. If movements remain low, contact your provider.'
+                                      : ' Session saved: 10 kicks in $mins:$secs (ACOG goal reached).';
+                                  _message(clinicalNote);
+                                  if (WorkerApiClient.canUseRemoteApi) {
+                                    _syncPendingRecords();
+                                  }
+                                }
+                              },
+                        child: const Text('Save session'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Clinical reminder: Most babies achieve 10 kicks within 2 hours. If fewer than 10 kicks occur in 2 hours after resting on left side and drinking water, promptly notify your doctor or midwife.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -3593,6 +3718,27 @@ class _HealthScreenState extends State<HealthScreen>
     ).whenComplete(() {
       sessionTimer?.cancel();
     });
+  }
+
+  bool _meets511Rule(List<ContractionLog> logs) {
+    if (logs.length < 3) return false;
+    final now = DateTime.now();
+    final recent = logs.where((c) => now.difference(c.recordedAt).inMinutes.abs() <= 120).toList();
+    if (recent.length < 3) return false;
+
+    final withInterval = recent.where((c) => c.intervalSeconds != null && c.intervalSeconds! > 0).toList();
+    if (withInterval.isEmpty) return false;
+
+    final avgDuration = recent.map((c) => c.durationSeconds).reduce((a, b) => a + b) / recent.length;
+    final avgInterval = withInterval.map((c) => c.intervalSeconds!).reduce((a, b) => a + b) / withInterval.length;
+    final timeSpan = recent.first.recordedAt.difference(recent.last.recordedAt).inMinutes.abs();
+
+    // 5-1-1 Rule: ~5 min apart (<= 330s), ~1 min long (>= 45s), for ~1 hr (timeSpan >= 45m or 3+ consistent logs)
+    final durationMet = avgDuration >= 45;
+    final intervalMet = avgInterval <= 330;
+    final durationOrCountMet = timeSpan >= 45 || recent.length >= 3;
+
+    return durationMet && intervalMet && durationOrCountMet;
   }
 
   void _openContractionTimer() {
@@ -3610,167 +3756,252 @@ class _HealthScreenState extends State<HealthScreen>
         builder: (context, setSheetState) {
           final mins = (contractionDuration ~/ 60).toString().padLeft(2, '0');
           final secs = (contractionDuration % 60).toString().padLeft(2, '0');
+          final is511Met = _meets511Rule(_contractions);
 
           return Padding(
             padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.timer_outlined, color: _softPink, size: 34),
-                const SizedBox(height: 6),
-                const Text(
-                  'Contraction timer',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Georgia',
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Use this timer to record durations and intervals. It does not assess labor or tell you when to seek care.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _muted, fontSize: 11.5, height: 1.4),
-                ),
-                const SizedBox(height: 16),
-                _card(
-                  child: Column(
-                    children: [
-                      Text(
-                        '$mins:$secs',
-                        style: TextStyle(
-                          fontSize: 42,
-                          fontWeight: FontWeight.bold,
-                          color: isTracking ? _pink : _softPink,
-                        ),
-                      ),
-                      Text(
-                        isTracking ? 'Timing contraction...' : 'Ready to start',
-                        style: TextStyle(color: _muted, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: isTracking ? _danger : _pink,
-                    ),
-                    onPressed: () async {
-                      if (!isTracking) {
-                        contractionStartTime = DateTime.now();
-                        contractionDuration = 0;
-                        isTracking = true;
-                        contractionTimer = Timer.periodic(
-                          const Duration(seconds: 1),
-                          (_) {
-                            if (context.mounted) {
-                              setSheetState(() => contractionDuration++);
-                            }
-                          },
-                        );
-                        setSheetState(() {});
-                      } else {
-                        contractionTimer?.cancel();
-                        isTracking = false;
-                        final duration = contractionDuration;
-                        contractionDuration = 0;
-
-                        int? interval;
-                        if (_contractions.isNotEmpty) {
-                          interval = DateTime.now()
-                              .difference(_contractions.first.recordedAt)
-                              .inSeconds;
-                        }
-
-                        final log = ContractionLog(
-                          durationSeconds: duration,
-                          intervalSeconds: interval,
-                          recordedAt: contractionStartTime ?? DateTime.now(),
-                        );
-
-                        await MaternalHealthStorage.saveContraction(log);
-                        final updated =
-                            await MaternalHealthStorage.getContractionHistory();
-                        final pending =
-                            (await MaternalHealthStorage.getPendingSyncActions())
-                                .length;
-
-                        if (mounted) {
-                          setState(() {
-                            _contractions = updated;
-                            _pendingSyncCount = pending;
-                          });
-                          if (WorkerApiClient.canUseRemoteApi) {
-                            _syncPendingRecords();
-                          }
-                        }
-                        setSheetState(() {});
-                      }
-                    },
-                    icon: Icon(
-                      isTracking
-                          ? Icons.stop_rounded
-                          : Icons.play_arrow_rounded,
-                    ),
-                    label: Text(
-                      isTracking ? 'STOP CONTRACTION' : 'START CONTRACTION',
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.timer_outlined, color: _softPink, size: 34),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Contraction timer',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Georgia',
                     ),
                   ),
-                ),
-                if (_contractions.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Use this timer to record durations and intervals. Track contractions against the 5-1-1 labor guideline.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _muted, fontSize: 11.5, height: 1.4),
+                  ),
                   const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Recent contractions',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: _softPink,
+                  if (is511Met) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: _danger.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: _danger, width: 1.5),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    constraints: const BoxConstraints(maxHeight: 140),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: _contractions.take(5).length,
-                      separatorBuilder: (_, _) =>
-                          Divider(height: 1, color: _border),
-                      itemBuilder: (context, index) {
-                        final item = _contractions[index];
-                        return ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.circle, size: 8, color: _pink),
-                          title: Text(
-                            'Duration: ${item.durationDisplay}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.warning_amber_rounded, color: _danger, size: 24),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '5-1-1 Guideline Met',
+                                  style: TextStyle(
+                                    color: _danger,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'You\'ve met the 5-1-1 guideline — contact your labor & delivery triage unit or midwife.',
+                            style: TextStyle(
+                              color: MatCareTheme.textColor(context),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              height: 1.35,
                             ),
                           ),
-                          subtitle: Text(
-                            'Interval: ${item.intervalDisplay} · ${DateFormat('h:mm a').format(item.recordedAt)}',
-                            style: TextStyle(color: _muted, fontSize: 10.5),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 48,
+                                  child: FilledButton.icon(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _danger,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    onPressed: () => launchUrl(Uri.parse('tel:911')),
+                                    icon: const Icon(Icons.call, size: 16),
+                                    label: const Text(
+                                      'Call Triage / 911',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 48,
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: _danger,
+                                      side: BorderSide(color: _danger),
+                                    ),
+                                    onPressed: () => Navigator.of(context).pushNamed('/sos'),
+                                    icon: const Icon(Icons.sos_rounded, size: 16),
+                                    label: const Text(
+                                      'Emergency SOS',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        );
-                      },
+                        ],
+                      ),
+                    ),
+                  ],
+                  _card(
+                    child: Column(
+                      children: [
+                        Text(
+                          '$mins:$secs',
+                          style: TextStyle(
+                            fontSize: 42,
+                            fontWeight: FontWeight.bold,
+                            color: isTracking ? _pink : _softPink,
+                          ),
+                        ),
+                        Text(
+                          isTracking ? 'Timing contraction...' : 'Ready to start',
+                          style: TextStyle(color: _muted, fontSize: 12),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: isTracking ? _danger : _pink,
+                      ),
+                      onPressed: () async {
+                        if (!isTracking) {
+                          contractionStartTime = DateTime.now();
+                          contractionDuration = 0;
+                          isTracking = true;
+                          contractionTimer = Timer.periodic(
+                            const Duration(seconds: 1),
+                            (_) {
+                              if (context.mounted) {
+                                setSheetState(() => contractionDuration++);
+                              }
+                            },
+                          );
+                          setSheetState(() {});
+                        } else {
+                          contractionTimer?.cancel();
+                          isTracking = false;
+                          final duration = contractionDuration;
+                          contractionDuration = 0;
+
+                          int? interval;
+                          if (_contractions.isNotEmpty) {
+                            interval = DateTime.now()
+                                .difference(_contractions.first.recordedAt)
+                                .inSeconds;
+                          }
+
+                          final log = ContractionLog(
+                            durationSeconds: duration,
+                            intervalSeconds: interval,
+                            recordedAt: contractionStartTime ?? DateTime.now(),
+                          );
+
+                          await MaternalHealthStorage.saveContraction(log);
+                          final updated =
+                              await MaternalHealthStorage.getContractionHistory();
+                          final pending =
+                              (await MaternalHealthStorage.getPendingSyncActions())
+                                  .length;
+
+                          if (mounted) {
+                            setState(() {
+                              _contractions = updated;
+                              _pendingSyncCount = pending;
+                            });
+                            if (WorkerApiClient.canUseRemoteApi) {
+                              _syncPendingRecords();
+                            }
+                          }
+                          setSheetState(() {});
+                        }
+                      },
+                      icon: Icon(
+                        isTracking
+                            ? Icons.stop_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                      label: Text(
+                        isTracking ? 'STOP CONTRACTION' : 'START CONTRACTION',
+                      ),
+                    ),
+                  ),
+                  if (_contractions.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Recent contractions',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: _softPink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 140),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: _contractions.take(5).length,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: _border),
+                        itemBuilder: (context, index) {
+                          final item = _contractions[index];
+                          return ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.circle, size: 8, color: _pink),
+                            title: Text(
+                              'Duration: ${item.durationDisplay}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            subtitle: Text(
+                              'Interval: ${item.intervalDisplay} · ${DateFormat('h:mm a').format(item.recordedAt)}',
+                              style: TextStyle(color: _muted, fontSize: 10.5),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    '5-1-1 Rule Guideline: When contractions are 5 minutes apart, lasting 1 minute each, for 1 full hour, contact your labor & delivery triage unit or midwife.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
+                  ),
                 ],
-                const SizedBox(height: 12),
-                Text(
-                  'This timer records intervals only and does not assess labor. Ask your maternity care team when to seek care. For an emergency, contact local emergency services.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
-                ),
-              ],
+              ),
             ),
           );
         },

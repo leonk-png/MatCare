@@ -23,6 +23,41 @@ class NutritionStorage {
   static const int defaultCarbsGoal = 250; // grams
   static const int defaultFatGoal = 70; // grams
 
+  // Pre-pregnancy baseline maintenance
+  static const int defaultPrePregnancyBaseline = 2000;
+
+  // Evidence-based maternal daily micronutrient targets (ACOG, NIH, WHO)
+  static const double targetFolateMcg = 600.0; // mcg / day (prevent neural tube defects)
+  static const double targetIronMg = 27.0; // mg / day (supports maternal blood volume expansion)
+  static const double targetCalciumMg = 1000.0; // mg / day (fetal bone and tooth mineralization)
+  static const double targetCholineMg = 450.0; // mg / day (fetal brain & spinal cord architecture)
+  static const double targetDhaMg = 250.0; // mg / day (fetal neurodevelopment & visual acuity)
+
+  /// Calculate dynamic trimester calorie target based on clinical guidelines:
+  /// - 1st Trimester (weeks 1–13): +0 kcal/day
+  /// - 2nd Trimester (weeks 14–27): ~+340 kcal/day above maintenance
+  /// - 3rd Trimester (weeks 28–40+): ~+450 kcal/day above maintenance
+  static int calculateTrimesterCalorieTarget(int pregnancyWeek, {int baseCalories = defaultPrePregnancyBaseline}) {
+    if (pregnancyWeek <= 13) {
+      return baseCalories;
+    } else if (pregnancyWeek <= 27) {
+      return baseCalories + 340;
+    } else {
+      return baseCalories + 450;
+    }
+  }
+
+  /// Trimester descriptive label for maternal nourishment education.
+  static String getTrimesterNourishmentLabel(int pregnancyWeek) {
+    if (pregnancyWeek <= 13) {
+      return '1st Trimester (+0 kcal/day baseline nourishment)';
+    } else if (pregnancyWeek <= 27) {
+      return '2nd Trimester (+340 kcal/day for fetal growth)';
+    } else {
+      return '3rd Trimester (+450 kcal/day for rapid brain & weight gain)';
+    }
+  }
+
   static String _dateKey(DateTime date) {
     final format = DateFormat('yyyy-MM-dd');
     return '$_kKeyPrefixDailyLog${format.format(date)}';

@@ -9,6 +9,7 @@ import 'package:flutter_application_2/models/maternal_health_data.dart';
 import 'package:flutter_application_2/repositories/health_records_repository.dart';
 import 'package:flutter_application_2/repositories/matcare_repositories.dart';
 import 'package:flutter_application_2/screens/health_screen.dart';
+import 'package:flutter_application_2/services/clerk_auth_service.dart';
 
 class _FakeAppointmentRepository implements AppointmentRepository {
   final List<AppointmentItem> items = [];
@@ -94,6 +95,11 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
+    ClerkAuthService.overrideIsAvailable = false;
+  });
+
+  tearDown(() {
+    ClerkAuthService.overrideIsAvailable = null;
   });
 
   test(

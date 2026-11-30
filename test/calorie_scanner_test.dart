@@ -220,7 +220,8 @@ void main() {
 
       expect(find.text('Nutrition & Calorie Scanner'), findsOneWidget);
       expect(find.text('Is It Safe? Food Safety Guide'), findsOneWidget);
-      expect(find.text('of 2200'), findsOneWidget); // default calorie goal
+      expect(find.text('of 2340 kcal'), findsOneWidget); // dynamic trimester calorie goal (week 20)
+      expect(find.text('Critical Maternal Micronutrients'), findsOneWidget);
       expect(find.text('Protein'), findsWidgets);
       expect(find.text('Carbs'), findsWidgets);
       expect(find.text('Fats'), findsWidgets);

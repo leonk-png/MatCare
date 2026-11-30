@@ -144,7 +144,7 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
     // Build context
     final promptWithContext = StringBuffer();
     if (pregnancyContext != null && pregnancyContext.isNotEmpty) {
-      promptWithContext.writeln('[User Pregnancy Timeline: $pregnancyContext]');
+      promptWithContext.writeln('[Gestational Profile & Context: $pregnancyContext]');
     }
     promptWithContext.write(message.trim());
 
@@ -177,7 +177,11 @@ class DirectGeminiAiAssistantService implements AiAssistantService {
             body: jsonEncode({
               'systemInstruction': {
                 'parts': [
-                  {'text': _systemInstruction},
+                  {
+                    'text': (pregnancyContext != null && pregnancyContext.isNotEmpty)
+                        ? '$_systemInstruction\n\nCURRENT MATERNAL & GESTATIONAL CONTEXT:\n$pregnancyContext\n(IMPORTANT: Tailor all guidance, risk assessment, and triage specifically to this gestational stage, blood type, and allergy profile.)'
+                        : _systemInstruction,
+                  },
                 ],
               },
               'contents': contents,
@@ -334,6 +338,8 @@ class WorkerAiAssistantService implements AiAssistantService {
       '/api/ai/chat',
       {
         'message': message,
+        if (pregnancyContext != null && pregnancyContext.isNotEmpty)
+          'pregnancyContext': pregnancyContext,
         'history': _recentContext(history)
             .map((turn) => {'role': turn.role, 'text': turn.text})
             .toList(),
@@ -428,6 +434,16 @@ class DemoAiAssistantService implements AiAssistantService {
     'severe headache with vision',
     'blurred vision',
     'sudden swelling of face',
+    'vaginal bleeding',
+    'severe epigastric pain',
+    'epigastric pain',
+    'visual disturbances',
+    'visual disturbance',
+    'vision change',
+    'vision changes',
+    'leaking amniotic fluid',
+    'amniotic fluid',
+    'severe cramping',
   ];
 
   /// Safety triage for red-flag symptoms. Returns an urgent reply if detected.

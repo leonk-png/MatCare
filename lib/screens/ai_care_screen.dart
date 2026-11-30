@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../models/maternal_profile.dart';
 
 import '../services/ai_assistant_service.dart';
 import '../services/onboarding_storage.dart';
@@ -44,10 +47,30 @@ class _AiCareScreenState extends State<AiCareScreen> {
   Future<void> _loadContext() async {
     final profile = await OnboardingStorage.loadProfileDraft();
     final timeline = pregnancyTimelineFor(profile);
-    if (!mounted || timeline == null) return;
-    setState(
-      () => _pregnancyContext = 'week ${timeline.week}, day ${timeline.day}',
-    );
+    final week = timeline?.week ?? profile.pregnancyWeekNumber ?? 20;
+    final trimester = timeline?.trimester ??
+        (week <= 13
+            ? 'First trimester'
+            : week <= 27
+                ? 'Second trimester'
+                : 'Third trimester');
+    final bloodType = profile.bloodType?.display ?? 'Not specified';
+    final allergies = (profile.allergiesText != null &&
+            profile.allergiesText!.trim().isNotEmpty)
+        ? profile.allergiesText!.trim()
+        : 'None known';
+    final conditions = profile.conditions.isNotEmpty
+        ? profile.conditions.map((c) => c.display).join(', ')
+        : 'None reported';
+
+    if (!mounted) return;
+    setState(() {
+      _pregnancyContext =
+          'Gestational Age: Week $week ($trimester), Day ${timeline?.day ?? 0} | '
+          'Blood Type: $bloodType | '
+          'Known Allergies: $allergies | '
+          'Medical Conditions: $conditions';
+    });
   }
 
   Future<void> _send([String? value]) async {
@@ -539,18 +562,69 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 ),
               if (!isUser && message.urgent)
                 Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: MatCareTheme.emergency,
-                        foregroundColor: MatCareTheme.white,
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 48,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: MatCareTheme.emergency,
+                                  foregroundColor: MatCareTheme.white,
+                                ),
+                                onPressed: () => launchUrl(Uri.parse('tel:911')),
+                                icon: const Icon(Icons.call, size: 18),
+                                label: const Text(
+                                  'Call 911 / Triage',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: SizedBox(
+                              height: 48,
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: MatCareTheme.emergency,
+                                  side: BorderSide(
+                                    color: MatCareTheme.emergency,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                onPressed: () =>
+                                    Navigator.of(context).pushNamed('/sos'),
+                                icon: const Icon(Icons.emergency_rounded, size: 18),
+                                label: const Text(
+                                  'SOS Screen',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      onPressed: () => Navigator.of(context).pushNamed('/sos'),
-                      icon: const Icon(Icons.emergency_rounded, size: 18),
-                      label: const Text('Open SOS Emergency'),
-                    ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Immediate clinical attention recommended. Call your local maternity triage unit or 911.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: MatCareTheme.emergency,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               if (!isUser && !message.urgent)

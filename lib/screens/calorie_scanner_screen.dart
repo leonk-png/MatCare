@@ -9,7 +9,9 @@ import '../models/food_item.dart';
 import '../models/food_safety.dart';
 import '../services/food_scanner_service.dart';
 import '../services/nutrition_storage.dart';
+import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/pregnancy_timeline.dart';
 import 'food_safety_lookup_screen.dart';
 
 /// Nutrition & Calorie Scanner tool screen.
@@ -33,6 +35,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
   int _proteinGoal = NutritionStorage.defaultProteinGoal;
   int _carbsGoal = NutritionStorage.defaultCarbsGoal;
   int _fatGoal = NutritionStorage.defaultFatGoal;
+  int _pregnancyWeek = 20;
 
   bool _loading = true;
   bool _scanning = false;
@@ -48,7 +51,23 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
   Future<void> _loadData() async {
     setState(() => _loading = true);
     final meals = await NutritionStorage.getMealsForDate(_selectedDate);
+
+    int week = 20;
+    try {
+      final profile = await OnboardingStorage.loadProfileDraft();
+      final timeline = pregnancyTimelineFor(profile);
+      if (timeline != null) {
+        week = timeline.week;
+      } else if (profile.pregnancyWeekNumber != null) {
+        week = profile.pregnancyWeekNumber!;
+      }
+    } catch (_) {}
+
+    final dynamicTrimesterCal = NutritionStorage.calculateTrimesterCalorieTarget(week);
     final calGoal = await NutritionStorage.getCalorieGoal();
+    // Default to dynamic trimester calculation if goal hasn't been manually overridden
+    final effectiveCalGoal = calGoal == NutritionStorage.defaultCaloriesGoal ? dynamicTrimesterCal : calGoal;
+
     final pGoal = await NutritionStorage.getProteinGoal();
     final cGoal = await NutritionStorage.getCarbsGoal();
     final fGoal = await NutritionStorage.getFatGoal();
@@ -56,7 +75,8 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
     if (!mounted) return;
     setState(() {
       _meals = meals;
-      _calorieGoal = calGoal;
+      _pregnancyWeek = week;
+      _calorieGoal = effectiveCalGoal;
       _proteinGoal = pGoal;
       _carbsGoal = cGoal;
       _fatGoal = fGoal;
@@ -70,6 +90,11 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
       _meals.fold(0.0, (acc, item) => acc + item.protein);
   double get _totalCarbs => _meals.fold(0.0, (acc, item) => acc + item.carbs);
   double get _totalFat => _meals.fold(0.0, (acc, item) => acc + item.fat);
+  double get _totalFolate => _meals.fold(0.0, (acc, item) => acc + item.folateMcg);
+  double get _totalIron => _meals.fold(0.0, (acc, item) => acc + item.ironMg);
+  double get _totalCalcium => _meals.fold(0.0, (acc, item) => acc + item.calciumMg);
+  double get _totalCholine => _meals.fold(0.0, (acc, item) => acc + item.cholineMg);
+  double get _totalDha => _meals.fold(0.0, (acc, item) => acc + item.dhaMg);
 
   void _openFoodSafetyGuide([String? query]) {
     Navigator.of(context).push(
@@ -827,6 +852,29 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   ),
                 ],
               ),
+              if (meal.folateMcg > 0 ||
+                  meal.ironMg > 0 ||
+                  meal.calciumMg > 0 ||
+                  meal.cholineMg > 0 ||
+                  meal.dhaMg > 0) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (meal.folateMcg > 0)
+                      _buildMicroChip('Folate: ${meal.folateMcg.toStringAsFixed(0)} mcg', Colors.teal),
+                    if (meal.ironMg > 0)
+                      _buildMicroChip('Iron: ${meal.ironMg.toStringAsFixed(1)} mg', const Color(0xFFC62828)),
+                    if (meal.calciumMg > 0)
+                      _buildMicroChip('Calcium: ${meal.calciumMg.toStringAsFixed(0)} mg', const Color(0xFF1565C0)),
+                    if (meal.cholineMg > 0)
+                      _buildMicroChip('Choline: ${meal.cholineMg.toStringAsFixed(0)} mg', const Color(0xFF6A1B9A)),
+                    if (meal.dhaMg > 0)
+                      _buildMicroChip('DHA: ${meal.dhaMg.toStringAsFixed(0)} mg', const Color(0xFFE65100)),
+                  ],
+                ),
+              ],
               if (meal.safetyStatus != null ||
                   FoodSafetyDatabase.matchByName(meal.name) != null) ...[
                 const SizedBox(height: 16),
@@ -973,6 +1021,25 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
     );
   }
 
+  Widget _buildMicroChip(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1017,6 +1084,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     const SizedBox(height: 18),
                     // Daily Calorie & Macro Tracker Card
                     _buildDailyTrackerCard(),
+                    const SizedBox(height: 14),
+                    // Maternal Micronutrients Card (Folate, Iron, Calcium, Choline, DHA)
+                    _buildMaternalMicronutrientsCard(),
                     const SizedBox(height: 18),
                     // Section Title: Meals
                     Row(
@@ -1208,6 +1278,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
     final proteinFraction = (_totalProtein / _proteinGoal).clamp(0.0, 1.0);
     final carbsFraction = (_totalCarbs / _carbsGoal).clamp(0.0, 1.0);
     final fatFraction = (_totalFat / _fatGoal).clamp(0.0, 1.0);
+    final nourishmentLabel = NutritionStorage.getTrimesterNourishmentLabel(_pregnancyWeek);
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1224,7 +1295,36 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Trimester Nourishment Header Chip
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: MatCareTheme.primaryPink.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.favorite_rounded,
+                  size: 14,
+                  color: MatCareTheme.primaryPink,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  nourishmentLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: MatCareTheme.primaryPink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Row(
             children: [
               // Circular progress
@@ -1255,10 +1355,18 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                           ),
                         ),
                         Text(
-                          'of $_calorieGoal',
+                          'of $_calorieGoal kcal',
                           style: TextStyle(
                             fontSize: 11,
                             color: MatCareTheme.mutedColor(context),
+                          ),
+                        ),
+                        Text(
+                          'fueled',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: MatCareTheme.primaryPink,
                           ),
                         ),
                       ],
@@ -1309,14 +1417,14 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
             child: Row(
               children: [
                 Icon(
-                  Icons.lightbulb_outline_rounded,
+                  Icons.favorite_outline_rounded,
                   size: 16,
                   color: MatCareTheme.primaryPink,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Balanced protein, hydration, and complex carbs support steady maternal energy.',
+                    'Pregnancy calorie goals celebrate nourishment and fetal growth, never restriction. Honor your hunger.',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: MatCareTheme.mutedColor(context),
@@ -1328,6 +1436,182 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildMaternalMicronutrientsCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: MatCareTheme.surfaceColor(context),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: MatCareTheme.borderColor(context)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.teal.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.spa_rounded,
+                  color: Colors.teal,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Critical Maternal Micronutrients',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: MatCareTheme.textColor(context),
+                      ),
+                    ),
+                    Text(
+                      'Essential daily intake for baby\'s neural, blood, & bone growth',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: MatCareTheme.mutedColor(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildMicronutrientRow(
+            label: 'Folate / Folic Acid',
+            purpose: 'Neural tube & spinal development',
+            current: _totalFolate,
+            target: NutritionStorage.targetFolateMcg,
+            unit: 'mcg',
+            color: Colors.teal,
+            icon: Icons.spa_outlined,
+          ),
+          const SizedBox(height: 12),
+          _buildMicronutrientRow(
+            label: 'Iron',
+            purpose: 'Blood volume expansion & oxygen delivery',
+            current: _totalIron,
+            target: NutritionStorage.targetIronMg,
+            unit: 'mg',
+            color: const Color(0xFFC62828),
+            icon: Icons.bloodtype_outlined,
+          ),
+          const SizedBox(height: 12),
+          _buildMicronutrientRow(
+            label: 'Calcium',
+            purpose: 'Fetal skeletal & tooth buds formation',
+            current: _totalCalcium,
+            target: NutritionStorage.targetCalciumMg,
+            unit: 'mg',
+            color: const Color(0xFF1565C0),
+            icon: Icons.shield_outlined,
+          ),
+          const SizedBox(height: 12),
+          _buildMicronutrientRow(
+            label: 'Choline',
+            purpose: 'Brain development & placental function',
+            current: _totalCholine,
+            target: NutritionStorage.targetCholineMg,
+            unit: 'mg',
+            color: const Color(0xFF6A1B9A),
+            icon: Icons.psychology_outlined,
+          ),
+          const SizedBox(height: 12),
+          _buildMicronutrientRow(
+            label: 'DHA / Omega-3',
+            purpose: 'Fetal brain & visual cortex growth',
+            current: _totalDha,
+            target: NutritionStorage.targetDhaMg,
+            unit: 'mg',
+            color: const Color(0xFFE65100),
+            icon: Icons.water_drop_outlined,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMicronutrientRow({
+    required String label,
+    required String purpose,
+    required double current,
+    required double target,
+    required String unit,
+    required Color color,
+    required IconData icon,
+  }) {
+    final fraction = target > 0 ? (current / target).clamp(0.0, 1.0) : 0.0;
+    final pct = (fraction * 100).toInt();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: MatCareTheme.textColor(context),
+                ),
+              ),
+            ),
+            Text(
+              '${current.toStringAsFixed(current >= 10 ? 0 : 1)} / ${target.toInt()} $unit ($pct%)',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: Text(
+            purpose,
+            style: TextStyle(
+              fontSize: 10.5,
+              color: MatCareTheme.mutedColor(context),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: fraction,
+            minHeight: 5,
+            backgroundColor: MatCareTheme.secondarySurfaceColor(context),
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 
