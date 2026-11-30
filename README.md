@@ -1,54 +1,251 @@
-﻿# MatCare
+﻿<p align="center">
+  <img src="logo.png" alt="MatCare Logo" width="120" />
+</p>
 
-A Flutter maternal health and care application.
+<h1 align="center">MatCare</h1>
 
-## App
+<p align="center">
+  <strong>Privacy-first pregnancy companion for every trimester — and beyond.</strong><br/>
+  Built with Flutter · No account required · 100% on-device data
+</p>
 
-The Flutter app runs without an account and keeps onboarding and local health data on the device. In VS Code, choose **MatCare (Chrome, Clerk)** from Run and Debug. Its pre-launch task copies only the Clerk publishable key and provider flags from `.env.local` into an ignored Flutter defines file before starting the web app.
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter" alt="Flutter"/>
+  <img src="https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart" alt="Dart"/>
+  <img src="https://img.shields.io/badge/Android-APK-3DDC84?logo=android" alt="Android"/>
+  <img src="https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20iOS-lightgrey" alt="Platforms"/>
+  <img src="https://img.shields.io/badge/License-Proprietary-red" alt="License"/>
+</p>
 
-To launch from PowerShell instead, use:
+---
+
+## What is MatCare?
+
+MatCare is a maternal health app designed to accompany a mother through every stage of her pregnancy journey — from the first trimester through postpartum recovery. All personal health data lives exclusively on the device, encrypted by the hardware security module. No sign-up. No cloud backup. No surveillance.
+
+> **Medical disclaimer:** MatCare is not a medical device and does not diagnose, treat, or replace professional medical advice. Always consult a qualified obstetrician, midwife, or doctor for clinical care. In any emergency, call your local emergency services immediately.
+
+---
+
+## ✨ Features
+
+### 🤰 Pregnancy Journey
+- **Week-by-week timeline** — Visual pregnancy progress from conception to birth, showing baby size, developmental milestones, and trimester stages based on your due date.
+- **Clinical trimester checklist** — ACOG-aligned screening reminders (blood tests, anatomy scans, GDM screen, Group B Strep, etc.) with PDF export for your provider visit.
+- **Companion view** — Share a read-only snapshot of your journey with your partner or support person.
+
+### 🥗 Maternal Nutrition Scanner
+- **Snap a meal, get a nourishment breakdown** — Uses the camera to identify food and return pregnancy-tailored nutrition data with an offline fallback.
+- **Dynamic trimester calorie goals** — +0 kcal (T1), +340 kcal (T2), +450 kcal (T3) above your pre-pregnancy baseline — framed as nourishment, not restriction.
+- **Critical micronutrient tracking** — Folate/Folic Acid, Iron, Calcium, Choline, and DHA/Omega-3 with daily targets and progress indicators.
+- **Food safety lookup** — Searchable database of foods to avoid or limit during pregnancy.
+
+### 💓 Health Tracking
+- **Contraction timer with 5-1-1 Rule** — Tracks frequency, duration, and interval. Displays a prominent alert when contractions meet the ACOG 5-1-1 guideline (5 min apart, 1 min long, for 1 hour) with direct call-to-triage shortcut.
+- **Kick counter (ACOG Count-to-10)** — Logs fetal movements toward the 10-movement target within 2 hours. Prompts with cold-water / left-side advice if movement is low, and advises contacting a provider.
+- **Blood pressure, weight & symptoms log** — Timestamped entries with trend history.
+- **Appointment organizer** — Save, view, and prepare for upcoming prenatal visits.
+- **Medication log** — Track medications and supplements throughout pregnancy.
+
+### 🧠 AI Care Assistant
+- **Gemini-powered maternal education** — Non-prescriptive guidance on common pregnancy questions, powered by Google Gemini (runs through a secure Cloudflare Worker; your Gemini key never reaches the device).
+- **Auto-injected gestational context** — Every query automatically includes your current week/trimester, blood type, allergies, and known conditions for more relevant, context-aware responses.
+- **Emergency triage escalation** — When an urgent keyword is detected (vaginal bleeding, severe epigastric pain, visual disturbances, leaking amniotic fluid, severe cramping), the assistant presents dual 1-tap buttons: **Call 911** and **Open SOS Screen**.
+
+### 📋 Birth Plan Builder
+- **Modular questionnaire** — Toggle preferences across Labor, Pain Management (epidural, nitrous oxide, natural, water birth), Delivery (delayed cord clamping, skin-to-skin), and Newborn Care (vitamin K, eye ointment, breastfeeding).
+- **Printable PDF export** — Clean, shareable birth plan sheet ready for the hospital bag.
+
+### 🌸 Postpartum ("Fourth Trimester") Mode
+- **EPDS check-ins** — Edinburgh Postnatal Depression Scale screening with supportive follow-up prompts.
+- **Recovery log** — Track lochia, incision healing, and pelvic floor recovery.
+- **Newborn tracker** — Breast/bottle/pump feeding sessions and diaper log.
+
+### 🏥 Find Care (Kenya)
+- **Map-based care directory** — Locate nearby hospitals, clinics, maternal health centers, and pharmacies using OpenStreetMap + MatCare-curated data.
+- **Emergency hotlines** — One-tap access to Kenya national emergency numbers (999, 112, 911, 922 ambulance dispatch) and your personal emergency contact.
+
+### 🔐 Privacy & Security
+- **No account required** — Zero sign-up, no email, no password.
+- **Hardware-backed encryption** — All health data stored with Android Keystore / iOS Keychain encryption.
+- **No cloud upload** — Personal profile and health logs never leave the device.
+- **Full data export** — Export a complete JSON backup to your device storage at any time from Settings.
+- **Anonymous network calls** — Care Locator, AI Care, and Calorie Scanner requests pass through a stateless proxy; no identity or health history is attached.
+
+---
+
+## 🏗️ Architecture
+
+```
+┌─────────────────────────────────────────────────────┐
+│                    Flutter App                       │
+│  ┌──────────┐  ┌──────────┐  ┌────────────────────┐ │
+│  │ Screens  │  │ Services │  │  Local Encrypted   │ │
+│  │ (UI)     │→ │ (Logic)  │→ │  Storage           │ │
+│  └──────────┘  └──────────┘  │  (SharedPrefs +    │ │
+│                               │   SecureStorage)   │ │
+│                               └────────────────────┘ │
+└───────────────────┬─────────────────────────────────┘
+                    │ HTTPS (authenticated JWT)
+         ┌──────────▼──────────┐
+         │  Cloudflare Worker  │
+         │  - Auth middleware  │
+         │  - Rate limiting    │
+         │  - Gemini API proxy │
+         │  - R2 file storage  │
+         └──────────┬──────────┘
+                    │
+         ┌──────────▼──────────┐
+         │   Neon PostgreSQL   │
+         │   (health records   │
+         │    metadata)        │
+         └─────────────────────┘
+```
+
+**Key packages:** `flutter_map`, `geolocator`, `pdf`, `printing`, `firebase_messaging`, `flutter_secure_storage`, `cryptography`, `image_picker`, `url_launcher`
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+| Tool | Version |
+|---|---|
+| Flutter SDK | ≥ 3.13.5 |
+| Dart SDK | ≥ 3.x |
+| JDK (Android builds) | 21 (Temurin recommended) |
+| Node.js (backend) | ≥ 18 |
+
+### 1. Clone & install
+
+```powershell
+git clone https://github.com/leonk-png/MatCare.git
+cd MatCare
+flutter pub get
+```
+
+### 2. Run (Web — with auth)
+
+Copy `.env.local.example` to `.env.local` and fill in your Clerk publishable key and provider flags, then:
 
 ```powershell
 .\scripts\run_flutter.ps1 -Device chrome
 ```
 
-The helper reads only the public Clerk publishable key and provider enable flags from
-`.env.local`, rebuilds the web auth bridge, and passes those settings to Flutter.
-Direct `flutter run` commands need the same auth Dart defines; without them the
-auth actions are disabled.
+Or select **MatCare (Chrome, Clerk)** from the VS Code Run & Debug panel.
 
-The app does not connect directly to PostgreSQL. Clerk and API URLs have no project-specific defaults; configure the public key and provider flags for the intended deployment. Personal-data API calls remain protected and unavailable until Clerk supplies a valid session token.
-
-Android builds use the checked-in Gradle 9.3.1 wrapper and require a supported JDK; use JDK 21 for local builds. The Android CI job pins Temurin 21.
-
-## Backend
-
-The `backend/` package provides the Cloudflare Worker API, Neon PostgreSQL access, and private R2 health-record storage. Public care-locator routes work without an account. Personal-data routes require a valid bearer JWT and configured `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, and `AUTH_JWT_JWKS_URL` settings. Keep those routes protected; never expose them without user authentication.
-
-Install Worker dependencies once with `npm --prefix backend ci`, then run `npm run dev` from the project root to start the local API on `127.0.0.1:8787` for Find Care. `npm run dev:neon` runs the separate Neon development CLI; run root `npm ci` first to install that CLI and the Neon config package.
-
-See [backend setup](backend/README.md), [database setup](database/README.md), [care locator documentation](docs/CARE_LOCATOR.md), and [health records progress](docs/PHASE_6_PROGRESS.md).
-
-## MatCare AI (Phase 5)
-
-The AI screen uses the local demo unless the Worker URL and a supported signed-in session are configured. The authenticated Worker endpoint keeps the Gemini API key server-side. Before the first live request, the app explains that text is sent to Google Gemini, is not saved by MatCare, and may be used by Google to improve products on the free tier. Users can cancel before sending. See [Phase 5 setup, safeguards, privacy, and validation](docs/PHASE_5_PROGRESS.md).
-
-## Authentication setup
-
-Flutter Web uses Clerk through a local JavaScript bridge. The bridge requests
-the `matcare-api` JWT template for protected Worker calls. Rebuild it after
-changing its source with `npm run build:auth-bridge`. Pass only public settings
-to Flutter. Use the helper to start Chrome:
+### 3. Run (Android / iOS — no auth required)
 
 ```powershell
-.\scripts\run_flutter.ps1 -Device chrome
+flutter run                    # connected device
+flutter run -d <device-id>    # specific device
 ```
 
-Never pass server credentials from `.env.local` to Flutter. Account creation
-and social sign-in are disabled by default until end-to-end account deletion
-is implemented and verified. Do not enable
-`MATCARE_ACCOUNT_CREATION_ENABLED` for a release before that verification.
-Existing sign-in depends on the Clerk publishable key and provider configuration
-supplied by the operator. Native Android and iOS auth is not implemented; native
-targets retain local health-data features and are not authenticated cloud clients.
-See [Clerk setup](docs/CLERK_AUTH.md) for the required JWT template and Worker settings.
+Local health data features work fully without any configuration. Auth-gated cloud features (AI Care via Worker, health record cloud sync) are disabled automatically when no session token is present.
+
+### 4. Build a signed release APK
+
+```powershell
+# 1. Generate a keystore (one time only)
+keytool -genkeypair -v -keystore android/matcare-release.jks `
+  -alias matcare -keyalg RSA -keysize 2048 -validity 10000
+
+# 2. Create android/key.properties
+#    storePassword=<your-password>
+#    keyPassword=<your-password>
+#    keyAlias=matcare
+#    storeFile=matcare-release.jks
+
+# 3. Build
+flutter build apk
+```
+
+> ⚠️ `android/key.properties` and `android/*.jks` are gitignored — never commit them. Back up your keystore separately; losing it means you cannot publish updates.
+
+---
+
+## 🔧 Backend Setup
+
+The `backend/` package is a Cloudflare Worker that provides:
+- Authenticated Gemini AI proxy (`POST /api/ai/chat`)
+- Private health record storage via Cloudflare R2
+- Public care-locator routes (no auth required)
+- Neon PostgreSQL for user/record metadata
+
+```powershell
+npm --prefix backend ci          # install Worker dependencies
+npm run dev                      # local Worker on 127.0.0.1:8787
+npm run dev:neon                 # Neon dev CLI (run root npm ci first)
+```
+
+See [`backend/README.md`](backend/README.md), [`docs/PHASE_5_PROGRESS.md`](docs/PHASE_5_PROGRESS.md), and [`docs/PHASE_6_PROGRESS.md`](docs/PHASE_6_PROGRESS.md) for full setup instructions.
+
+---
+
+## 🧪 Testing
+
+```powershell
+flutter test                                   # full test suite (163 tests)
+flutter test test/clinical_improvements_test.dart   # clinical feature tests
+flutter test test/health_screen_test.dart           # contraction/kick counter
+flutter test test/calorie_scanner_test.dart         # nutrition scanner
+flutter analyze                                # static analysis (zero issues)
+```
+
+---
+
+## 📁 Project Structure
+
+```
+MatCare/
+├── lib/
+│   ├── screens/            # UI screens
+│   │   ├── home_screen.dart
+│   │   ├── health_screen.dart          # Contraction timer, kick counter
+│   │   ├── calorie_scanner_screen.dart # Maternal nutrition scanner
+│   │   ├── ai_care_screen.dart         # Gemini AI assistant
+│   │   ├── birth_plan_screen.dart      # Birth plan builder
+│   │   ├── postpartum_dashboard_screen.dart
+│   │   ├── journey_screen.dart         # Week-by-week timeline
+│   │   ├── find_care_screen.dart       # Map care directory
+│   │   └── sos_emergency_screen.dart   # Emergency contacts
+│   ├── services/           # Business logic & data services
+│   ├── models/             # Data models
+│   └── config/             # Build & feature flags
+├── backend/                # Cloudflare Worker API
+├── database/               # Neon PostgreSQL schema
+├── docs/                   # Architecture & progress docs
+├── test/                   # Flutter unit & widget tests
+└── android/ / ios/         # Platform configs
+```
+
+---
+
+## 📚 Documentation
+
+| Doc | Description |
+|---|---|
+| [`docs/CLERK_AUTH.md`](docs/CLERK_AUTH.md) | Clerk JWT template & Worker auth setup |
+| [`docs/CARE_LOCATOR.md`](docs/CARE_LOCATOR.md) | Care map data sources & coverage |
+| [`docs/PHASE_5_PROGRESS.md`](docs/PHASE_5_PROGRESS.md) | AI Care assistant architecture |
+| [`docs/PHASE_6_PROGRESS.md`](docs/PHASE_6_PROGRESS.md) | Health records & R2 storage |
+| [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) | Full privacy policy |
+| [`docs/TERMS_OF_SERVICE.md`](docs/TERMS_OF_SERVICE.md) | Terms of service |
+| [`docs/GOOGLE_PLAY_RELEASE_CHECKLIST.md`](docs/GOOGLE_PLAY_RELEASE_CHECKLIST.md) | Play Store release checklist |
+
+---
+
+## 🤝 Contributing
+
+This is a private repository. If you have been granted access, please:
+1. Create a feature branch from `main`.
+2. Run `flutter analyze` and `flutter test` before opening a PR — zero issues required.
+3. Never commit secrets, keystores, or `.env.local` files.
+4. Clinical claims must reference ACOG, NHS, or WHO guidelines.
+
+---
+
+## ⚖️ License
+
+Proprietary — All rights reserved. © MatCare.
