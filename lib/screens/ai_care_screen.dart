@@ -1,7 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/maternal_profile.dart';
 
@@ -10,6 +11,8 @@ import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
 import '../utils/pregnancy_timeline.dart';
 import '../services/worker_api_client.dart';
+import '../services/secure_local_preferences.dart';
+import '../models/fundal_height_reading.dart';
 
 /// MatCare's educational chat interface. Uses Gemini when the authenticated
 /// Worker is configured; otherwise the screen clearly labels the local demo.
@@ -33,6 +36,9 @@ class _AiCareScreenState extends State<AiCareScreen> {
   String? _pregnancyContext;
   List<String> _followUps = [];
   bool _externalAiConsentGiven = false;
+  bool _shareProfileContext = false;
+  String? _editablePregnancyContext;
+  static const _savedChatsKey = 'matcare_ai_saved_chats';
 
   @override
   void initState() {
@@ -103,7 +109,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
     try {
       final reply = await service.reply(
         message: message,
-        pregnancyContext: _pregnancyContext,
+        pregnancyContext: _shareProfileContext ? _editablePregnancyContext : null,
         history: history,
       );
       if (!mounted) return;
@@ -135,6 +141,8 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 'When enabled, questions are processed by Google Gemini to provide conversational pregnancy education.',
                 style: TextStyle(fontSize: 14, height: 1.4),
               ),
+              SizedBox(height: 8),
+              Text('Profile details are excluded unless you enable them with the context control.'),
               SizedBox(height: 12),
               Text(
                 '• Chat history is not retained on MatCare servers.\n'
@@ -179,7 +187,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
     try {
       final reply = await service.reply(
         message: _lastMessage!,
-        pregnancyContext: _pregnancyContext,
+        pregnancyContext: _shareProfileContext ? _editablePregnancyContext : null,
         history: history,
       );
       if (mounted) {
@@ -226,6 +234,63 @@ class _AiCareScreenState extends State<AiCareScreen> {
     _error = null;
     _lastMessage = null;
   });
+
+  Future<void> _editContext() async {
+    final controller = TextEditingController(text: _editablePregnancyContext ?? _pregnancyContext ?? '');
+    var share = _shareProfileContext;
+    final result = await showDialog<(bool, String)>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, update) => AlertDialog(
+      title: const Text('AI profile context'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Profile details are not sent by default. Turn this on to include the text below with AI questions.'),
+        SwitchListTile(value: share, title: const Text('Share with AI'), onChanged: (v) => update(() => share = v)),
+        TextField(controller: controller, enabled: share, maxLines: 5, decoration: const InputDecoration(labelText: 'Context to share')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, (share, controller.text.trim())), child: const Text('Save'))],
+    )));
+    controller.dispose();
+    if (result != null && mounted) setState(() { _shareProfileContext = result.$1; _editablePregnancyContext = result.$2; });
+  }
+
+  Future<List<Map<String, dynamic>>> _readSavedChats(SecureLocalPreferences prefs) async {
+    final raw = await prefs.getString(_savedChatsKey);
+    if (raw == null) return [];
+    try { return (jsonDecode(raw) as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList(); } catch (_) { return []; }
+  }
+
+  Future<void> _saveChat() async {
+    if (_messages.isEmpty) return;
+    final prefs = await SecureLocalPreferences.getInstance();
+    final chats = await _readSavedChats(prefs);
+    chats.insert(0, {'savedAt': DateTime.now().toIso8601String(), 'messages': _messages.map((m) => {'text': m.text, 'user': m.isUser, 'urgent': m.urgent}).toList()});
+    await prefs.setString(_savedChatsKey, jsonEncode(chats.take(20).toList()));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chat saved on this device')));
+  }
+
+  Future<void> _openSavedChats() async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    final chats = await _readSavedChats(prefs);
+    if (!mounted) return;
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Saved chats'),
+      content: SizedBox(width: 420, child: chats.isEmpty ? const Text('No chats saved on this device.') : ListView(shrinkWrap: true, children: [for (var i = 0; i < chats.length; i++) ListTile(title: Text('Chat ${chats.length - i}'), subtitle: Text(chats[i]['savedAt']?.toString() ?? ''), onTap: () { final items = (chats[i]['messages'] as List).cast<Map>(); setState(() { _messages..clear()..addAll(items.map((m) => _ChatMessage(m['text'].toString(), m['user'] == true, m['urgent'] == true))); }); Navigator.pop(ctx); })])),
+      actions: [TextButton(onPressed: () async { await prefs.remove(_savedChatsKey); if (ctx.mounted) Navigator.pop(ctx); }, child: const Text('Delete all')), TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+    ));
+  }
+
+  Future<void> _saveAsClinicianQuestion(String answer) async {
+    final suggested = RegExp(r'[^.!?]*\?').firstMatch(answer)?.group(0)?.trim() ?? '';
+    final questionController = TextEditingController(text: suggested);
+    final question = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Question for your care team'),
+      content: TextField(controller: questionController, autofocus: true, maxLines: 3, decoration: const InputDecoration(hintText: 'Write a question to discuss at your next visit')),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, questionController.text.trim()), child: const Text('Save question'))],
+    ));
+    questionController.dispose();
+    if (question == null || question.isEmpty) return;
+    final questions = await ClinicVisitDataStorage.getDoctorQuestions();
+    if (!questions.contains(question)) await ClinicVisitDataStorage.saveDoctorQuestions([question, ...questions]);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved to clinician visit questions')));
+  }
 
   @override
   void dispose() {
@@ -363,13 +428,23 @@ class _AiCareScreenState extends State<AiCareScreen> {
             ),
           ),
         ),
-        IconButton(
-          tooltip: 'Clear conversation',
-          onPressed: _messages.isEmpty || _sending ? null : _newChat,
-          icon: Icon(
-            Icons.edit_note_rounded,
-            color: MatCareTheme.mutedColor(context),
-          ),
+        PopupMenuButton<String>(
+          tooltip: 'AI chat options',
+          onSelected: (action) {
+            switch (action) {
+              case 'context': _editContext(); break;
+              case 'saved': _openSavedChats(); break;
+              case 'save': _saveChat(); break;
+              case 'clear': _newChat(); break;
+            }
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(value: 'context', child: Text('AI profile context')),
+            const PopupMenuItem(value: 'saved', child: Text('Saved chats')),
+            PopupMenuItem(value: 'save', enabled: _messages.isNotEmpty && !_sending, child: const Text('Save chat on this device')),
+            PopupMenuItem(value: 'clear', enabled: _messages.isNotEmpty && !_sending, child: const Text('Clear conversation')),
+          ],
+          icon: Icon(Icons.more_vert_rounded, color: MatCareTheme.mutedColor(context)),
         ),
       ],
     ),
@@ -576,10 +651,10 @@ class _AiCareScreenState extends State<AiCareScreen> {
                                   backgroundColor: MatCareTheme.emergency,
                                   foregroundColor: MatCareTheme.white,
                                 ),
-                                onPressed: () => launchUrl(Uri.parse('tel:911')),
+                                onPressed: () => Navigator.of(context).pushNamed('/sos'),
                                 icon: const Icon(Icons.call, size: 18),
                                 label: const Text(
-                                  'Call 911 / Triage',
+                                  'Open local SOS options',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
@@ -617,7 +692,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Immediate clinical attention recommended. Call your local maternity triage unit or 911.',
+                        'Immediate clinical attention recommended. Use SOS for maintained local emergency numbers and your trusted contact.',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -627,14 +702,20 @@ class _AiCareScreenState extends State<AiCareScreen> {
                     ],
                   ),
                 ),
-              if (!isUser && !message.urgent)
+              if (!isUser)
                 Align(
                   alignment: Alignment.centerRight,
                   child: IconButton(
-                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    icon: const Icon(Icons.help_outline_rounded, size: 16),
                     color: MatCareTheme.mutedColor(context),
-                    tooltip: 'Copy message',
+                    tooltip: 'Save as a clinician visit question',
                     visualDensity: VisualDensity.compact,
+                    onPressed: () => _saveAsClinicianQuestion(message.text),
+                  ),
+                ),
+              if (!isUser)
+                Align(alignment: Alignment.centerRight, child: IconButton(
+                    icon: const Icon(Icons.copy_rounded, size: 16), color: MatCareTheme.mutedColor(context), tooltip: 'Copy message', visualDensity: VisualDensity.compact,
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: message.text));
                       ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -645,8 +726,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
                         ),
                       );
                     },
-                  ),
-                ),
+                  )),
             ],
           ),
         ),
@@ -843,6 +923,7 @@ class _ChatMessage {
   final String text;
   final bool isUser;
   final bool urgent;
+  const _ChatMessage(this.text, this.isUser, this.urgent);
   const _ChatMessage.user(this.text) : isUser = true, urgent = false;
   const _ChatMessage.assistant(this.text, {this.urgent = false})
     : isUser = false;
