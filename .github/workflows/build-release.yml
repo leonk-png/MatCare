@@ -53,7 +53,23 @@ jobs:
           storePassword=${STORE_PASSWORD}
           EOF
       - name: Build Android App Bundle
-        run: flutter build appbundle --release
+        env:
+          CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+          MATCARE_ACCOUNT_CREATION_ENABLED: ${{ vars.MATCARE_ACCOUNT_CREATION_ENABLED }}
+          MATCARE_ACCOUNT_DELETION_ENABLED: ${{ vars.MATCARE_ACCOUNT_DELETION_ENABLED }}
+          MATCARE_AUTH_GOOGLE_ENABLED: ${{ vars.MATCARE_AUTH_GOOGLE_ENABLED }}
+          MATCARE_AUTH_APPLE_ENABLED: ${{ vars.MATCARE_AUTH_APPLE_ENABLED }}
+        run: |
+          if [[ ! "$CLERK_PUBLISHABLE_KEY" =~ ^pk_live_[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::Configure the live Clerk publishable key as the CLERK_PUBLISHABLE_KEY secret."
+            exit 1
+          fi
+          flutter build appbundle --release \
+            --dart-define=CLERK_PUBLISHABLE_KEY="$CLERK_PUBLISHABLE_KEY" \
+            --dart-define=MATCARE_AUTH_GOOGLE_ENABLED="${MATCARE_AUTH_GOOGLE_ENABLED:-false}" \
+            --dart-define=MATCARE_AUTH_APPLE_ENABLED="${MATCARE_AUTH_APPLE_ENABLED:-false}" \
+            --dart-define=MATCARE_ACCOUNT_CREATION_ENABLED="${MATCARE_ACCOUNT_CREATION_ENABLED:-false}" \
+            --dart-define=MATCARE_ACCOUNT_DELETION_ENABLED="${MATCARE_ACCOUNT_DELETION_ENABLED:-false}"
       - name: Upload Android Release Artifact
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
@@ -74,4 +90,20 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
       - name: Build unsigned iOS IPA/Runner
-        run: flutter build ios --release --no-codesign
+        env:
+          CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+          MATCARE_ACCOUNT_CREATION_ENABLED: ${{ vars.MATCARE_ACCOUNT_CREATION_ENABLED }}
+          MATCARE_ACCOUNT_DELETION_ENABLED: ${{ vars.MATCARE_ACCOUNT_DELETION_ENABLED }}
+          MATCARE_AUTH_GOOGLE_ENABLED: ${{ vars.MATCARE_AUTH_GOOGLE_ENABLED }}
+          MATCARE_AUTH_APPLE_ENABLED: ${{ vars.MATCARE_AUTH_APPLE_ENABLED }}
+        run: |
+          if [[ ! "$CLERK_PUBLISHABLE_KEY" =~ ^pk_live_[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::Configure the live Clerk publishable key as the CLERK_PUBLISHABLE_KEY secret."
+            exit 1
+          fi
+          flutter build ios --release --no-codesign \
+            --dart-define=CLERK_PUBLISHABLE_KEY="$CLERK_PUBLISHABLE_KEY" \
+            --dart-define=MATCARE_AUTH_GOOGLE_ENABLED="${MATCARE_AUTH_GOOGLE_ENABLED:-false}" \
+            --dart-define=MATCARE_AUTH_APPLE_ENABLED="${MATCARE_AUTH_APPLE_ENABLED:-false}" \
+            --dart-define=MATCARE_ACCOUNT_CREATION_ENABLED="${MATCARE_ACCOUNT_CREATION_ENABLED:-false}" \
+            --dart-define=MATCARE_ACCOUNT_DELETION_ENABLED="${MATCARE_ACCOUNT_DELETION_ENABLED:-false}"

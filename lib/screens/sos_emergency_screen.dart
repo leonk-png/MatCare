@@ -17,7 +17,7 @@ class SosEmergencyScreen extends StatefulWidget {
 
 class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
   static const _policeSourceUrl =
-      'https://www.nationalpolice.go.ke/sites/default/files/2025-12/NPS%20Handbook_2025.pdf';
+      'https://www.nationalpolice.go.ke/sites/default/files/2026-11/NPS%20Handbook_2026_Email_Complete.pdf';
   static const _ambulanceSourceUrl =
       'https://health.go.ke/index.php/president-ruto-launches-national-ambulance-dispatch-centre-strengthen-emergency-care-nationwide';
   final _contactsKey = GlobalKey();
@@ -211,7 +211,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Numbers shown for Kenya. MatCare has no live verification feed.',
+                            'Numbers shown for Kenya. MatCare does not detect your country; outside Kenya, call your local emergency service. MatCare has no live verification feed.',
                             style: MatCareTheme.captionText,
                           ),
                         ),
@@ -221,7 +221,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            'Official source pages last reviewed: 13 November 2026. MatCare does not monitor changes; confirm availability locally.',
+                            'Official source pages last reviewed: 2 December 2026. MatCare does not monitor changes; confirm availability locally.',
                             style: MatCareTheme.captionText,
                           ),
                         ),

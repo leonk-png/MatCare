@@ -61,9 +61,11 @@ MatCare is a maternal health app designed to accompany a mother through every st
 - **Recovery log** — Track lochia, incision healing, and pelvic floor recovery.
 - **Newborn tracker** — Breast/bottle/pump feeding sessions and diaper log.
 
-### 🏥 Find Care (Kenya)
-- **Map-based care directory** — Locate nearby hospitals, clinics, maternal health centers, and pharmacies using OpenStreetMap + MatCare-curated data.
-- **Emergency hotlines** — One-tap access to Kenya national emergency numbers (999, 112, 911, 922 ambulance dispatch) and your personal emergency contact.
+### 🏥 Find Care (initial supported market: Kenya)
+- **Map-based care directory** — Search OpenStreetMap-based listings where available. Kenya has a limited offline curated directory; coverage varies and facility details should be confirmed directly.
+- **Emergency hotlines** — Kenya-specific numbers (999, 112, 911, 922 ambulance dispatch) are labeled for Kenya; outside Kenya, use local emergency services. App language options are English and Kiswahili.
+
+See [country and language coverage](docs/GLOBAL_COVERAGE.md) for supported-market limits and expansion requirements.
 
 ### 🔐 Privacy & Security
 - **No account required** — Zero sign-up, no email, no password.

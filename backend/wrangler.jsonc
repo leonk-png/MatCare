@@ -37,9 +37,9 @@
         "APP_ENV": "production",
         "API_VERSION": "1",
         "CORS_ORIGINS": "https://matcare.dpdns.org",
-        "AUTH_JWT_ISSUER": "https://evolved-mule-466.clerk.accounts.dev",
-        "AUTH_JWT_AUDIENCE": "matcare-api",
-        "AUTH_JWT_JWKS_URL": "https://evolved-mule-466.clerk.accounts.dev/.well-known/jwks.json",
+        "AUTH_JWT_ISSUER": "",
+        "AUTH_JWT_AUDIENCE": "",
+        "AUTH_JWT_JWKS_URL": "",
         "MAX_UPLOAD_BYTES": "15728640",
         "GEMINI_MODEL": "gemini-2.0-flash"
       },

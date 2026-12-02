@@ -459,6 +459,15 @@ List<CareFacility> _filterCuratedFacilities({
 }) {
   final term = query.trim().toLowerCase();
   final filtered = _curatedDirectory.where((f) {
+    // The bundled directory covers Kenya only. Never present those listings as
+    // nearby when a user has moved the map or searched from another country.
+    final distance = Geolocator.distanceBetween(
+      center.latitude,
+      center.longitude,
+      f.latitude,
+      f.longitude,
+    );
+    if (distance > 150000) return false;
     if (category != null && f.type != category) return false;
     if (term.isNotEmpty) {
       final haystack =
@@ -591,10 +600,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
       }
     } catch (error) {
       if (mounted && request == _searchRequest) {
-        // If the screen is used in the app (widget.repository == null) and
-        // the remote care API is unavailable or offline, smoothly fall back
-        // to our verified curated directory so the user always has immediate access
-        // to authentic maternal and medical facilities nearby.
+        // The bundled directory is Kenya-only. Use it as an offline fallback
+        // only when it actually covers the selected area.
         if (widget.repository == null) {
           final curated = _filterCuratedFacilities(
             center: center,
@@ -905,8 +912,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                               _resultsCenter == null ||
                                       _resultsCenter == _nairobi
                                   ? _t(
-                                      'Within 10 km of Nairobi',
-                                      'Ndani ya kilomita 10 kutoka Nairobi',
+                                      'Within 10 km of Nairobi. Use your location or move the map to search elsewhere.',
+                                      'Ndani ya kilomita 10 kutoka Nairobi. Tumia eneo lako au sogeza ramani kutafuta kwingine.',
                                     )
                                   : _t(
                                       'Within 10 km of your selected area',

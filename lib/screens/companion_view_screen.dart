@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/weekly_milestones.dart';
+import '../l10n/app_localizations.dart';
 import '../services/companion_share_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/baby_milestone_card.dart';
@@ -39,6 +41,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final bg = MatCareTheme.background;
     final pink = MatCareTheme.primaryPink;
     final muted = MatCareTheme.secondaryText;
@@ -48,7 +51,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
         backgroundColor: bg,
         appBar: AppBar(
           backgroundColor: bg,
-          title: const Text('Companion View'),
+          title: Text(l10n.text('Companion view', 'Mwonekano wa mwenza')),
         ),
         body: Center(
           child: Padding(
@@ -85,12 +88,12 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
-        title: const Text('Companion View'),
+        title: Text(l10n.text('Companion view', 'Mwonekano wa mwenza')),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Chip(
-              label: const Text('Read-only'),
+              label: Text(l10n.text('Read only', 'Usomaji pekee')),
               backgroundColor: MatCareTheme.inputSurface,
               labelStyle: TextStyle(color: muted, fontSize: 11),
               side: BorderSide.none,
@@ -130,26 +133,26 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
           ],
 
           // ── Week summary ───────────────────────────────────────────────
-          _sectionLabel('Pregnancy'),
+          _sectionLabel(l10n.text('Pregnancy', 'Ujauzito')),
           const SizedBox(height: 10),
           _weekSummaryCard(s, pink),
           const SizedBox(height: 20),
 
           // ── Baby milestone card (animated, read-only) ──────────────────
-          _sectionLabel("Baby's Growth"),
+          _sectionLabel(l10n.text("Baby's growth", 'Ukuaji wa mtoto')),
           const SizedBox(height: 10),
           BabyMilestoneCard(week: s.week),
           const SizedBox(height: 20),
 
           // ── Hospital bag ───────────────────────────────────────────────
-          _sectionLabel('Hospital Bag'),
+          _sectionLabel(l10n.text('Birth bag', 'Mfuko wa kujifungua')),
           const SizedBox(height: 10),
           _bagCard(s),
           const SizedBox(height: 20),
 
           // ── Appointments ───────────────────────────────────────────────
           if (s.appointments.isNotEmpty) ...[
-            _sectionLabel('Upcoming Appointments'),
+            _sectionLabel(l10n.text('Upcoming appointments', 'Miadi ijayo')),
             const SizedBox(height: 10),
             _appointmentsCard(s),
             const SizedBox(height: 20),
@@ -179,12 +182,13 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
   );
 
   Widget _weekSummaryCard(CompanionSnapshot s, Color pink) {
+    final l10n = AppLocalizations.of(context);
     final milestone = milestoneForWeek(s.week);
     final trimester = s.week <= 13
-        ? 'First trimester'
+        ? l10n.text('First trimester', 'Trimesta ya kwanza')
         : s.week <= 27
-        ? 'Second trimester'
-        : 'Third trimester';
+        ? l10n.text('Second trimester', 'Trimesta ya pili')
+        : l10n.text('Third trimester', 'Trimesta ya tatu');
     final progress = ((s.week - 1) * 7 / 280).clamp(0.0, 1.0);
     final ink = MatCareTheme.mainText;
     final muted = MatCareTheme.secondaryText;
@@ -206,7 +210,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Week ${s.week} \u00b7 $trimester',
+                    '${l10n.text('Week', 'Wiki')} ${s.week} \u00b7 $trimester',
                     style: TextStyle(
                       color: ink,
                       fontSize: 17,
@@ -215,7 +219,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                   ),
                   if (s.dueDate.isNotEmpty)
                     Text(
-                      'Due: ${s.dueDate}',
+                      '${l10n.text('Due date', 'Tarehe ya kujifungua')}: ${_formatDate(s.dueDate, l10n.locale)}',
                       style: TextStyle(color: muted, fontSize: 12.5),
                     ),
                 ],
@@ -249,6 +253,13 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
         ],
       ),
     );
+  }
+
+  String _formatDate(String value, Locale locale) {
+    final parsed = DateTime.tryParse(value);
+    if (parsed == null) return value;
+    final pattern = locale.languageCode == 'sw' ? 'd MMM yyyy' : 'MMM d, yyyy';
+    return DateFormat(pattern, locale.toLanguageTag()).format(parsed);
   }
 
   Widget _bagCard(CompanionSnapshot s) {

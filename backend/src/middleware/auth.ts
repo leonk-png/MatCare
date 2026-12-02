@@ -14,19 +14,12 @@ export const verifyJwtToken: TokenVerifier = async (token, env) => {
       jwks = createRemoteJWKSet(new URL(env.AUTH_JWT_JWKS_URL));
       jwksByUrl.set(env.AUTH_JWT_JWKS_URL, jwks);
     }
-    let payload;
-    try {
-      const result = await jwtVerify(token, jwks, {
-        issuer: env.AUTH_JWT_ISSUER,
-        ...(env.AUTH_JWT_AUDIENCE ? { audience: env.AUTH_JWT_AUDIENCE } : {}),
-      });
-      payload = result.payload;
-    } catch {
-      const result = await jwtVerify(token, jwks, {
-        issuer: env.AUTH_JWT_ISSUER,
-      });
-      payload = result.payload;
-    }
+    // Protected API tokens must match both the configured issuer and audience.
+    // Do not retry without audience validation when a token fails verification.
+    const { payload } = await jwtVerify(token, jwks, {
+      issuer: env.AUTH_JWT_ISSUER,
+      audience: env.AUTH_JWT_AUDIENCE,
+    });
 
     if (typeof payload.sub !== "string" || payload.sub.length === 0) return null;
     return {

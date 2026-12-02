@@ -33,7 +33,7 @@ void main() {
     expect(find.textContaining('severe bleeding'), findsNothing);
     expect(
       find.textContaining(
-        'Official source pages last reviewed: 13 November 2026',
+        'Official source pages last reviewed: 2 December 2026',
       ),
       findsOneWidget,
     );

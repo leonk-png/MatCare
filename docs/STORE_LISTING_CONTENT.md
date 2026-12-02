@@ -24,8 +24,9 @@ With MatCare, you can:
 - Keep personal maternal health records including blood pressure, weight, symptoms, mood, kick counter, appointments, and medication logs.
 - Track nutrition with the Calorie & Meal Scanner: take a photo of your meal for instant maternal nutritional breakdown (calories, protein, iron, and folate insights) with an offline estimation fallback.
 - Ask questions with MatCare AI Care: receive non-prescriptive, friendly maternal health education and visit preparation.
-- Search a map-based directory of nearby hospitals, clinics, maternal centers, and pharmacies across Kenya. Listings include source indicators (OpenStreetMap and MatCare-curated); coverage varies and facility details should always be confirmed directly.
-- Quickly access Kenya national emergency numbers (999, 112, 911, and 922 ambulance dispatch) and your saved personal emergency contact.
+- Available in English and Kiswahili. Kenya is the first supported market; country-specific emergency shortcuts are for Kenya.
+- Search a map-based directory of nearby hospitals, clinics, maternal centers, and pharmacies. Kenya has a limited curated offline directory; live OpenStreetMap-based coverage varies by location, and facility details should always be confirmed directly.
+- Quickly access Kenya national emergency numbers (999, 112, 911, and SHA 922 ambulance dispatch) and your saved personal emergency contact.
 
 ### Pure On-Device Privacy — No Cloud Backup
 MatCare Mobile v1 is built from the ground up for on-device privacy:
