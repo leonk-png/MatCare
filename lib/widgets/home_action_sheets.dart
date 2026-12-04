@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../theme/app_theme.dart';
 import '../models/maternal_profile.dart';
@@ -524,11 +525,63 @@ class HomeActionSheets {
 
   // ──────────────────────────── Care Toolkit Modals ──────────────────────────────
 
-  /// Shows a local-only health summary; this is not a clinical ID or QR record.
+  /// Builds a human-readable text payload for the health summary QR code.
+  static String buildHealthSummaryQrPayload(MaternalProfile profile) {
+    final lines = <String>['MatCare Health Summary'];
+
+    final name = profile.userName?.trim();
+    lines.add('Name: ${name?.isNotEmpty == true ? name : 'Not provided'}');
+    lines.add('Blood type: ${profile.bloodType?.display ?? 'Not provided'}');
+    lines.add(
+      'Pregnancy week: ${profile.pregnancyWeekNumber == null ? 'Not provided' : 'Week ${profile.pregnancyWeekNumber}'}',
+    );
+
+    if (profile.dueDate != null) {
+      lines.add('Due date: ${DateFormat('yyyy-MM-dd').format(profile.dueDate!)}');
+    }
+
+    final allergies = profile.allergiesText?.trim();
+    if (allergies != null) {
+      lines.add(
+        'Allergies: ${allergies.isEmpty ? 'None reported' : allergies}',
+      );
+    }
+
+    final conditionLabels = profile.conditions
+        .where((c) => c != PreExistingCondition.none)
+        .map((c) => c.display)
+        .toList();
+    final otherCondition = profile.otherConditionDetail?.trim();
+    if (otherCondition != null && otherCondition.isNotEmpty) {
+      conditionLabels.add(otherCondition);
+    }
+    if (conditionLabels.isNotEmpty) {
+      lines.add('Conditions: ${conditionLabels.join(', ')}');
+    }
+
+    final contactName = profile.emergencyContactName?.trim();
+    final contactPhone = profile.emergencyContactPhone?.trim();
+    final contactRelation = profile.emergencyContactRelationship?.trim();
+    if (contactName?.isNotEmpty == true || contactPhone?.isNotEmpty == true) {
+      final parts = <String>[
+        if (contactName?.isNotEmpty == true) contactName!,
+        if (contactRelation?.isNotEmpty == true) '($contactRelation)',
+        if (contactPhone?.isNotEmpty == true) contactPhone!,
+      ];
+      lines.add('Emergency contact: ${parts.join(' ')}');
+    } else {
+      lines.add('Emergency contact: Not set');
+    }
+
+    return lines.join('\n');
+  }
+
+  /// Shows a local-only health summary with a scannable QR code.
   static void showHealthIdModal({
     required BuildContext context,
     required MaternalProfile profile,
   }) {
+    final qrPayload = buildHealthSummaryQrPayload(profile);
     showModalBottomSheet(
       context: context,
       backgroundColor: MatCareTheme.pageColor(context),
@@ -537,7 +590,7 @@ class HomeActionSheets {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -559,7 +612,7 @@ class HomeActionSheets {
               ),
               const SizedBox(height: 6),
               Text(
-                'This summary is stored on your device. It is not a medical ID or QR code and is not shared with clinics or emergency services.',
+                'Scan this QR code to view your saved health summary. Stored on your device only — not an official medical ID.',
                 style: MatCareTheme.captionText,
                 textAlign: TextAlign.center,
               ),
@@ -577,17 +630,24 @@ class HomeActionSheets {
                 child: Column(
                   children: [
                     Container(
-                      width: 140,
-                      height: 140,
                       decoration: BoxDecoration(
                         color: MatCareTheme.white,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       padding: const EdgeInsets.all(12),
-                      child: const Icon(
-                        Icons.health_and_safety_outlined,
-                        size: 110,
-                        color: Color(0xFF1D0714),
+                      child: QrImageView(
+                        data: qrPayload,
+                        version: QrVersions.auto,
+                        size: 168,
+                        backgroundColor: MatCareTheme.white,
+                        eyeStyle: const QrEyeStyle(
+                          eyeShape: QrEyeShape.square,
+                          color: Color(0xFF1D0714),
+                        ),
+                        dataModuleStyle: const QrDataModuleStyle(
+                          dataModuleShape: QrDataModuleShape.square,
+                          color: Color(0xFF1D0714),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),

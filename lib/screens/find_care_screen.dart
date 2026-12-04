@@ -2351,8 +2351,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                     if (f.phone != null) ...[
                       const SizedBox(height: 10),
                       InkWell(
-                        onTap: () =>
-                            launchUrl(Uri(scheme: 'tel', path: f.phone)),
+                        onTap: () => _callFacility(f),
                         child: Row(
                           children: [
                             const Icon(

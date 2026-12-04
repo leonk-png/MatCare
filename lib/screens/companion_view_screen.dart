@@ -75,6 +75,15 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(color: muted, fontSize: 14, height: 1.5),
                 ),
+                if (!Navigator.of(context).canPop()) ...[
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pushNamedAndRemoveUntil('/', (_) => false),
+                    child: Text(l10n.text('Open MatCare', 'Fungua MatCare')),
+                  ),
+                ],
               ],
             ),
           ),

@@ -337,6 +337,17 @@ class _AiCareScreenState extends State<AiCareScreen> {
     padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
     child: Row(
       children: [
+        if (Navigator.of(context).canPop()) ...[
+          IconButton(
+            tooltip: 'Back',
+            onPressed: () => Navigator.of(context).pop(),
+            icon: Icon(
+              Icons.arrow_back_rounded,
+              color: MatCareTheme.textColor(context),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
         Container(
           padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(

@@ -3623,7 +3623,14 @@ class _HealthScreenState extends State<HealthScreen>
                                 foregroundColor: const Color(0xFFE65100),
                                 side: const BorderSide(color: Color(0xFFE65100)),
                               ),
-                              onPressed: () => launchUrl(Uri.parse('tel:911')),
+                              onPressed: () async {
+                                final opened = await launchUrl(
+                                  Uri.parse('tel:911'),
+                                );
+                                if (!opened && context.mounted) {
+                                  Navigator.of(context).pushNamed('/sos');
+                                }
+                              },
                               icon: const Icon(Icons.call, size: 16),
                               label: const Text('Contact Provider / Triage'),
                             ),
@@ -3830,7 +3837,14 @@ class _HealthScreenState extends State<HealthScreen>
                                       backgroundColor: _danger,
                                       foregroundColor: Colors.white,
                                     ),
-                                    onPressed: () => launchUrl(Uri.parse('tel:911')),
+                                    onPressed: () async {
+                                      final opened = await launchUrl(
+                                        Uri.parse('tel:911'),
+                                      );
+                                      if (!opened && context.mounted) {
+                                        Navigator.of(context).pushNamed('/sos');
+                                      }
+                                    },
                                     icon: const Icon(Icons.call, size: 16),
                                     label: const Text(
                                       'Call Triage / 911',
