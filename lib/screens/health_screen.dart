@@ -17,6 +17,7 @@ import '../services/clerk_auth_service.dart';
 import '../services/health_records_cache.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/doctor_visit_summary_sheet.dart';
 import 'birth_plan_screen.dart';
 import 'clinical_checklist_screen.dart';
@@ -328,11 +329,17 @@ class _HealthScreenState extends State<HealthScreen>
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : SafeArea(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 28),
-                      sliver: SliverList(
+                child: ResponsiveContent(
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          Responsive.pagePadding(context),
+                          14,
+                          Responsive.pagePadding(context),
+                          28,
+                        ),
+                        sliver: SliverList(
                         delegate: SliverChildListDelegate([
                           _buildHeader(),
                           if (widget.isOffline) ...[
@@ -426,6 +433,7 @@ class _HealthScreenState extends State<HealthScreen>
                       ),
                     ),
                   ],
+                  ),
                 ),
               ),
       ),
@@ -1229,9 +1237,11 @@ class _HealthScreenState extends State<HealthScreen>
               ? _t('Write in your diary', 'Andika kwenye shajara yako')
               : _t('Edit entry', 'Hariri maandishi'),
         ),
-        content: SizedBox(
-          width: 420,
-          child: TextField(
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: TextField(
             controller: controller,
             autofocus: true,
             minLines: 5,
@@ -1245,6 +1255,7 @@ class _HealthScreenState extends State<HealthScreen>
               ),
               alignLabelWithHint: true,
               border: OutlineInputBorder(),
+            ),
             ),
           ),
         ),

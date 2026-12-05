@@ -8,6 +8,7 @@ import '../services/local_data_storage.dart';
 import '../services/clerk_auth_service.dart';
 import '../services/encrypted_local_backup.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 
 import 'package:app_settings/app_settings.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -531,27 +532,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: SafeArea(
           child: Stack(
             children: [
-              ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: context.l10n.text(
-                          'Back to profile',
-                          'Rudi kwenye wasifu',
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        context.l10n.settingsTitle,
-                        style: MatCareTheme.headlineWhite(fontSize: 30)
-                            .copyWith(color: MatCareTheme.textColor(context)),
-                      ),
-                    ],
+              ResponsiveContent(
+                maxWidth: 760,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    Responsive.pagePadding(context),
+                    12,
+                    Responsive.pagePadding(context),
+                    32,
                   ),
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          tooltip: context.l10n.text(
+                            'Back to profile',
+                            'Rudi kwenye wasifu',
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            context.l10n.settingsTitle,
+                            style: MatCareTheme.headlineWhite(fontSize: 30)
+                                .copyWith(
+                                  color: MatCareTheme.textColor(context),
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 4),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -930,6 +942,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ]),
                   const SizedBox(height: 20),
                 ],
+                ),
               ),
               if (_saving)
                 const Positioned.fill(

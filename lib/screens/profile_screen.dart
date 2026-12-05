@@ -10,6 +10,7 @@ import '../services/clerk_auth_service.dart';
 import '../services/matcare_notification_service.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../utils/pregnancy_timeline.dart';
 
 /// Profile data synchronizes with the authenticated backend when available,
@@ -231,9 +232,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: SafeArea(
           child: Stack(
             children: [
-              ListView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-                children: [
+              ResponsiveContent(
+                maxWidth: 760,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    Responsive.pagePadding(context),
+                    18,
+                    Responsive.pagePadding(context),
+                    32,
+                  ),
+                  children: [
                   Row(
                     children: [
                       Expanded(
@@ -390,6 +398,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 16),
                 ],
+                ),
               ),
               if (_saving)
                 const Positioned.fill(

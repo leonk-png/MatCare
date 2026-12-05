@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/baby_milestone_card.dart';
 import 'birth_plan_screen.dart';
 import 'calorie_scanner_screen.dart';
@@ -134,55 +135,56 @@ class _TrackerScreenState extends State<TrackerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final padding = width < 360 ? 16.0 : 20.0;
+    final padding = Responsive.pagePadding(context);
     return ColoredBox(
       color: ivory,
       child: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(padding, 18, padding, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _header(),
-              if (activeDueDate == null) ...[
-                const SizedBox(height: 22),
-                _pregnancySetupCard(),
-              ] else ...[
-                const SizedBox(height: 22),
-                _progressCard(),
-                const SizedBox(height: 18),
+          child: ResponsiveContent(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _header(),
+                if (activeDueDate == null) ...[
+                  const SizedBox(height: 22),
+                  _pregnancySetupCard(),
+                ] else ...[
+                  const SizedBox(height: 22),
+                  _progressCard(),
+                  const SizedBox(height: 18),
+                  _sectionTitle(
+                    'Week-by-week growth details',
+                    'Changes in your body and baby',
+                  ),
+                  const SizedBox(height: 12),
+                  _weeklyGrowth(),
+                ],
+                const SizedBox(height: 28),
                 _sectionTitle(
-                  'Week-by-week growth details',
-                  'Changes in your body and baby',
+                  'Care Tools',
+                  'Kick counter, clinic visit notes, and symptom logs',
                 ),
+                const SizedBox(height: 13),
+                _careTools(),
+                const SizedBox(height: 28),
+                _sectionTitle(
+                  'Health Guides',
+                  'Antenatal care schedules, nutrition, and birth planning',
+                ),
+                const SizedBox(height: 13),
+                _resourceLibrary(),
                 const SizedBox(height: 12),
-                _weeklyGrowth(),
+                _urgentCare(),
+                const SizedBox(height: 18),
+                Text(
+                  'Growth details and care guidance are educational. Your timeline is an estimate from your saved due date; confirm pregnancy dating and care decisions with your maternity clinician.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: muted, fontSize: 11, height: 1.45),
+                ),
               ],
-              const SizedBox(height: 28),
-              _sectionTitle(
-                'Care Tools',
-                'Kick counter, clinic visit notes, and symptom logs',
-              ),
-              const SizedBox(height: 13),
-              _careTools(width, padding),
-              const SizedBox(height: 28),
-              _sectionTitle(
-                'Health Guides',
-                'Antenatal care schedules, nutrition, and birth planning',
-              ),
-              const SizedBox(height: 13),
-              _resourceLibrary(),
-              const SizedBox(height: 12),
-              _urgentCare(),
-              const SizedBox(height: 18),
-              Text(
-                'Growth details and care guidance are educational. Your timeline is an estimate from your saved due date; confirm pregnancy dating and care decisions with your maternity clinician.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: muted, fontSize: 11, height: 1.45),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -749,7 +751,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
     ],
   );
 
-  Widget _careTools(double screenWidth, double padding) {
+  Widget _careTools() {
     final tools = [
       _Tool(
         'Symptoms & Mood',
@@ -794,16 +796,26 @@ class _TrackerScreenState extends State<TrackerScreen> {
         blush,
       ),
     ];
-    final gap = 12.0;
-    final tileWidth = (screenWidth - (padding * 2) - gap) / 2;
-    return Wrap(
-      spacing: gap,
-      runSpacing: gap,
-      children: tools
-          .map(
-            (tool) => SizedBox(
-              width: tileWidth,
-              child: Semantics(
+    const gap = 12.0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = Responsive.columnsForWidth(
+          constraints.maxWidth,
+          smallMobile: 1,
+          mobile: 2,
+          largeMobile: 2,
+          tablet: 3,
+          desktop: 3,
+        );
+        final tileWidth = (constraints.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: tools
+              .map(
+                (tool) => SizedBox(
+                  width: tileWidth,
+                  child: Semantics(
                 button: true,
                 label: '${tool.title}. ${tool.description}',
                 child: InkWell(
@@ -881,6 +893,8 @@ class _TrackerScreenState extends State<TrackerScreen> {
             ),
           )
           .toList(),
+        );
+      },
     );
   }
 

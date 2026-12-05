@@ -136,7 +136,7 @@ class _HomeDashboardSkeletonState extends State<HomeDashboardSkeleton>
                           ),
                           const SizedBox(height: 16),
                           _SkeletonBox(
-                            width: 200,
+                            width: 180,
                             height: 22,
                             radius: 8,
                             color: blockColor,
@@ -144,7 +144,7 @@ class _HomeDashboardSkeletonState extends State<HomeDashboardSkeleton>
                           ),
                           const SizedBox(height: 10),
                           _SkeletonBox(
-                            width: 260,
+                            width: double.infinity,
                             height: 14,
                             radius: 7,
                             color: blockColor,

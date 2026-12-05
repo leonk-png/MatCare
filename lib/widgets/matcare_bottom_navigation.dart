@@ -75,10 +75,9 @@ class MatCareBottomNavigation extends StatelessWidget {
     this.items,
   });
 
-  @override
-  Widget build(BuildContext context) {
+  static List<MatCareNavItem> localizedDestinations(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final localizedDefaults = [
+    return [
       MatCareNavItem(
         label: l10n.navHome,
         unselectedIcon: Icons.home_outlined,
@@ -125,7 +124,11 @@ class MatCareBottomNavigation extends StatelessWidget {
         ),
       ),
     ];
-    final navItems = items ?? localizedDefaults;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final navItems = items ?? localizedDestinations(context);
     final isLight = Theme.of(context).brightness == Brightness.light;
     assert(navItems.length >= 2, 'MatCare requires at least two destinations.');
 
@@ -141,8 +144,8 @@ class MatCareBottomNavigation extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 60,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(navItems.length, (index) {
@@ -264,15 +267,22 @@ class _NavBarItemWidget extends StatelessWidget {
                 const SizedBox(height: 3),
 
                 // Label
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  style: MatCareTheme.navLabel(isSelected: isSelected)
-                      .copyWith(color: color),
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    style: MatCareTheme.navLabel(isSelected: isSelected)
+                        .copyWith(color: color),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        item.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ),
               ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/matcare_bottom_navigation.dart';
 import '../widgets/cookie_consent_banner.dart';
 import 'home_screen.dart';
@@ -64,6 +66,23 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    final useRail = !Responsive.isMobile(context);
+    final isExtendedRail = Responsive.isDesktop(context);
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final destinations = MatCareBottomNavigation.localizedDestinations(context);
+
+    final contentStack = Stack(
+      children: [
+        IndexedStack(index: _currentIndex, children: _screens),
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: CookieConsentBanner(),
+        ),
+      ],
+    );
+
     return PopScope(
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -75,21 +94,112 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> {
         }
       },
       child: Scaffold(
-        body: Stack(
-          children: [
-            IndexedStack(index: _currentIndex, children: _screens),
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: CookieConsentBanner(),
-            ),
-          ],
-        ),
-        bottomNavigationBar: MatCareBottomNavigation(
-          currentIndex: _currentIndex,
-          onTap: _onTabSelected,
-        ),
+        body: useRail
+            ? Row(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: isLight
+                          ? MatCareTheme.lightSurface
+                          : MatCareTheme.navBackground,
+                      border: Border(
+                        right: BorderSide(
+                          color: isLight
+                              ? MatCareTheme.lightBorder
+                              : MatCareTheme.navBorder,
+                        ),
+                      ),
+                    ),
+                    child: SafeArea(
+                      right: false,
+                      child: NavigationRail(
+                        backgroundColor: Colors.transparent,
+                        extended: isExtendedRail,
+                        selectedIndex: _currentIndex,
+                        onDestinationSelected: _onTabSelected,
+                        indicatorColor: MatCareTheme.primaryPink.withValues(
+                          alpha: 0.16,
+                        ),
+                        selectedIconTheme: const IconThemeData(
+                          color: MatCareTheme.navSelected,
+                          size: 24,
+                        ),
+                        unselectedIconTheme: IconThemeData(
+                          color: isLight
+                              ? MatCareTheme.lightSecondaryText
+                              : MatCareTheme.navUnselected,
+                          size: 23,
+                        ),
+                        selectedLabelTextStyle: const TextStyle(
+                          color: MatCareTheme.navSelected,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                        unselectedLabelTextStyle: TextStyle(
+                          color: isLight
+                              ? MatCareTheme.lightSecondaryText
+                              : MatCareTheme.navUnselected,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                        ),
+                        leading: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 16,
+                            horizontal: 12,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: MatCareTheme.primaryPink.withValues(
+                                    alpha: 0.16,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.favorite_rounded,
+                                  color: MatCareTheme.primaryPink,
+                                  size: 20,
+                                ),
+                              ),
+                              if (isExtendedRail) ...[
+                                const SizedBox(width: 10),
+                                Text(
+                                  'MatCare',
+                                  style: TextStyle(
+                                    color: MatCareTheme.textColor(context),
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        destinations: [
+                          for (final item in destinations)
+                            NavigationRailDestination(
+                              icon: Icon(item.unselectedIcon),
+                              selectedIcon: Icon(item.selectedIcon),
+                              label: Text(item.label),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(child: contentStack),
+                ],
+              )
+            : contentStack,
+        bottomNavigationBar: useRail
+            ? null
+            : MatCareBottomNavigation(
+                currentIndex: _currentIndex,
+                onTap: _onTabSelected,
+              ),
       ),
     );
   }

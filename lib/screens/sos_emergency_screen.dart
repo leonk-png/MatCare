@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/maternal_profile.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 
 /// A fast, local-first emergency handoff. This screen only opens the device
 /// phone/SMS applications; it never represents a call, dispatch, message, or
@@ -141,9 +142,16 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
         child: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                  children: [
+              : ResponsiveContent(
+                  maxWidth: 760,
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      Responsive.pagePadding(context),
+                      12,
+                      Responsive.pagePadding(context),
+                      32,
+                    ),
+                    children: [
                     Row(
                       children: [
                         IconButton(
@@ -448,6 +456,7 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                       ),
                     ),
                   ],
+                  ),
                 ),
         ),
       ),

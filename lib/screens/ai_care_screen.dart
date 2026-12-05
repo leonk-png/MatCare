@@ -340,9 +340,11 @@ class _AiCareScreenState extends State<AiCareScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Saved chats'),
-        content: SizedBox(
-          width: 420,
-          child: chats.isEmpty
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: chats.isEmpty
               ? const Text('No chats saved on this device.')
               : ListView(
                   shrinkWrap: true,
@@ -372,6 +374,7 @@ class _AiCareScreenState extends State<AiCareScreen> {
                       ),
                   ],
                 ),
+          ),
         ),
         actions: [
           TextButton(

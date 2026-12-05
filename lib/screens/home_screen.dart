@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../models/maternal_profile.dart';
 import '../models/maternal_health_data.dart';
 import '../services/onboarding_storage.dart';
@@ -125,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final userName = _profile?.userName?.trim();
+    final hPad = Responsive.pagePadding(context);
 
     return Scaffold(
       backgroundColor: _pageBackground,
@@ -139,77 +141,79 @@ class _HomeScreenState extends State<HomeScreen> {
             color: MatCareTheme.primaryPink,
             backgroundColor: _surface,
             onRefresh: _loadAllDashboardData,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
+            child: ResponsiveContent(
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                slivers: [
+                  // ── 1. Compact Personalized Header ──
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 8),
+                      child: _buildHeader(),
+                    ),
+                  ),
+
+                  // ── 2. Warm Personalized Greeting ──
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(hPad, 8, hPad, 20),
+                      child: _buildGreeting(userName),
+                    ),
+                  ),
+
+                  // ── 3. Primary Feature: Pregnancy Journey Card ──
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: hPad),
+                      child: _buildPregnancyJourneyCard(),
+                    ),
+                  ),
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 28)),
+
+                  // ── 4. Daily Maternal Health Summary (2x2 Grid) ──
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: hPad),
+                      child: _buildHealthSummarySection(),
+                    ),
+                  ),
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 28)),
+
+                  // ── 5. Quick Actions (Care Toolkit) ──
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: hPad),
+                      child: _buildCareToolkitSection(),
+                    ),
+                  ),
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 28)),
+
+                  // ── 6. Upcoming Antenatal Appointments ──
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: hPad),
+                      child: _buildAppointmentsSection(),
+                    ),
+                  ),
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 28)),
+                  // 7. AI pregnancy assistant
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: hPad),
+                      child: _buildAiAssistantSection(),
+                    ),
+                  ),
+
+                  // Bottom padding ensuring content doesn't hit the bottom bar
+                  const SliverToBoxAdapter(child: SizedBox(height: 36)),
+                ],
               ),
-              slivers: [
-                // ── 1. Compact Personalized Header ──
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                    child: _buildHeader(),
-                  ),
-                ),
-
-                // ── 2. Warm Personalized Greeting ──
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                    child: _buildGreeting(userName),
-                  ),
-                ),
-
-                // ── 3. Primary Feature: Pregnancy Journey Card ──
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildPregnancyJourneyCard(),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
-
-                // ── 4. Daily Maternal Health Summary (2x2 Grid) ──
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildHealthSummarySection(),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
-
-                // ── 5. Quick Actions (Care Toolkit) ──
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildCareToolkitSection(),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
-
-                // ── 6. Upcoming Antenatal Appointments ──
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildAppointmentsSection(),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 28)),
-                // 7. AI pregnancy assistant
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildAiAssistantSection(),
-                  ),
-                ),
-
-                // Bottom padding ensuring content doesn't hit the bottom bar
-                const SliverToBoxAdapter(child: SizedBox(height: 36)),
-              ],
             ),
           ),
         ),
@@ -710,12 +714,21 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 16),
 
-        // 2x2 Metric Grid
-        Row(
-          children: [
-            // Metric 1: Blood Pressure
-            Expanded(
-              child: _buildMetricCard(
+        // Responsive Metric Grid (1 col on <340px, 2x2 on mobile, 4-across on tablet/desktop)
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cols = Responsive.columnsForWidth(
+              constraints.maxWidth,
+              smallMobile: 1,
+              mobile: 2,
+              largeMobile: 2,
+              tablet: 4,
+              desktop: 4,
+            );
+            const gap = 12.0;
+            final cardWidth = (constraints.maxWidth - gap * (cols - 1)) / cols;
+            final cards = [
+              _buildMetricCard(
                 icon: Icons.monitor_heart_rounded,
                 iconColor: MatCareTheme.primaryPink,
                 title: 'Blood pressure',
@@ -737,11 +750,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-            ),
-            const SizedBox(width: 12),
-            // Metric 2: Weight
-            Expanded(
-              child: _buildMetricCard(
+              _buildMetricCard(
                 icon: Icons.scale_rounded,
                 iconColor: MatCareTheme.blushPink,
                 title: 'Weight',
@@ -763,17 +772,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 12),
-
-        Row(
-          children: [
-            // Metric 3: Mood
-            Expanded(
-              child: _buildMetricCard(
+              _buildMetricCard(
                 icon: Icons.sentiment_satisfied_rounded,
                 iconColor: MatCareTheme.warning,
                 title: 'Mood',
@@ -793,11 +792,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-            ),
-            const SizedBox(width: 12),
-            // Metric 4: Symptoms
-            Expanded(
-              child: _buildMetricCard(
+              _buildMetricCard(
                 icon: Icons.healing_rounded,
                 iconColor: MatCareTheme.success,
                 title: 'Symptoms',
@@ -824,8 +819,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
               ),
-            ),
-          ],
+            ];
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final card in cards)
+                  SizedBox(width: cardWidth, child: card),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1153,17 +1156,27 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: tools.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.25,
-          ),
-          itemBuilder: (context, index) {
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cols = Responsive.columnsForWidth(
+              constraints.maxWidth,
+              smallMobile: 1,
+              mobile: 2,
+              largeMobile: 2,
+              tablet: 3,
+              desktop: 4,
+            );
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: tools.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                mainAxisExtent: 146,
+              ),
+              itemBuilder: (context, index) {
             final t = tools[index];
             final color = t['color'] as Color;
 
@@ -1265,6 +1278,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
+            );
+              },
             );
           },
         ),

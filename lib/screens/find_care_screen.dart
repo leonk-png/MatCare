@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../models/care_facility.dart';
 import '../services/care_locator_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 
 const _nairobi = LatLng(-1.2864, 36.8172);
 const _mapStyle = String.fromEnvironment(
@@ -789,98 +790,87 @@ class _FindCareScreenState extends State<FindCareScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: MatCareTheme.pageColor(context),
     body: SafeArea(
-      child: Column(
-        children: [
-          _header(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: MatCareTheme.secondarySurfaceColor(context),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: MatCareTheme.borderColor(context)
-                            .withValues(alpha: 0.7),
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _search,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => _load(),
-                      style: TextStyle(
-                        color: MatCareTheme.textColor(context),
-                        fontSize: 13.5,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: _t(
-                          'Search hospitals, clinics or pharmacies',
-                          'Tafuta hospitali, kliniki au maduka ya dawa',
-                        ),
-                        hintStyle: TextStyle(
-                          color: MatCareTheme.mutedColor(context),
-                          fontSize: 13,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          color: MatCareTheme.primaryPink,
-                          size: 20,
-                        ),
-                        suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _search,
-                          builder: (context, value, _) => value.text.isEmpty
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  tooltip: _t('Clear search', 'Futa utafutaji'),
-                                  icon: Icon(
-                                    Icons.clear_rounded,
-                                    size: 18,
-                                    color: MatCareTheme.mutedColor(context),
-                                  ),
-                                  onPressed: () {
-                                    _search.clear();
-                                    _load();
-                                  },
-                                ),
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
+      child: ResponsiveContent(
+        child: Column(
+          children: [
+            _header(),
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: Responsive.isSmallMobile(context) ? 12 : 16,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: MatCareTheme.secondarySurfaceColor(context),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: MatCareTheme.borderColor(context)
+                        .withValues(alpha: 0.7),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: MatCareTheme.primaryPink.withValues(alpha: 0.35),
-                    ),
+                child: TextField(
+                  controller: _search,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _load(),
+                  style: TextStyle(
+                    color: MatCareTheme.textColor(context),
+                    fontSize: 13.5,
                   ),
-                  child: IconButton(
-                    onPressed: _useLocation,
-                    tooltip: _t(
-                      'Use my current location',
-                      'Tumia eneo langu la sasa',
+                  decoration: InputDecoration(
+                    hintText: _t(
+                      'Search hospitals, clinics or pharmacies',
+                      'Tafuta hospitali, kliniki au maduka ya dawa',
                     ),
-                    icon: const Icon(
-                      Icons.my_location_rounded,
+                    hintStyle: TextStyle(
+                      color: MatCareTheme.mutedColor(context),
+                      fontSize: 13,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
                       color: MatCareTheme.primaryPink,
                       size: 20,
                     ),
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _search,
+                      builder: (context, value, _) => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (value.text.isNotEmpty)
+                            IconButton(
+                              tooltip: _t('Clear search', 'Futa utafutaji'),
+                              icon: Icon(
+                                Icons.clear_rounded,
+                                size: 18,
+                                color: MatCareTheme.mutedColor(context),
+                              ),
+                              onPressed: () {
+                                _search.clear();
+                                _load();
+                              },
+                            ),
+                          IconButton(
+                            onPressed: _useLocation,
+                            tooltip: _t(
+                              'Use my current location',
+                              'Tumia eneo langu la sasa',
+                            ),
+                            icon: Icon(
+                              Icons.my_location_rounded,
+                              color: MatCareTheme.mutedColor(context),
+                              size: 19,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
           const SizedBox(height: 10),
           _filters(),
           Padding(
@@ -994,6 +984,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
           ),
           Expanded(child: _content()),
         ],
+        ),
       ),
     ),
   );
@@ -1001,64 +992,84 @@ class _FindCareScreenState extends State<FindCareScreen> {
   Widget _header() => Padding(
     padding: const EdgeInsets.fromLTRB(18, 14, 16, 12),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: MatCareTheme.primaryPink.withValues(alpha: 0.35),
-            ),
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.health_and_safety_rounded,
-              color: MatCareTheme.primaryPink,
-              size: 24,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  _t('NEARBY CARE', 'HUDUMA ZA KARIBU'),
+                  style: TextStyle(
+                    color: MatCareTheme.textColor(context),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               Text(
                 _t('Find Care', 'Tafuta huduma za afya'),
-                style: MatCareTheme.headlineWhite(fontSize: 24)
-                    .copyWith(color: MatCareTheme.textColor(context)),
+                style: TextStyle(
+                  color: MatCareTheme.textColor(context),
+                  fontSize: 26,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Text(
                 _t(
                   'Hospitals, maternity care and pharmacies',
                   'Hospitali, huduma za uzazi na maduka ya dawa',
                 ),
-                style: MatCareTheme.captionText.copyWith(
+                style: TextStyle(
                   color: MatCareTheme.mutedColor(context),
+                  fontSize: 13,
                 ),
               ),
             ],
           ),
         ),
-        Container(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          decoration: BoxDecoration(
-            color: MatCareTheme.emergency.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: MatCareTheme.emergency.withValues(alpha: 0.40),
-            ),
-          ),
-          child: IconButton(
-            tooltip: _t('Emergency help', 'Msaada wa dharura'),
+        const SizedBox(width: 12),
+        Tooltip(
+          message: _t('Emergency help', 'Msaada wa dharura'),
+          child: OutlinedButton.icon(
             onPressed: () => Navigator.of(context).pushNamed('/sos'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: MatCareTheme.textColor(context),
+              backgroundColor: MatCareTheme.primaryPink.withValues(alpha: 0.10),
+              side: BorderSide(
+                color: MatCareTheme.primaryPink.withValues(alpha: 0.85),
+              ),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              minimumSize: const Size(48, 40),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
             icon: const Icon(
-              Icons.emergency_outlined,
-              color: MatCareTheme.emergency,
-              size: 22,
+              Icons.error_outline_rounded,
+              color: MatCareTheme.primaryPink,
+              size: 18,
+            ),
+            label: Text(
+              'SOS',
+              style: TextStyle(
+                color: MatCareTheme.textColor(context),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -1076,85 +1087,96 @@ class _FindCareScreenState extends State<FindCareScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final type in types) _categoryChip(type, _typeLabel(type)),
-          Builder(
-            builder: (context) {
-              final doctorSelected = _filter == CareFacilityType.doctor;
-              return PopupMenuButton<CareFacilityType>(
-                popUpAnimationStyle: AnimationStyle.noAnimation,
-                tooltip: _t('More facility types', 'Aina nyingine za vituo'),
-                onSelected: (type) => _setFilter(type),
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: CareFacilityType.doctor,
-                    child: Row(
-                      children: [
-                        Icon(_facilityIcon(CareFacilityType.doctor), size: 18),
-                        const SizedBox(width: 8),
-                        Text(_t('Doctor', 'Daktari')),
-                      ],
-                    ),
-                  ),
-                ],
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: doctorSelected
-                          ? MatCareTheme.warning.withValues(alpha: 0.20)
-                          : MatCareTheme.secondarySurfaceColor(context),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: doctorSelected
-                            ? MatCareTheme.warning
-                            : MatCareTheme.borderColor(context),
-                        width: doctorSelected ? 1.5 : 1,
+      padding: EdgeInsets.symmetric(
+        horizontal: Responsive.isSmallMobile(context) ? 12 : 16,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final type in types) _categoryChip(type, _typeLabel(type)),
+            Builder(
+              builder: (context) {
+                final doctorSelected = _filter == CareFacilityType.doctor;
+                return PopupMenuButton<CareFacilityType>(
+                  popUpAnimationStyle: AnimationStyle.noAnimation,
+                  tooltip: _t('More facility types', 'Aina nyingine za vituo'),
+                  onSelected: (type) => _setFilter(type),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: CareFacilityType.doctor,
+                      child: Row(
+                        children: [
+                          Icon(_facilityIcon(CareFacilityType.doctor), size: 18),
+                          const SizedBox(width: 8),
+                          Text(_t('Doctor', 'Daktari')),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          doctorSelected
-                              ? _facilityIcon(CareFacilityType.doctor)
-                              : Icons.more_horiz_rounded,
-                          size: 14,
-                          color: doctorSelected
-                              ? MatCareTheme.warning
-                              : MatCareTheme.mutedColor(context),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          doctorSelected
-                              ? _t('Doctor', 'Daktari')
-                              : _t('More', 'Zaidi'),
-                          style: TextStyle(
+                  ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: IntrinsicWidth(
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
                             color: doctorSelected
-                                ? MatCareTheme.white
-                                : MatCareTheme.mutedColor(context),
-                            fontSize: 12,
-                            fontWeight: doctorSelected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                                ? MatCareTheme.warning.withValues(alpha: 0.20)
+                                : MatCareTheme.secondarySurfaceColor(context),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: doctorSelected
+                                  ? MatCareTheme.warning
+                                  : MatCareTheme.borderColor(context),
+                              width: doctorSelected ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (doctorSelected) ...[
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: MatCareTheme.warning,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                              ],
+                              Text(
+                                doctorSelected
+                                    ? _t('Doctor', 'Daktari')
+                                    : _t('More', 'Zaidi'),
+                                style: TextStyle(
+                                  color: doctorSelected
+                                      ? MatCareTheme.white
+                                      : MatCareTheme.mutedColor(context),
+                                  fontSize: 12.5,
+                                  fontWeight: doctorSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1177,12 +1199,18 @@ class _FindCareScreenState extends State<FindCareScreen> {
     CareFacilityType.midwife => _t('Midwife', 'Mkunga'),
   };
 
+  Color _chipDotColor(CareFacilityType type) => switch (type) {
+    CareFacilityType.hospital => MatCareTheme.success,
+    CareFacilityType.maternityClinic => MatCareTheme.primaryPink,
+    CareFacilityType.clinic => const Color(0xFF3B82F6),
+    CareFacilityType.pharmacy => MatCareTheme.warning,
+    _ => _facilityColor(type),
+  };
+
   Widget _categoryChip(CareFacilityType? type, String label) {
     final isSelected = _filter == type;
-    final color = type == null
-        ? MatCareTheme.primaryPink
-        : _facilityColor(type);
-    final icon = type == null ? Icons.apps_rounded : _facilityIcon(type);
+    final isAll = type == null;
+    final color = isAll ? MatCareTheme.primaryPink : _chipDotColor(type);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
@@ -1190,40 +1218,52 @@ class _FindCareScreenState extends State<FindCareScreen> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _setFilter(type),
-          borderRadius: BorderRadius.circular(14),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? color.withValues(alpha: 0.22)
-                  : MatCareTheme.secondarySurfaceColor(context),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isSelected ? color : MatCareTheme.borderColor(context),
-                width: isSelected ? 1.5 : 1,
+          borderRadius: BorderRadius.circular(999),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: isAll && isSelected
+                    ? MatCareTheme.primaryPink
+                    : isSelected
+                    ? color.withValues(alpha: 0.22)
+                    : MatCareTheme.secondarySurfaceColor(context),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: isSelected ? color : MatCareTheme.borderColor(context),
+                  width: isSelected && !isAll ? 1.5 : 1,
+                ),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 14,
-                  color: isSelected ? color : MatCareTheme.mutedColor(context),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: isSelected
-                        ? MatCareTheme.white
-                        : MatCareTheme.mutedColor(context),
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!isAll) ...[
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: isSelected
+                          ? MatCareTheme.white
+                          : MatCareTheme.textColor(context),
+                      fontSize: 12.5,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
