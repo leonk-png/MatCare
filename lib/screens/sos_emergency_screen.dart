@@ -131,7 +131,12 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       backgroundColor: MatCareTheme.pageColor(context),
       body: Container(
         decoration: BoxDecoration(
-          gradient: MatCareTheme.subtleBackgroundGradient,
+          color: MatCareTheme.isLight(context)
+              ? MatCareTheme.pageColor(context)
+              : null,
+          gradient: MatCareTheme.isLight(context)
+              ? null
+              : MatCareTheme.subtleBackgroundGradient,
         ),
         child: SafeArea(
           child: _loading
@@ -162,7 +167,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
                         'Need urgent help? Choose an emergency action below.',
-                        style: MatCareTheme.bodyText,
+                        style: MatCareTheme.bodyText.copyWith(
+                          color: MatCareTheme.mutedColor(context),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -202,27 +209,33 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                     Text(
                       'EMERGENCY CONTACTS',
                       key: _contactsKey,
-                      style: MatCareTheme.fieldLabel,
+                      style: MatCareTheme.fieldLabel.copyWith(
+                        color: MatCareTheme.accentTextColor(context),
+                      ),
                     ),
                     const SizedBox(height: 9),
                     _card([
                       Padding(
-                        padding: EdgeInsets.fromLTRB(18, 12, 18, 8),
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
                             'Numbers shown for Kenya. MatCare does not detect your country; outside Kenya, call your local emergency service. MatCare has no live verification feed.',
-                            style: MatCareTheme.captionText,
+                            style: MatCareTheme.captionText.copyWith(
+                              color: MatCareTheme.mutedColor(context),
+                            ),
                           ),
                         ),
                       ),
                       Padding(
-                        padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
+                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
                             'Official source pages last reviewed: 2 December 2026. MatCare does not monitor changes; confirm availability locally.',
-                            style: MatCareTheme.captionText,
+                            style: MatCareTheme.captionText.copyWith(
+                              color: MatCareTheme.mutedColor(context),
+                            ),
                           ),
                         ),
                       ),
@@ -287,7 +300,12 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                       ),
                     ]),
                     const SizedBox(height: 22),
-                    Text('TRUSTED CONTACT', style: MatCareTheme.fieldLabel),
+                    Text(
+                      'TRUSTED CONTACT',
+                      style: MatCareTheme.fieldLabel.copyWith(
+                        color: MatCareTheme.accentTextColor(context),
+                      ),
+                    ),
                     const SizedBox(height: 9),
                     _card(
                       hasTrustedContact
@@ -315,11 +333,15 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                 ),
                                 title: Text(
                                   'Send emergency message',
-                                  style: MatCareTheme.tileLabel,
+                                  style: MatCareTheme.tileLabel.copyWith(
+                                    color: MatCareTheme.textColor(context),
+                                  ),
                                 ),
                                 subtitle: Text(
                                   'Opens your messaging app. No location is included.',
-                                  style: MatCareTheme.captionText,
+                                  style: MatCareTheme.captionText.copyWith(
+                                    color: MatCareTheme.mutedColor(context),
+                                  ),
                                 ),
                                 trailing: Icon(
                                   Icons.chevron_right_rounded,
@@ -340,11 +362,15 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                                 ),
                                 title: Text(
                                   'No trusted contact configured',
-                                  style: MatCareTheme.tileLabel,
+                                  style: MatCareTheme.tileLabel.copyWith(
+                                    color: MatCareTheme.textColor(context),
+                                  ),
                                 ),
                                 subtitle: Text(
                                   'Add someone you trust in your profile so they are available here.',
-                                  style: MatCareTheme.captionText,
+                                  style: MatCareTheme.captionText.copyWith(
+                                    color: MatCareTheme.mutedColor(context),
+                                  ),
                                 ),
                                 trailing: Icon(
                                   Icons.chevron_right_rounded,
@@ -358,7 +384,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                     const SizedBox(height: 22),
                     Text(
                       'LOCATION & CARE PROVIDER',
-                      style: MatCareTheme.fieldLabel,
+                      style: MatCareTheme.fieldLabel.copyWith(
+                        color: MatCareTheme.accentTextColor(context),
+                      ),
                     ),
                     const SizedBox(height: 9),
                     _card([
@@ -373,11 +401,15 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         ),
                         title: Text(
                           'Location sharing unavailable',
-                          style: MatCareTheme.tileLabel,
+                          style: MatCareTheme.tileLabel.copyWith(
+                            color: MatCareTheme.textColor(context),
+                          ),
                         ),
                         subtitle: Text(
                           'Location services are not connected in this build.',
-                          style: MatCareTheme.captionText,
+                          style: MatCareTheme.captionText.copyWith(
+                            color: MatCareTheme.mutedColor(context),
+                          ),
                         ),
                         trailing: Icon(
                           Icons.info_outline_rounded,
@@ -396,18 +428,24 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
                         ),
                         title: Text(
                           'Maternity care provider not configured',
-                          style: MatCareTheme.tileLabel,
+                          style: MatCareTheme.tileLabel.copyWith(
+                            color: MatCareTheme.textColor(context),
+                          ),
                         ),
                         subtitle: Text(
                           'MatCare has no verified provider contact to show.',
-                          style: MatCareTheme.captionText,
+                          style: MatCareTheme.captionText.copyWith(
+                            color: MatCareTheme.mutedColor(context),
+                          ),
                         ),
                       ),
                     ]),
                     const SizedBox(height: 18),
                     Text(
                       'Emergency calls may require mobile network service. Opening the phone or messaging app does not confirm a call or message was completed.',
-                      style: MatCareTheme.captionText,
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
                     ),
                   ],
                 ),
@@ -433,7 +471,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
           Expanded(
             child: Text(
               'Location sharing is unavailable',
-              style: MatCareTheme.captionText,
+              style: MatCareTheme.captionText.copyWith(
+                color: MatCareTheme.textColor(context),
+              ),
             ),
           ),
           Icon(
@@ -455,7 +495,9 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
     ),
     child: Text(
       'If you believe someone needs immediate help, call local emergency services or seek in-person care now.',
-      style: MatCareTheme.bodyText,
+      style: MatCareTheme.bodyText.copyWith(
+        color: MatCareTheme.textColor(context),
+      ),
     ),
   );
 
@@ -471,9 +513,19 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.info_outline_rounded, color: MatCareTheme.accentHeadline),
+        Icon(
+          Icons.info_outline_rounded,
+          color: MatCareTheme.accentTextColor(context),
+        ),
         const SizedBox(width: 10),
-        Expanded(child: Text(status, style: MatCareTheme.captionText)),
+        Expanded(
+          child: Text(
+            status,
+            style: MatCareTheme.captionText.copyWith(
+              color: MatCareTheme.mutedColor(context),
+            ),
+          ),
+        ),
       ],
     ),
   );
@@ -501,11 +553,23 @@ class _SosEmergencyScreenState extends State<SosEmergencyScreen> {
       icon,
       color: emergency ? MatCareTheme.emergency : MatCareTheme.primaryPink,
     ),
-    title: Text(title, style: MatCareTheme.tileLabel),
-    subtitle: Text(subtitle, style: MatCareTheme.captionText),
+    title: Text(
+      title,
+      style: MatCareTheme.tileLabel.copyWith(
+        color: MatCareTheme.textColor(context),
+      ),
+    ),
+    subtitle: Text(
+      subtitle,
+      style: MatCareTheme.captionText.copyWith(
+        color: MatCareTheme.mutedColor(context),
+      ),
+    ),
     trailing: TextButton(
       onPressed: onTap,
-      style: TextButton.styleFrom(foregroundColor: MatCareTheme.accentHeadline),
+      style: TextButton.styleFrom(
+        foregroundColor: MatCareTheme.accentTextColor(context),
+      ),
       child: Text(action),
     ),
     onTap: onTap,

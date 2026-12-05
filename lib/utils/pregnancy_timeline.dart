@@ -35,15 +35,15 @@ PregnancyTimeline? pregnancyTimelineFor(
   final now = _dateOnly(today ?? DateTime.now());
   var dueDate = profile.dueDate;
   if (dueDate == null && profile.lastMenstrualPeriod != null) {
-    dueDate = _dateOnly(profile.lastMenstrualPeriod!)
-        .add(const Duration(days: 280));
+    final lmp = _dateOnly(profile.lastMenstrualPeriod!);
+    dueDate = DateTime(lmp.year, lmp.month, lmp.day + 280);
   }
   if (dueDate != null) {
     final elapsed = 280 - _dateOnly(dueDate).difference(now).inDays;
     if (elapsed >= 0 && elapsed <= 280) {
       return PregnancyTimeline(
-        week: (elapsed ~/ 7) + 1,
-        day: elapsed % 7,
+        week: (elapsed ~/ 7 + 1).clamp(1, 40),
+        day: elapsed == 280 ? 6 : elapsed % 7,
         dueDate: dueDate,
       );
     }

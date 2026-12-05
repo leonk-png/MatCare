@@ -37,16 +37,16 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MatCareTheme.background,
+      backgroundColor: MatCareTheme.pageColor(context),
       appBar: AppBar(
         title: const Text('Legal & Policies'),
-        backgroundColor: MatCareTheme.backgroundDark,
+        backgroundColor: MatCareTheme.pageColor(context),
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: MatCareTheme.primaryPink,
           labelColor: MatCareTheme.primaryPink,
-          unselectedLabelColor: MatCareTheme.secondaryText,
+          unselectedLabelColor: MatCareTheme.mutedColor(context),
           tabs: const [
             Tab(text: 'Privacy Policy'),
             Tab(text: 'Terms of Use'),
@@ -212,8 +212,8 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         title,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: MatCareTheme.textColor(context),
           fontSize: 16,
           fontWeight: FontWeight.bold,
         ),
@@ -226,8 +226,8 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
-          color: Color(0xFFCBD5E1),
+        style: TextStyle(
+          color: MatCareTheme.mutedColor(context),
           fontSize: 13,
           height: 1.5,
         ),
@@ -252,8 +252,8 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
-                color: Color(0xFFCBD5E1),
+              style: TextStyle(
+                color: MatCareTheme.mutedColor(context),
                 fontSize: 13,
                 height: 1.4,
               ),
@@ -297,8 +297,8 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
                 const SizedBox(height: 4),
                 Text(
                   body,
-                  style: const TextStyle(
-                    color: Color(0xFFE2E8F0),
+                  style: TextStyle(
+                    color: MatCareTheme.textColor(context),
                     fontSize: 12,
                     height: 1.4,
                   ),
@@ -319,9 +319,9 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: MatCareTheme.cardSurface,
+        color: MatCareTheme.surfaceColor(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: MatCareTheme.border),
+        border: Border.all(color: MatCareTheme.borderColor(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,8 +331,8 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: MatCareTheme.textColor(context),
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
@@ -342,7 +342,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
                 decoration: BoxDecoration(
                   color: badge == 'Always Active'
                       ? MatCareTheme.primaryDark
-                      : MatCareTheme.inputSurface,
+                      : MatCareTheme.secondarySurfaceColor(context),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -350,7 +350,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
                   style: TextStyle(
                     color: badge == 'Always Active'
                         ? Colors.white
-                        : MatCareTheme.secondaryText,
+                        : MatCareTheme.mutedColor(context),
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
@@ -361,7 +361,10 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           const SizedBox(height: 6),
           Text(
             desc,
-            style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+            style: TextStyle(
+              color: MatCareTheme.mutedColor(context),
+              fontSize: 12,
+            ),
           ),
         ],
       ),

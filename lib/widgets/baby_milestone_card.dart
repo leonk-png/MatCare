@@ -68,7 +68,7 @@ class _BabyMilestoneCardState extends State<BabyMilestoneCard>
   Widget build(BuildContext context) {
     final m = milestoneForWeek(widget.week);
     final pink = MatCareTheme.primaryPink;
-    final blush = MatCareTheme.blushPink;
+    final blush = MatCareTheme.accentTextColor(context);
     final surface = MatCareTheme.secondarySurfaceColor(context);
     final ink = MatCareTheme.textColor(context);
     final muted = MatCareTheme.mutedColor(context);

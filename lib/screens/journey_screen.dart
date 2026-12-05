@@ -1,5 +1,7 @@
 // Pregnancy timeline and care tools.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../services/onboarding_storage.dart';
@@ -47,6 +49,16 @@ class _TrackerScreenState extends State<TrackerScreen> {
     _loadSavedDueDate();
   }
 
+  @override
+  void didUpdateWidget(covariant TrackerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dueDate != widget.dueDate &&
+        widget.dueDate != null &&
+        _userDueDate == null) {
+      setState(() {});
+    }
+  }
+
   Future<void> _loadSavedDueDate() async {
     try {
       final profile = await OnboardingStorage.loadProfileDraft();
@@ -58,12 +70,16 @@ class _TrackerScreenState extends State<TrackerScreen> {
 
   Future<void> _pickDueDate() async {
     final now = DateTime.now();
-    final initialDate = activeDueDate ?? now.add(const Duration(days: 112));
+    final firstDate = now.subtract(const Duration(days: 280));
+    final lastDate = now.add(const Duration(days: 300));
+    var initialDate = activeDueDate ?? now.add(const Duration(days: 112));
+    if (initialDate.isBefore(firstDate)) initialDate = firstDate;
+    if (initialDate.isAfter(lastDate)) initialDate = lastDate;
     final picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
-      firstDate: now.subtract(const Duration(days: 280)),
-      lastDate: now.add(const Duration(days: 300)),
+      firstDate: firstDate,
+      lastDate: lastDate,
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -94,13 +110,15 @@ class _TrackerScreenState extends State<TrackerScreen> {
   int get currentWeek {
     if (activeDueDate == null) return 4;
     final today = DateUtils.dateOnly(DateTime.now());
-    final due = DateUtils.dateOnly(activeDueDate!);
-    final lmp = due.subtract(const Duration(days: 280));
+    final rawDue = activeDueDate!.toLocal();
+    final due = DateTime(rawDue.year, rawDue.month, rawDue.day);
+    final lmp = DateTime(due.year, due.month, due.day - 280);
     return (today.difference(lmp).inDays ~/ 7 + 1).clamp(1, 45).toInt();
   }
 
   int get daysRemaining {
-    return DateUtils.dateOnly(activeDueDate!)
+    final rawDue = activeDueDate!.toLocal();
+    return DateTime(rawDue.year, rawDue.month, rawDue.day)
         .difference(DateUtils.dateOnly(DateTime.now()))
         .inDays;
   }
@@ -212,31 +230,37 @@ class _TrackerScreenState extends State<TrackerScreen> {
   Widget _header() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 4,
-          height: 58,
-          decoration: BoxDecoration(
-            color: pink,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'TIMELINE & MILESTONES',
-                style: TextStyle(
-                  color: MatCareTheme.blushPink,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: MatCareTheme.isLight(context)
+                      ? pink.withValues(alpha: 0.12)
+                      : pink.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Text(
+                  'TIMELINE & MILESTONES',
+                  style: TextStyle(
+                    color: MatCareTheme.isLight(context)
+                        ? pink
+                        : const Color(0xFFF7D6E6),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 8),
               Text(
                 'Pregnancy Timeline',
                 style: TextStyle(
@@ -246,12 +270,12 @@ class _TrackerScreenState extends State<TrackerScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 'Estimated fetal development and active care tools.',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: muted, fontSize: 12),
+                style: TextStyle(color: muted, fontSize: 12.5),
               ),
             ],
           ),
@@ -264,7 +288,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
             backgroundColor: blush,
             foregroundColor: pink,
           ),
-          icon: const Icon(Icons.calendar_month_rounded),
+          icon: const Icon(Icons.today_outlined),
         ),
       ],
     ),
@@ -283,174 +307,173 @@ class _TrackerScreenState extends State<TrackerScreen> {
         ? null
         : MaterialLocalizations.of(context).formatMediumDate(activeDueDate!);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF33192A), Color(0xFF220C1C)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: MatCareTheme.borderColor(context).withValues(alpha: 0.5),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-          BoxShadow(
-            color: pink.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row: Heart Icon + Title + Percentage
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: pink.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: pink.withValues(alpha: 0.3),
-                    width: 1.2,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Top Row: Circular Week Ring + Pregnancy Summary
+        Row(
+          children: [
+            SizedBox(
+              width: 76,
+              height: 76,
+              child: CustomPaint(
+                painter: _WeekRingPainter(
+                  progress: progress,
+                  trackColor: ink.withValues(alpha: 0.12),
+                  progressColor: pink,
+                ),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'WEEK',
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                      Text(
+                        '$currentWeek',
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Icon(Icons.favorite_rounded, color: pink, size: 22),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'YOUR PREGNANCY',
-                      style: TextStyle(
-                        color: MatCareTheme.blushPink,
-                        fontSize: 10.5,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Week $currentWeek · $trimester',
-                      style: const TextStyle(
-                        color: MatCareTheme.white,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${(progress * 100).round()}%',
+                    'YOUR PREGNANCY',
                     style: TextStyle(
                       color: pink,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
+                      fontSize: 10.5,
+                      letterSpacing: 1.3,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 3),
                   Text(
-                    'COMPLETED',
+                    trimester,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${(progress * 100).round()}% completed',
                     style: TextStyle(
                       color: muted,
-                      fontSize: 9,
-                      letterSpacing: 0.8,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-          const SizedBox(height: 20),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
 
-          // 3-Segment Trimester Progress Bar
-          Row(
-            children: [
-              Expanded(
-                child: _trimesterSegment(
-                  fill: tri1Progress,
-                  isActive: currentWeek <= 13,
-                  title: '1st Trimester',
-                  weekRange: 'W 1–13',
-                  align: TextAlign.start,
-                ),
+        // 3-Segment Trimester Progress Bar
+        Row(
+          children: [
+            Expanded(
+              child: _trimesterSegment(
+                fill: tri1Progress,
+                isActive: currentWeek <= 13,
+                title: '1st',
+                weekRange: 'W 1–13',
+                align: TextAlign.start,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _trimesterSegment(
-                  fill: tri2Progress,
-                  isActive: currentWeek > 13 && currentWeek <= 27,
-                  title: '2nd Trimester',
-                  weekRange: 'W 14–27',
-                  align: TextAlign.center,
-                ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _trimesterSegment(
+                fill: tri2Progress,
+                isActive: currentWeek > 13 && currentWeek <= 27,
+                title: '2nd',
+                weekRange: 'W 14–27',
+                align: TextAlign.center,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _trimesterSegment(
-                  fill: tri3Progress,
-                  isActive: currentWeek > 27,
-                  title: '3rd Trimester',
-                  weekRange: 'W 28–40',
-                  align: TextAlign.end,
-                ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _trimesterSegment(
+                fill: tri3Progress,
+                isActive: currentWeek > 27,
+                title: '3rd',
+                weekRange: 'W 28–40',
+                align: TextAlign.end,
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
 
-          const SizedBox(height: 20),
+        const SizedBox(height: 20),
 
-          // Bottom Stats: Due date & Time to go
-          Row(
-            children: [
-              Expanded(
-                child: _statCard(
-                  icon: Icons.calendar_today_rounded,
-                  label: 'DUE DATE',
-                  value: dueDateFormatted ?? 'Set due date',
-                  isAction: dueDateFormatted == null,
-                  onTap: _pickDueDate,
-                ),
+        // Bottom Stats: Due date & Time to go
+        Row(
+          children: [
+            Expanded(
+              child: _statCard(
+                icon: Icons.calendar_today_rounded,
+                label: 'DUE DATE',
+                value: dueDateFormatted ?? 'Set due date',
+                isAction: dueDateFormatted == null,
+                onTap: _pickDueDate,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _statCard(
-                  icon: Icons.hourglass_bottom_rounded,
-                  label: 'TIME TO GO',
-                  value: daysRemaining < 0
-                      ? 'Past due date'
-                      : '$daysRemaining days',
-                  isAction: false,
-                  onTap: activeDueDate == null ? _pickDueDate : null,
-                ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _statCard(
+                icon: Icons.hourglass_bottom_rounded,
+                label: 'TIME TO GO',
+                value: daysRemaining < 0
+                    ? 'Past due date'
+                    : '$daysRemaining days',
+                isAction: false,
+                onTap: activeDueDate == null ? _pickDueDate : null,
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'This timeline is an estimate from your saved due date, not a clinical assessment. Confirm pregnancy dating with your maternity clinician.',
-            style: TextStyle(color: muted, fontSize: 11, height: 1.4),
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 15,
+                color: muted,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'An estimate from your saved due date, not a clinical assessment. Confirm dating with your maternity clinician.',
+                style: TextStyle(color: muted, fontSize: 11.5, height: 1.4),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -469,38 +492,36 @@ class _TrackerScreenState extends State<TrackerScreen> {
           : CrossAxisAlignment.start,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(4),
           child: Stack(
             children: [
               Container(
-                height: 7,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(5),
+                  color: ink.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
               FractionallySizedBox(
                 widthFactor: fill,
                 child: Container(
-                  height: 7,
+                  height: 5,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [pink, MatCareTheme.blushPink],
-                    ),
-                    borderRadius: BorderRadius.circular(5),
+                    color: pink,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 8),
         Text(
           title,
           textAlign: align,
           style: TextStyle(
-            color: isActive ? MatCareTheme.white : muted,
-            fontSize: 10.5,
+            color: isActive ? ink : muted,
+            fontSize: 11,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -509,11 +530,9 @@ class _TrackerScreenState extends State<TrackerScreen> {
           weekRange,
           textAlign: align,
           style: TextStyle(
-            color: isActive
-                ? MatCareTheme.blushPink
-                : muted.withValues(alpha: 0.65),
-            fontSize: 9.5,
-            fontWeight: FontWeight.w500,
+            color: isActive ? ink : muted.withValues(alpha: 0.75),
+            fontSize: 10.5,
+            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ],
@@ -535,7 +554,9 @@ class _TrackerScreenState extends State<TrackerScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFF281222),
+            color: MatCareTheme.isLight(context)
+                ? MatCareTheme.surfaceColor(context)
+                : const Color(0xFF281222),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isAction
@@ -596,9 +617,9 @@ class _TrackerScreenState extends State<TrackerScreen> {
                         value,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: MatCareTheme.white,
-                          fontSize: 12.5,
+                        style: TextStyle(
+                          color: ink,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -734,7 +755,7 @@ class _TrackerScreenState extends State<TrackerScreen> {
         'Symptoms & Mood',
         'Check in with yourself',
         Icons.spa_rounded,
-        MatCareTheme.blushPink,
+        MatCareTheme.accentTextColor(context),
         blush,
       ),
       _Tool(
@@ -885,7 +906,13 @@ class _TrackerScreenState extends State<TrackerScreen> {
         ),
         const SizedBox(height: 8),
         TextButton.icon(
-          onPressed: () => widget.onOpenCareTool?.call('AI Care'),
+          onPressed: () {
+            if (widget.onOpenCareTool != null) {
+              widget.onOpenCareTool!.call('AI Care');
+            } else {
+              Navigator.of(context).pushNamed('/ai-care');
+            }
+          },
           icon: const Icon(Icons.chat_bubble_outline),
           label: const Text('Explore care guidance'),
         ),
@@ -982,4 +1009,53 @@ class _Tool {
   final IconData icon;
   final Color color;
   final Color background;
+}
+
+class _WeekRingPainter extends CustomPainter {
+  const _WeekRingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.progressColor,
+  });
+
+  final double progress;
+  final Color trackColor;
+  final Color progressColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 5.5;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    canvas.drawCircle(center, radius, trackPaint);
+
+    final clamped = progress.clamp(0.0, 1.0);
+    if (clamped > 0) {
+      final progressPaint = Paint()
+        ..color = progressColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        2 * math.pi * clamped,
+        false,
+        progressPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WeekRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.progressColor != progressColor;
 }

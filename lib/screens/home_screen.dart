@@ -11,6 +11,7 @@ import '../services/onboarding_storage.dart';
 import '../services/clerk_auth_service.dart';
 import '../utils/pregnancy_timeline.dart';
 import '../widgets/home_action_sheets.dart';
+import '../widgets/home_skeleton.dart';
 import 'profile_screen.dart';
 import 'calorie_scanner_screen.dart';
 
@@ -48,7 +49,6 @@ class _HomeScreenState extends State<HomeScreen> {
   AppointmentItem? _nextAppointment;
   int _unreadNotifications = 0;
   bool _isLoading = true;
-  int _kickCount = 0;
 
   @override
   void initState() {
@@ -70,7 +70,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final symptoms = await MaternalHealthStorage.getTodaySymptoms();
     final appointment = await MaternalHealthStorage.getNextAppointment();
     final unread = await MaternalHealthStorage.getUnreadNotificationCount();
-    final kickCount = await MaternalHealthStorage.getKickCount();
 
     if (mounted) {
       setState(() {
@@ -82,21 +81,23 @@ class _HomeScreenState extends State<HomeScreen> {
         _todaySymptoms = symptoms;
         _nextAppointment = appointment;
         _unreadNotifications = unread;
-        _kickCount = kickCount;
         _isLoading = false;
       });
     }
   }
 
-  void _navigateToTab(int index) {
+  Future<void> _navigateToTab(int index) async {
     if (index == 5) {
       // Profile is a separate route pushed on top of the scaffold.
       // Pass onNavigateTab so Profile can switch back to a tab (e.g. Journey).
-      Navigator.of(context).push(
+      await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ProfileScreen(onNavigateTab: widget.onNavigateTab),
         ),
       );
+      if (mounted) {
+        _loadAllDashboardData();
+      }
       return;
     }
     if (widget.onNavigateTab != null) {
@@ -120,12 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        backgroundColor: _pageBackground,
-        body: Center(
-          child: CircularProgressIndicator(color: MatCareTheme.primaryPink),
-        ),
-      );
+      return const HomeDashboardSkeleton();
     }
 
     final userName = _profile?.userName?.trim();
@@ -457,8 +453,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 18),
             ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pushNamed('/health-onboarding');
+              onPressed: () async {
+                await Navigator.of(context).pushNamed('/health-onboarding');
+                if (mounted) {
+                  _loadAllDashboardData();
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: MatCareTheme.primaryPink,
@@ -536,11 +535,14 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Week $currentWeek · Day $currentDay',
-                  style: MatCareTheme.headlineWhite(fontSize: 24)
-                      .copyWith(color: _text),
+                Expanded(
+                  child: Text(
+                    'Week $currentWeek · Day $currentDay',
+                    style: MatCareTheme.headlineWhite(fontSize: 24)
+                        .copyWith(color: _text),
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   width: 32,
                   height: 32,
@@ -586,20 +588,29 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_rounded,
-                        size: 14,
-                        color: _muted,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Estimated due date:',
-                        style: MatCareTheme.captionText.copyWith(color: _muted),
-                      ),
-                    ],
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.calendar_today_rounded,
+                          size: 14,
+                          color: _muted,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Estimated due date:',
+                            overflow: TextOverflow.ellipsis,
+                            style: MatCareTheme.captionText.copyWith(
+                              color: _muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     dateFormat.format(timeline.dueDate!),
                     style: TextStyle(
@@ -720,6 +731,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     context: context,
                     onSaved: (reading) async {
                       await MaternalHealthStorage.saveBloodPressure(reading);
+                      if (!mounted) return;
                       setState(() => _latestBp = reading);
                     },
                   );
@@ -745,6 +757,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     context: context,
                     onSaved: (reading) async {
                       await MaternalHealthStorage.saveWeight(reading);
+                      if (!mounted) return;
                       setState(() => _latestWeight = reading);
                     },
                   );
@@ -774,6 +787,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     context: context,
                     onSaved: (reading) async {
                       await MaternalHealthStorage.saveMood(reading);
+                      if (!mounted) return;
                       setState(() => _latestMood = reading);
                     },
                   );
@@ -804,6 +818,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     context: context,
                     onSaved: (log) async {
                       await MaternalHealthStorage.saveSymptoms(log);
+                      if (!mounted) return;
                       setState(() => _todaySymptoms = log);
                     },
                   );
@@ -1038,6 +1053,7 @@ class _HomeScreenState extends State<HomeScreen> {
             context: context,
             onSaved: (log) async {
               await MaternalHealthStorage.saveSymptoms(log);
+              if (!mounted) return;
               setState(() => _todaySymptoms = log);
             },
           );
@@ -1048,12 +1064,17 @@ class _HomeScreenState extends State<HomeScreen> {
         'subtitle': 'Your saved details on this device',
         'icon': Icons.badge_rounded,
         'color': MatCareTheme.warning,
-        'action': () {
+        'action': () async {
           if (_profile != null) {
             HomeActionSheets.showHealthIdModal(
               context: context,
               profile: _profile!,
             );
+          } else {
+            await Navigator.of(context).pushNamed('/health-onboarding');
+            if (mounted) {
+              _loadAllDashboardData();
+            }
           }
         },
       },
@@ -1252,7 +1273,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showKickCounter() {
-    int sessionKicks = _kickCount;
+    int sessionKicks = 0;
     int secondsElapsed = 0;
     Timer? sessionTimer;
 
@@ -1374,7 +1395,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                   sessionKicks,
                                 );
                                 if (mounted) {
-                                  setState(() => _kickCount = sessionKicks);
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
@@ -1475,24 +1495,28 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        _nextAppointment!.title,
-                        style: TextStyle(
-                          color: _accentText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: MatCareTheme.primaryPink.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _nextAppointment!.title,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: _accentText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     const Icon(
                       Icons.event_available_rounded,
                       color: MatCareTheme.primaryPink,

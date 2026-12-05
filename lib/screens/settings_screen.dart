@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/locale_controller.dart';
+import '../services/theme_controller.dart';
 import '../services/local_data_storage.dart';
 import '../services/clerk_auth_service.dart';
 import '../services/encrypted_local_backup.dart';
@@ -563,6 +564,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 26),
                   _section(context.l10n.preferencesSection, [
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: matCareThemeController,
+                      builder: (context, themeMode, _) {
+                        final modeLabel = switch (themeMode) {
+                          ThemeMode.light => 'Light',
+                          ThemeMode.dark => 'Dark',
+                          ThemeMode.system => 'System',
+                        };
+                        return ListTile(
+                          leading: Icon(
+                            themeMode == ThemeMode.dark
+                                ? Icons.dark_mode_rounded
+                                : Icons.light_mode_rounded,
+                            color: MatCareTheme.primaryPink,
+                          ),
+                          title: Text(
+                            'Appearance',
+                            style: MatCareTheme.tileLabel.copyWith(
+                              color: MatCareTheme.textColor(context),
+                            ),
+                          ),
+                          subtitle: Text(
+                            modeLabel,
+                            style: MatCareTheme.captionText.copyWith(
+                              color: MatCareTheme.mutedColor(context),
+                            ),
+                          ),
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: MatCareTheme.secondarySurfaceColor(
+                                context,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: MatCareTheme.borderColor(context),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  modeLabel,
+                                  style: MatCareTheme.captionText.copyWith(
+                                    color: MatCareTheme.primaryPink,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.unfold_more_rounded,
+                                  size: 16,
+                                  color: MatCareTheme.primaryPink,
+                                ),
+                              ],
+                            ),
+                          ),
+                          onTap: () => _showThemeDialog(context),
+                        );
+                      },
+                    ),
                     ValueListenableBuilder<Locale>(
                       valueListenable: matCareLocaleController,
                       builder: (context, locale, _) {
@@ -961,7 +1026,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     title: Text(
       title,
       style: TextStyle(
-        color: destructive ? MatCareTheme.emergency : MatCareTheme.white,
+        color: destructive
+            ? MatCareTheme.emergency
+            : MatCareTheme.textColor(context),
         fontWeight: FontWeight.w600,
         fontSize: 14,
       ),
@@ -978,6 +1045,94 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
     onTap: onTap,
   );
+
+  void _showThemeDialog(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: MatCareTheme.pageColor(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        final current = matCareThemeController.value;
+        Widget option(
+          ThemeMode mode,
+          IconData icon,
+          String title,
+          String subtitle,
+        ) {
+          final selected = current == mode;
+          return ListTile(
+            leading: Icon(icon, color: MatCareTheme.primaryPink),
+            title: Text(
+              title,
+              style: MatCareTheme.tileLabel.copyWith(
+                color: MatCareTheme.textColor(context),
+              ),
+            ),
+            subtitle: Text(
+              subtitle,
+              style: MatCareTheme.captionText.copyWith(
+                color: MatCareTheme.mutedColor(context),
+              ),
+            ),
+            trailing: selected
+                ? const Icon(Icons.done_rounded, color: MatCareTheme.primaryPink)
+                : null,
+            onTap: () async {
+              await matCareThemeController.setThemeMode(mode);
+              if (sheetContext.mounted) {
+                Navigator.of(sheetContext).pop();
+              }
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    'Select appearance',
+                    style: MatCareTheme.headlineAccent(fontSize: 18).copyWith(
+                      color: MatCareTheme.accentTextColor(context),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                option(
+                  ThemeMode.light,
+                  Icons.light_mode_rounded,
+                  'Light',
+                  'Bright, high-contrast daytime theme',
+                ),
+                option(
+                  ThemeMode.dark,
+                  Icons.dark_mode_rounded,
+                  'Dark',
+                  'Deep plum low-light theme',
+                ),
+                option(
+                  ThemeMode.system,
+                  Icons.brightness_auto_rounded,
+                  'System',
+                  'Follow your device appearance setting',
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   void _showLanguageDialog(BuildContext context) {
     final l10n = context.l10n;

@@ -140,13 +140,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    expect(find.text('Your health notes'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(find.text('WEEK 24'), findsNothing);
     expect(find.textContaining('20 Oct'), findsNothing);
     expect(find.textContaining('doing great'), findsNothing);
     expect(find.text('Preview danger alert state'), findsNothing);
     expect(find.text('URGENT'), findsNothing);
-    expect(find.text('Not added'), findsOneWidget);
+    expect(find.text('+ Add one'), findsOneWidget);
     expect(find.text('Iron + folic acid (IFAS)'), findsNothing);
     expect(find.text('Prenatal supplement'), findsNothing);
     expect(find.textContaining('Antenatal care'), findsNothing);

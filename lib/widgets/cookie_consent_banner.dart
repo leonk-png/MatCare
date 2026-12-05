@@ -22,14 +22,19 @@ class CookieConsentBanner extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: MatCareTheme.cardSurface,
+            color: MatCareTheme.surfaceColor(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: MatCareTheme.border, width: 1.2),
-            boxShadow: const [
+            border: Border.all(
+              color: MatCareTheme.borderColor(context),
+              width: 1.2,
+            ),
+            boxShadow: [
               BoxShadow(
-                color: Color(0x66000000),
+                color: Colors.black.withValues(
+                  alpha: MatCareTheme.isLight(context) ? 0.12 : 0.4,
+                ),
                 blurRadius: 18,
-                offset: Offset(0, 8),
+                offset: const Offset(0, 8),
               ),
             ],
           ),
@@ -46,10 +51,10 @@ class CookieConsentBanner extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Flexible(
-                    child: const Text(
+                    child: Text(
                       'Privacy & Cookie Preferences',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: MatCareTheme.textColor(context),
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
@@ -62,7 +67,7 @@ class CookieConsentBanner extends StatelessWidget {
                 'MatCare stores your maternal health records and preferences locally with hardware encryption. With your consent, we use privacy-preserving analytics to detect errors and improve stability. We never sell your data or track you across apps.',
                 style: MatCareTheme.bodyText.copyWith(
                   fontSize: 13,
-                  color: const Color(0xFFCBD5E1),
+                  color: MatCareTheme.mutedColor(context),
                   height: 1.4,
                 ),
               ),
@@ -93,8 +98,8 @@ class CookieConsentBanner extends StatelessWidget {
                 children: [
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: MatCareTheme.secondaryText,
-                      side: const BorderSide(color: MatCareTheme.border),
+                      foregroundColor: MatCareTheme.mutedColor(context),
+                      side: BorderSide(color: MatCareTheme.borderColor(context)),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 8,
@@ -112,8 +117,10 @@ class CookieConsentBanner extends StatelessWidget {
                   ),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: MatCareTheme.inputSurface,
-                      foregroundColor: Colors.white,
+                      backgroundColor: MatCareTheme.secondarySurfaceColor(
+                        context,
+                      ),
+                      foregroundColor: MatCareTheme.textColor(context),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 8,
@@ -177,23 +184,23 @@ Future<void> showCookieConsentModal(BuildContext context) async {
       return StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
-            backgroundColor: MatCareTheme.cardSurface,
+            backgroundColor: MatCareTheme.surfaceColor(context),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: MatCareTheme.border),
+              side: BorderSide(color: MatCareTheme.borderColor(context)),
             ),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.tune_rounded,
                   color: MatCareTheme.primaryPink,
                   size: 22,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(
                   'Cookie & Tracking Settings',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: MatCareTheme.textColor(context),
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -205,10 +212,10 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Customize which technologies MatCare is permitted to use. Your encrypted maternal records always remain securely on your device.',
                     style: TextStyle(
-                      color: Color(0xFFCBD5E1),
+                      color: MatCareTheme.mutedColor(context),
                       fontSize: 13,
                       height: 1.4,
                     ),
@@ -219,9 +226,11 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: MatCareTheme.background,
+                      color: MatCareTheme.pageColor(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: MatCareTheme.border),
+                      border: Border.all(
+                        color: MatCareTheme.borderColor(context),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,10 +238,10 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               '1. Strictly Necessary Storage',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: MatCareTheme.textColor(context),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
@@ -258,10 +267,10 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Essential for hardware-backed local encryption (Keystore/Keychain), language preference, and session safety.',
                           style: TextStyle(
-                            color: Color(0xFF94A3B8),
+                            color: MatCareTheme.mutedColor(context),
                             fontSize: 12,
                           ),
                         ),
@@ -275,9 +284,11 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: MatCareTheme.background,
+                      color: MatCareTheme.pageColor(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: MatCareTheme.border),
+                      border: Border.all(
+                        color: MatCareTheme.borderColor(context),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,10 +296,10 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               '2. Functional & Map Cache',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: MatCareTheme.textColor(context),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
@@ -303,10 +314,10 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Remembers UI state and caches vector map tiles to reduce mobile data usage during care searches.',
                           style: TextStyle(
-                            color: Color(0xFF94A3B8),
+                            color: MatCareTheme.mutedColor(context),
                             fontSize: 12,
                           ),
                         ),
@@ -320,9 +331,11 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: MatCareTheme.background,
+                      color: MatCareTheme.pageColor(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: MatCareTheme.border),
+                      border: Border.all(
+                        color: MatCareTheme.borderColor(context),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,10 +343,10 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               '3. Analytics & Diagnostics',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: MatCareTheme.textColor(context),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
@@ -348,10 +361,10 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                        Text(
                           'Anonymous crash reports and performance telemetry to detect bugs. Never tracks you across other apps or websites.',
                           style: TextStyle(
-                            color: Color(0xFF94A3B8),
+                            color: MatCareTheme.mutedColor(context),
                             fontSize: 12,
                           ),
                         ),
@@ -367,9 +380,9 @@ Future<void> showCookieConsentModal(BuildContext context) async {
                   TrackingConsentService.instance.rejectNonEssential();
                   Navigator.of(ctx).pop();
                 },
-                child: const Text(
+                child: Text(
                   'Reject Non-Essential',
-                  style: TextStyle(color: MatCareTheme.secondaryText),
+                  style: TextStyle(color: MatCareTheme.mutedColor(context)),
                 ),
               ),
               FilledButton(

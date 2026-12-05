@@ -33,15 +33,18 @@ class MatCareNotificationService {
   StreamSubscription<String>? _registrationSubscription;
   String? _installationId;
   bool _registeredForAccount = false;
-  bool _initialized = false;
+  Future<void>? _initializeFuture;
   bool _firebaseReady = false;
 
   bool get isConfigured => _firebaseReady;
   bool get isPlatformSupported => !kIsWeb;
 
-  Future<void> initialize() async {
-    if (_initialized || !isPlatformSupported) return;
-    _initialized = true;
+  Future<void> initialize() {
+    if (!isPlatformSupported) return Future.value();
+    return _initializeFuture ??= _doInitialize();
+  }
+
+  Future<void> _doInitialize() async {
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       _messaging = FirebaseMessaging.instance;
@@ -87,7 +90,7 @@ class MatCareNotificationService {
       });
       // Auto-init is disabled in native manifests. This sync can only trigger
       // registration when a previous explicit opt-in enabled it.
-      unawaited(syncDeviceToken());
+      unawaited(syncDeviceToken().catchError((_) {}));
       final initial = await _messaging.getInitialMessage();
       if (initial != null) {
         WidgetsBinding.instance.addPostFrameCallback(
@@ -218,7 +221,8 @@ class MatCareNotificationService {
       ),
     );
     await _local.show(
-      id: message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch,
+      id: (message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch) &
+          0x7FFFFFFF,
       title: notification.title ?? 'MatCare',
       body: notification.body ?? 'Your MatCare reminder is ready.',
       notificationDetails: details,

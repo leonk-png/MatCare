@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// MatCare centralized brand design system.
 /// All colors, gradients, typography, and component styles live here.
@@ -21,6 +22,8 @@ class MatCareTheme {
       isLight(context) ? lightSecondaryText : secondaryText;
   static Color subtleTextColor(BuildContext context) =>
       isLight(context) ? lightMutedText : hintColor;
+  static Color accentTextColor(BuildContext context) =>
+      isLight(context) ? primaryDark : accentHeadline;
   static Color successColor(BuildContext context) =>
       isLight(context) ? const Color(0xFF16A36A) : successText;
   static Color errorColor(BuildContext context) =>
@@ -68,8 +71,8 @@ class MatCareTheme {
   static const Color lightSecondarySurface = Color(0xFFFFF5F9);
   static const Color lightBorder = Color(0xFFF2DCE8);
   static const Color lightText = Color(0xFF171526);
-  static const Color lightSecondaryText = Color(0xFF777386);
-  static const Color lightMutedText = Color(0xFFA39CAB);
+  static const Color lightSecondaryText = Color(0xFF5A556B);
+  static const Color lightMutedText = Color(0xFF767085);
   static const Color hintColor = Color(0xFF7A5A68);
   static const Color accentHeadline = blushPink;
   static const Color labelText = primaryPink;
@@ -122,105 +125,116 @@ class MatCareTheme {
   // ──────────────────────────── Typography ──────────────────────────────
 
   /// Serif headline — white first line.
-  static TextStyle headlineWhite({double fontSize = 36}) => TextStyle(
-    fontFamily: 'serif',
-    fontSize: fontSize,
-    fontWeight: FontWeight.w700,
-    color: mainText,
-    height: 1.15,
-  );
+  static TextStyle headlineWhite({double fontSize = 36}) =>
+      GoogleFonts.playfairDisplay(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        color: mainText,
+        height: 1.15,
+      );
 
   /// Serif headline — italic blush-pink second line.
-  static TextStyle headlineAccent({double fontSize = 36}) => TextStyle(
-    fontFamily: 'serif',
-    fontSize: fontSize,
-    fontWeight: FontWeight.w700,
-    fontStyle: FontStyle.italic,
-    color: accentHeadline,
-    height: 1.15,
-  );
+  static TextStyle headlineAccent({double fontSize = 36}) =>
+      GoogleFonts.playfairDisplay(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w700,
+        fontStyle: FontStyle.italic,
+        color: accentHeadline,
+        height: 1.15,
+      );
 
   /// Small uppercase pink label above form fields.
-  static TextStyle get fieldLabel =>
-      const TextStyle(fontFamily: 'sans-serif').copyWith(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: accentHeadline,
-        letterSpacing: 1.2,
-      );
+  static TextStyle get fieldLabel => GoogleFonts.plusJakartaSans(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    color: accentHeadline,
+    letterSpacing: 1.2,
+  );
 
   /// Clean sans-serif body.
-  static TextStyle get bodyText => const TextStyle(fontFamily: 'sans-serif')
-      .copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        color: secondaryText,
-        height: 1.55,
-      );
+  static TextStyle get bodyText => GoogleFonts.plusJakartaSans(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: secondaryText,
+    height: 1.55,
+  );
 
   static TextStyle get bodySecondary => bodyText;
 
-  static TextStyle get captionText => const TextStyle(fontFamily: 'sans-serif')
-      .copyWith(
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        color: secondaryText,
-        height: 1.4,
-      );
+  static TextStyle get captionText => GoogleFonts.plusJakartaSans(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    color: secondaryText,
+    height: 1.4,
+  );
 
   /// Input text style.
-  static TextStyle get inputText =>
-      const TextStyle(fontFamily: 'sans-serif')
-          .copyWith(fontSize: 15, fontWeight: FontWeight.w400, color: mainText);
+  static TextStyle get inputText => GoogleFonts.plusJakartaSans(
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    color: mainText,
+  );
 
   /// Input hint / placeholder style.
-  static TextStyle get hintText =>
-      const TextStyle(fontFamily: 'sans-serif').copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w400,
-        color: const Color.fromARGB(255, 220, 13, 103),
-      );
+  static TextStyle get hintText => GoogleFonts.plusJakartaSans(
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    color: hintColor,
+  );
 
   /// Button label.
-  static TextStyle get buttonLabel => const TextStyle(fontFamily: 'sans-serif')
-      .copyWith(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: white,
-        letterSpacing: 0.3,
-      );
+  static TextStyle get buttonLabel => GoogleFonts.plusJakartaSans(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: white,
+    letterSpacing: 0.3,
+  );
 
   /// Footer regular text.
-  static TextStyle get footerText => const TextStyle(
-    fontFamily: 'sans-serif',
-  ).copyWith(fontSize: 13, fontWeight: FontWeight.w400, color: secondaryText);
+  static TextStyle get footerText => GoogleFonts.plusJakartaSans(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: secondaryText,
+  );
 
   /// Footer bold link text.
-  static TextStyle get footerLink => const TextStyle(fontFamily: 'sans-serif')
-      .copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: primaryPink);
+  static TextStyle get footerLink => GoogleFonts.plusJakartaSans(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: primaryPink,
+  );
 
   /// Step counter text in header.
-  static TextStyle get stepCounter => const TextStyle(
-    fontFamily: 'sans-serif',
-  ).copyWith(fontSize: 13, fontWeight: FontWeight.w500, color: secondaryText);
+  static TextStyle get stepCounter => GoogleFonts.plusJakartaSans(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: secondaryText,
+  );
 
   /// Skip action text in header.
-  static TextStyle get skipText => const TextStyle(fontFamily: 'sans-serif')
-      .copyWith(fontSize: 13, fontWeight: FontWeight.w500, color: primaryPink);
+  static TextStyle get skipText => GoogleFonts.plusJakartaSans(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: primaryPink,
+  );
 
   /// Chip label style.
-  static TextStyle get chipLabel =>
-      const TextStyle(fontFamily: 'sans-serif')
-          .copyWith(fontSize: 13, fontWeight: FontWeight.w500, color: mainText);
+  static TextStyle get chipLabel => GoogleFonts.plusJakartaSans(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: mainText,
+  );
 
   /// Notification tile label.
-  static TextStyle get tileLabel =>
-      const TextStyle(fontFamily: 'sans-serif')
-          .copyWith(fontSize: 14, fontWeight: FontWeight.w500, color: mainText);
+  static TextStyle get tileLabel => GoogleFonts.plusJakartaSans(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: mainText,
+  );
 
   /// Bottom navigation label style.
   static TextStyle navLabel({required bool isSelected}) =>
-      const TextStyle(fontFamily: 'sans-serif').copyWith(
+      GoogleFonts.plusJakartaSans(
         fontSize: 11,
         fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
         color: isSelected ? primaryPink : secondaryText,
@@ -280,7 +294,7 @@ class MatCareTheme {
         width: 1.5,
       ),
     ),
-    errorStyle: const TextStyle(fontFamily: 'sans-serif').copyWith(
+    errorStyle: GoogleFonts.plusJakartaSans(
       fontSize: 12,
       color: context == null ? errorText : errorColor(context),
       fontWeight: FontWeight.w500,
@@ -362,7 +376,7 @@ class MatCareTheme {
       ),
       dividerTheme: DividerThemeData(color: line),
       textTheme: base.textTheme.apply(
-        fontFamily: 'sans-serif',
+        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
         bodyColor: fg,
         displayColor: fg,
       ),
@@ -394,9 +408,11 @@ class MatCareTheme {
             width: 1.5,
           ),
         ),
-        errorStyle: const TextStyle(
-          fontFamily: 'sans-serif',
-        ).copyWith(fontSize: 12, color: errorText, fontWeight: FontWeight.w500),
+        errorStyle: GoogleFonts.plusJakartaSans(
+          fontSize: 12,
+          color: errorText,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

@@ -108,8 +108,8 @@ class OnboardingStorage {
 
   static MaternalProfile _profileFromJson(Map<String, dynamic> j) {
     T? enumAt<T>(List<T> values, dynamic index) {
-      if (index == null) return null;
-      final i = index as int;
+      if (index is! num) return null;
+      final i = index.toInt();
       return i >= 0 && i < values.length ? values[i] : null;
     }
 
@@ -130,8 +130,9 @@ class OnboardingStorage {
           : null,
       pregnancyWeekNumber: j['pregnancyWeekNumber'] as int?,
       pregnancyTimelineProvenance: provenance(j['pregnancyTimelineProvenance']),
-      conditions: ((j['conditions'] as List?)?.cast<int>() ?? [])
-          .map((i) => PreExistingCondition.values[i])
+      conditions: ((j['conditions'] as List?) ?? const [])
+          .map((e) => enumAt(PreExistingCondition.values, e))
+          .whereType<PreExistingCondition>()
           .toSet(),
       otherConditionDetail: j['otherConditionDetail'] as String?,
       conditionsProvenance: provenance(j['conditionsProvenance']),
@@ -151,8 +152,9 @@ class OnboardingStorage {
           j['emergencyContactRelationship'] as String?,
       emergencyContactProvenance: provenance(j['emergencyContactProvenance']),
       enabledNotifications:
-          ((j['enabledNotifications'] as List?)?.cast<int>() ?? [])
-              .map((i) => NotificationPreference.values[i])
+          ((j['enabledNotifications'] as List?) ?? const [])
+              .map((e) => enumAt(NotificationPreference.values, e))
+              .whereType<NotificationPreference>()
               .toSet(),
       notificationProvenance: provenance(j['notificationProvenance']),
       onboardingComplete: j['onboardingComplete'] as bool? ?? false,

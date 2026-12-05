@@ -123,7 +123,10 @@ class DoctorVisitReportService {
     final preWeight = data.profile.prePregnancyWeightKg;
     String netWeightGain = 'N/A';
     if (latestWeight != null && preWeight != null && preWeight > 0) {
-      final diff = latestWeight.value - preWeight;
+      final latestKg = latestWeight.unit.toLowerCase().contains('lb')
+          ? latestWeight.value * 0.45359237
+          : latestWeight.value;
+      final diff = latestKg - preWeight;
       netWeightGain = '${diff >= 0 ? "+" : ""}${diff.toStringAsFixed(1)} kg';
     }
 

@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/app_localizations.dart';
 import 'services/locale_controller.dart';
+import 'services/theme_controller.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth/sign_in_screen.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
   await matCareLocaleController.load();
+  await matCareThemeController.load();
   await TrackingConsentService.instance.load();
   await MatCareNotificationService.instance.initialize();
 
@@ -43,13 +45,15 @@ class MatCareApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Locale>(
       valueListenable: matCareLocaleController,
-      builder: (context, locale, _) => MaterialApp(
-        navigatorKey: matCareNavigatorKey,
-        title: 'MatCare',
-        debugShowCheckedModeBanner: false,
-        theme: MatCareTheme.themeData,
-        darkTheme: MatCareTheme.themeData,
-        themeMode: ThemeMode.dark,
+      builder: (context, locale, _) => ValueListenableBuilder<ThemeMode>(
+        valueListenable: matCareThemeController,
+        builder: (context, themeMode, _) => MaterialApp(
+          navigatorKey: matCareNavigatorKey,
+          title: 'MatCare',
+          debugShowCheckedModeBanner: false,
+          theme: MatCareTheme.lightTheme,
+          darkTheme: MatCareTheme.themeData,
+          themeMode: themeMode,
         locale: locale,
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: const [
@@ -110,6 +114,7 @@ class MatCareApp extends StatelessWidget {
             child: ChangePasswordScreen(),
           ),
         },
+        ),
       ),
     );
   }

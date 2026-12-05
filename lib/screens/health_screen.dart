@@ -297,6 +297,7 @@ class _HealthScreenState extends State<HealthScreen>
   }
 
   void _message(String text) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
@@ -338,15 +339,7 @@ class _HealthScreenState extends State<HealthScreen>
                             const SizedBox(height: 14),
                             _offlineBanner(),
                           ],
-                          const SizedBox(height: 22),
-                          _sectionHeading(
-                            l10n.text('Today', 'Leo'),
-                            l10n.text(
-                              'Your health, at a glance',
-                              'Muhtasari wa afya yako',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 20),
                           _todayCard(),
                           const SizedBox(height: 24),
                           _sectionHeading(
@@ -439,43 +432,45 @@ class _HealthScreenState extends State<HealthScreen>
     );
   }
 
-  Widget _buildHeader() => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+  Widget _buildHeader() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 4,
-          height: 58,
-          decoration: BoxDecoration(
-            color: _pink,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                _t('HEALTH & WELLNESS', 'AFYA NA USTAWI'),
-                style: TextStyle(
-                  color: _softPink,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: _pink.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  _t('HEALTH & WELLNESS', 'AFYA NA USTAWI'),
+                  style: TextStyle(
+                    color: MatCareTheme.textColor(context),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 10),
               Text(
                 _t('Your health', 'Afya yako'),
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 26,
-                  height: 1.1,
+                  height: 1.15,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 _t(
                   'Care for you and your little one',
@@ -483,40 +478,32 @@ class _HealthScreenState extends State<HealthScreen>
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: _muted, fontSize: 12),
+                style: TextStyle(color: _muted, fontSize: 13),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 12),
         Tooltip(
           message: 'Emergency SOS',
-          child: Material(
-            color: _tinted,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: _showSosSheet,
-              borderRadius: BorderRadius.circular(14),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.emergency_rounded, color: _danger, size: 20),
-                    const SizedBox(width: 4),
-                    Text(
-                      'SOS',
-                      style: TextStyle(
-                        color: _danger,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
+          child: OutlinedButton.icon(
+            onPressed: _showSosSheet,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: MatCareTheme.textColor(context),
+              backgroundColor: _pink.withValues(alpha: .10),
+              side: BorderSide(color: _pink.withValues(alpha: .85)),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              minimumSize: const Size(48, 40),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            icon: Icon(Icons.error_outline_rounded, color: _pink, size: 18),
+            label: Text(
+              'SOS',
+              style: TextStyle(
+                color: MatCareTheme.textColor(context),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -552,173 +539,247 @@ class _HealthScreenState extends State<HealthScreen>
     return DateFormat('d MMM').format(upcoming.first.dateTime);
   }
 
-  Widget _todayCard() => _card(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+  Widget _todayCard() {
+    final nextAppointment = _nextAppointmentLabel;
+    final hasAppointment = nextAppointment != 'Not added';
+    final hasMovement = _kickCount > 0;
+    final cardBorderColor = _pink.withValues(alpha: .35);
+
+    return Material(
+      color: _surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: cardBorderColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Text(
-                'YOUR HEALTH',
-                style: TextStyle(
-                  color: _softPink,
-                  fontSize: 11,
-                  letterSpacing: 1.4,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            if (widget.pregnancyWeek != null)
-              _pill('WEEK ${widget.pregnancyWeek}', _pink),
-          ],
-        ),
-        const SizedBox(height: 13),
-        const Text(
-          'Your health notes',
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 23,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          'Keep personal records and appointments together. MatCare does not assess your health.',
-          style: TextStyle(color: _muted, fontSize: 13, height: 1.45),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _miniStat(
-                Icons.calendar_month_rounded,
-                'Next appointment',
-                _nextAppointmentLabel,
-                _softPink,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _miniStat(
-                Icons.directions_run_rounded,
-                'Movement entries',
-                _kickCount == 0 ? 'No entries' : '$_kickCount logged',
-                _softPink,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 15),
-        Container(height: 1, color: _border),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Icon(Icons.favorite_border_rounded, color: _softPink, size: 20),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Text(
-                'How are you feeling today?',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-            ),
-            TextButton(
-              onPressed: () => _openMoodLog(),
-              child: const Text('Check in'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Container(height: 1, color: _border),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 48,
-                child: InkWell(
-                  onTap: _openDoctorSummarySheet,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.picture_as_pdf_rounded, size: 16, color: _pink),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Doctor Visit PDF',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: _pink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 48,
-              child: InkWell(
-                onTap: _openClinicalChecklist,
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.fact_check_rounded, size: 16, color: _softPink),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Prenatal Tests',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: _softPink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-  Widget _miniStat(IconData icon, String label, String value, Color tint) =>
-      Container(
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: _background.withValues(alpha: .55),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: tint, size: 19),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: TextStyle(color: _muted, fontSize: 10)),
-                  const SizedBox(height: 3),
-                  Text(
-                    value,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _t('Today', 'Leo'),
                     style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (widget.pregnancyWeek != null)
+                  _pill('WEEK ${widget.pregnancyWeek}', _pink),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: _pink.withValues(alpha: .08),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cardBorderColor),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'How are you feeling today?',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _latestMood == null
+                              ? 'Log a quick check-in'
+                              : 'Latest: ${_latestMood!.mood}',
+                          style: TextStyle(color: _muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: () => _openMoodLog(),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _pink,
+                      foregroundColor: Colors.white,
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: const Text('Check in'),
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _todayStatTile(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'NEXT APPOINTMENT',
+                    value: hasAppointment ? nextAppointment : '+ Add one',
+                    onTap: () => _showAppointmentForm(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _todayStatTile(
+                    icon: Icons.directions_run_rounded,
+                    label: 'MOVEMENT',
+                    value: hasMovement
+                        ? '$_kickCount logged'
+                        : '+ Start counting',
+                    onTap: _openKickCounter,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _todayActionTile(
+                    icon: Icons.description_outlined,
+                    label: 'Doctor visit PDF',
+                    onTap: _openDoctorSummarySheet,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _todayActionTile(
+                    icon: Icons.assignment_turned_in_outlined,
+                    label: 'Prenatal tests',
+                    onTap: _openClinicalChecklist,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Icon(Icons.info_outline_rounded, color: _muted, size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Personal records only. MatCare doesn\'t assess your health.',
+                    style: TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
-      );
+      ),
+    );
+  }
+
+  Widget _todayStatTile({
+    required IconData icon,
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) => Material(
+    color: _background.withValues(alpha: .45),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: _border.withValues(alpha: .7)),
+    ),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: _muted, size: 15),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: _pink,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _todayActionTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) => Material(
+    color: _background.withValues(alpha: .45),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: _border.withValues(alpha: .7)),
+    ),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: 48,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: _pink),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _quickTools(bool latePregnancy) => SizedBox(
     height: latePregnancy ? 130 : 116,
@@ -782,7 +843,7 @@ class _HealthScreenState extends State<HealthScreen>
             'Hospital bag',
             'Pack with confidence',
             _softPink,
-            () => _message('Hospital bag checklist opened below.'),
+            _showBagChecklist,
             prominent: true,
           ),
         ],
@@ -1541,8 +1602,17 @@ class _HealthScreenState extends State<HealthScreen>
             const Spacer(),
             if (_savedAppointments.isNotEmpty)
               TextButton(
-                onPressed: () =>
-                    _showAppointmentActions(_savedAppointments.first),
+                onPressed: () {
+                  final now = DateTime.now();
+                  final upcoming = _savedAppointments
+                      .where((a) => !a.dateTime.isBefore(now))
+                      .toList()
+                    ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+                  final nextVisit = upcoming.isNotEmpty
+                      ? upcoming.first
+                      : _savedAppointments.first;
+                  _showAppointmentActions(nextVisit);
+                },
                 child: const Text('Manage next visit'),
               ),
           ],
@@ -2674,35 +2744,40 @@ class _HealthScreenState extends State<HealthScreen>
   }
 
   Widget _postpartumCard() => _card(
-    child: Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: _background,
-            borderRadius: BorderRadius.circular(13),
+    child: InkWell(
+      onTap: _openPostpartumDashboard,
+      borderRadius: BorderRadius.circular(14),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: _background,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(Icons.family_restroom_rounded, color: _green),
           ),
-          child: Icon(Icons.family_restroom_rounded, color: _green),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Postpartum & newborn',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              SizedBox(height: 4),
-              Text(
-                'Postpartum resources are not available in this version. Ask your clinician for guidance tailored to you.',
-                style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
-              ),
-            ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Postpartum & newborn',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Track fourth-trimester recovery, EPDS wellness screening, and newborn feeding logs.',
+                  style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+          Icon(Icons.chevron_right_rounded, color: _muted),
+        ],
+      ),
     ),
   );
 
@@ -3092,6 +3167,7 @@ class _HealthScreenState extends State<HealthScreen>
               Navigator.pop(dialogContext);
               final pending =
                   (await MaternalHealthStorage.getPendingSyncActions()).length;
+              if (!mounted) return;
               setState(() {
                 _latestBp = reading;
                 _pendingSyncCount = pending;
@@ -3105,7 +3181,10 @@ class _HealthScreenState extends State<HealthScreen>
           ),
         ],
       ),
-    );
+    ).whenComplete(() {
+      systolic.dispose();
+      diastolic.dispose();
+    });
   }
 
   void _showWeightDialog() {
@@ -3178,6 +3257,7 @@ class _HealthScreenState extends State<HealthScreen>
                 final pending =
                     (await MaternalHealthStorage.getPendingSyncActions())
                         .length;
+                if (!mounted) return;
                 setState(() {
                   _latestWeight = reading;
                   _pendingSyncCount = pending;
@@ -3190,7 +3270,7 @@ class _HealthScreenState extends State<HealthScreen>
           ],
         ),
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   void _openMoodLog() => showModalBottomSheet<void>(
@@ -3427,7 +3507,7 @@ class _HealthScreenState extends State<HealthScreen>
           ),
         ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   void _openDoctorSummarySheet() {
@@ -3437,17 +3517,15 @@ class _HealthScreenState extends State<HealthScreen>
   void _openClinicalChecklist() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ClinicalChecklistScreen(
-          pregnancyWeek: widget.pregnancyWeek,
-        ),
+        builder: (_) =>
+            ClinicalChecklistScreen(pregnancyWeek: widget.pregnancyWeek),
       ),
     );
   }
 
   void _openBirthPlan() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const BirthPlanScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const BirthPlanScreen()));
   }
 
   void _openPostpartumDashboard() {
@@ -3477,8 +3555,10 @@ class _HealthScreenState extends State<HealthScreen>
           final mins = (secondsElapsed ~/ 60).toString().padLeft(2, '0');
           final secs = (secondsElapsed % 60).toString().padLeft(2, '0');
           final bool targetReached = sessionKicks >= 10;
-          final bool twoHoursPassed = secondsElapsed >= 7200; // 2 hours in seconds
-          final bool needsAdvicePrompt = twoHoursPassed || (secondsElapsed >= 3600 && sessionKicks < 5);
+          final bool twoHoursPassed =
+              secondsElapsed >= 7200; // 2 hours in seconds
+          final bool needsAdvicePrompt =
+              twoHoursPassed || (secondsElapsed >= 3600 && sessionKicks < 5);
 
           return Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 30),
@@ -3496,7 +3576,10 @@ class _HealthScreenState extends State<HealthScreen>
                   ),
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: _softPink.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
@@ -3535,14 +3618,20 @@ class _HealthScreenState extends State<HealthScreen>
                     style: TextStyle(
                       fontSize: 48,
                       fontWeight: FontWeight.w800,
-                      color: targetReached ? const Color(0xFF2E7D32) : _softPink,
+                      color: targetReached
+                          ? const Color(0xFF2E7D32)
+                          : _softPink,
                     ),
                   ),
                   Text(
-                    targetReached ? 'ACOG target completed!' : 'movements counted',
+                    targetReached
+                        ? 'ACOG target completed!'
+                        : 'movements counted',
                     style: TextStyle(
                       color: targetReached ? const Color(0xFF2E7D32) : _muted,
-                      fontWeight: targetReached ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: targetReached
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                   ),
                   if (targetReached) ...[
@@ -3553,12 +3642,17 @@ class _HealthScreenState extends State<HealthScreen>
                         color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: const Color(0xFF2E7D32).withValues(alpha: 0.35),
+                          color: const Color(0xFF2E7D32)
+                              .withValues(alpha: 0.35),
                         ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle_rounded, color: Color(0xFF2E7D32), size: 20),
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: Color(0xFF2E7D32),
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -3582,7 +3676,8 @@ class _HealthScreenState extends State<HealthScreen>
                         color: const Color(0xFFE65100).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: const Color(0xFFE65100).withValues(alpha: 0.35),
+                          color: const Color(0xFFE65100)
+                              .withValues(alpha: 0.35),
                         ),
                       ),
                       child: Column(
@@ -3590,7 +3685,11 @@ class _HealthScreenState extends State<HealthScreen>
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.info_outline_rounded, color: Color(0xFFE65100), size: 18),
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                color: Color(0xFFE65100),
+                                size: 18,
+                              ),
                               const SizedBox(width: 6),
                               const Expanded(
                                 child: Text(
@@ -3621,7 +3720,9 @@ class _HealthScreenState extends State<HealthScreen>
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFFE65100),
-                                side: const BorderSide(color: Color(0xFFE65100)),
+                                side: const BorderSide(
+                                  color: Color(0xFFE65100),
+                                ),
                               ),
                               onPressed: () async {
                                 final opened = await launchUrl(
@@ -3650,7 +3751,9 @@ class _HealthScreenState extends State<HealthScreen>
                       },
                       style: FilledButton.styleFrom(
                         shape: const CircleBorder(),
-                        backgroundColor: targetReached ? const Color(0xFF2E7D32) : _pink,
+                        backgroundColor: targetReached
+                            ? const Color(0xFF2E7D32)
+                            : _pink,
                       ),
                       child: const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -3688,7 +3791,9 @@ class _HealthScreenState extends State<HealthScreen>
                                   durationSeconds: secondsElapsed,
                                   recordedAt: DateTime.now(),
                                 );
-                                await MaternalHealthStorage.saveKickSession(log);
+                                await MaternalHealthStorage.saveKickSession(
+                                  log,
+                                );
                                 final pending =
                                     (await MaternalHealthStorage.getPendingSyncActions())
                                         .length;
@@ -3714,7 +3819,11 @@ class _HealthScreenState extends State<HealthScreen>
                   Text(
                     'Clinical reminder: Most babies achieve 10 kicks within 2 hours. If fewer than 10 kicks occur in 2 hours after resting on left side and drinking water, promptly notify your doctor or midwife.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
+                    style: TextStyle(
+                      color: _softPink,
+                      fontSize: 11,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
@@ -3730,15 +3839,26 @@ class _HealthScreenState extends State<HealthScreen>
   bool _meets511Rule(List<ContractionLog> logs) {
     if (logs.length < 3) return false;
     final now = DateTime.now();
-    final recent = logs.where((c) => now.difference(c.recordedAt).inMinutes.abs() <= 120).toList();
+    final recent = logs
+        .where((c) => now.difference(c.recordedAt).inMinutes.abs() <= 120)
+        .toList();
     if (recent.length < 3) return false;
 
-    final withInterval = recent.where((c) => c.intervalSeconds != null && c.intervalSeconds! > 0).toList();
+    final withInterval = recent
+        .where((c) => c.intervalSeconds != null && c.intervalSeconds! > 0)
+        .toList();
     if (withInterval.isEmpty) return false;
 
-    final avgDuration = recent.map((c) => c.durationSeconds).reduce((a, b) => a + b) / recent.length;
-    final avgInterval = withInterval.map((c) => c.intervalSeconds!).reduce((a, b) => a + b) / withInterval.length;
-    final timeSpan = recent.first.recordedAt.difference(recent.last.recordedAt).inMinutes.abs();
+    final avgDuration =
+        recent.map((c) => c.durationSeconds).reduce((a, b) => a + b) /
+        recent.length;
+    final avgInterval =
+        withInterval.map((c) => c.intervalSeconds!).reduce((a, b) => a + b) /
+        withInterval.length;
+    final timeSpan = recent.first.recordedAt
+        .difference(recent.last.recordedAt)
+        .inMinutes
+        .abs();
 
     // 5-1-1 Rule: ~5 min apart (<= 330s), ~1 min long (>= 45s), for ~1 hr (timeSpan >= 45m or 3+ consistent logs)
     final durationMet = avgDuration >= 45;
@@ -3785,7 +3905,11 @@ class _HealthScreenState extends State<HealthScreen>
                   Text(
                     'Use this timer to record durations and intervals. Track contractions against the 5-1-1 labor guideline.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: _muted, fontSize: 11.5, height: 1.4),
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   if (is511Met) ...[
@@ -3802,7 +3926,11 @@ class _HealthScreenState extends State<HealthScreen>
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.warning_amber_rounded, color: _danger, size: 24),
+                              Icon(
+                                Icons.warning_amber_rounded,
+                                color: _danger,
+                                size: 24,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -3848,7 +3976,10 @@ class _HealthScreenState extends State<HealthScreen>
                                     icon: const Icon(Icons.call, size: 16),
                                     label: const Text(
                                       'Call Triage / 911',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -3862,11 +3993,18 @@ class _HealthScreenState extends State<HealthScreen>
                                       foregroundColor: _danger,
                                       side: BorderSide(color: _danger),
                                     ),
-                                    onPressed: () => Navigator.of(context).pushNamed('/sos'),
-                                    icon: const Icon(Icons.sos_rounded, size: 16),
+                                    onPressed: () =>
+                                        Navigator.of(context).pushNamed('/sos'),
+                                    icon: const Icon(
+                                      Icons.sos_rounded,
+                                      size: 16,
+                                    ),
                                     label: const Text(
                                       'Emergency SOS',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -3889,7 +4027,9 @@ class _HealthScreenState extends State<HealthScreen>
                           ),
                         ),
                         Text(
-                          isTracking ? 'Timing contraction...' : 'Ready to start',
+                          isTracking
+                              ? 'Timing contraction...'
+                              : 'Ready to start',
                           style: TextStyle(color: _muted, fontSize: 12),
                         ),
                       ],
@@ -3923,9 +4063,10 @@ class _HealthScreenState extends State<HealthScreen>
                           final duration = contractionDuration;
                           contractionDuration = 0;
 
+                          final startedAt = contractionStartTime ?? DateTime.now();
                           int? interval;
                           if (_contractions.isNotEmpty) {
-                            interval = DateTime.now()
+                            interval = startedAt
                                 .difference(_contractions.first.recordedAt)
                                 .inSeconds;
                           }
@@ -3933,7 +4074,7 @@ class _HealthScreenState extends State<HealthScreen>
                           final log = ContractionLog(
                             durationSeconds: duration,
                             intervalSeconds: interval,
-                            recordedAt: contractionStartTime ?? DateTime.now(),
+                            recordedAt: startedAt,
                           );
 
                           await MaternalHealthStorage.saveContraction(log);
@@ -3952,7 +4093,9 @@ class _HealthScreenState extends State<HealthScreen>
                               _syncPendingRecords();
                             }
                           }
-                          setSheetState(() {});
+                          if (context.mounted) {
+                            setSheetState(() {});
+                          }
                         }
                       },
                       icon: Icon(
@@ -4012,7 +4155,11 @@ class _HealthScreenState extends State<HealthScreen>
                   Text(
                     '5-1-1 Rule Guideline: When contractions are 5 minutes apart, lasting 1 minute each, for 1 full hour, contact your labor & delivery triage unit or midwife.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: _softPink, fontSize: 11, height: 1.4),
+                    style: TextStyle(
+                      color: _softPink,
+                      fontSize: 11,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),

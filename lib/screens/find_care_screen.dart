@@ -670,7 +670,13 @@ class _FindCareScreenState extends State<FindCareScreen> {
         _center = _deviceLocation!;
         _mapSearchPending = false;
       });
-      if (_mapVisible) _mapController.move(_center, 13);
+      if (_mapVisible) {
+        try {
+          _mapController.move(_center, 13);
+        } catch (_) {
+          // FlutterMap may not be mounted yet while map style is loading.
+        }
+      }
       await _load();
     } catch (_) {
       _message(
@@ -2213,12 +2219,12 @@ class _FindCareScreenState extends State<FindCareScreen> {
           ),
         );
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         _message(
           _t(
-            'Thank you. MatCare received your report.',
-            'Asante. MatCare imepokea ripoti yako.',
+            'Could not submit your report right now. Please try again later.',
+            'Imeshindwa kutuma ripoti yako kwa sasa. Tafadhali jaribu tena baadaye.',
           ),
         );
       }

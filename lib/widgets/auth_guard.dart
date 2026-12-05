@@ -83,7 +83,7 @@ class _AuthGuardState extends State<AuthGuard> {
   Widget build(BuildContext context) {
     if (_checking) {
       return Scaffold(
-        backgroundColor: MatCareTheme.background,
+        backgroundColor: MatCareTheme.pageColor(context),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -114,9 +114,9 @@ class _AuthGuardState extends State<AuthGuard> {
     }
 
     if (!_authenticated) {
-      return const Scaffold(
-        backgroundColor: MatCareTheme.background,
-        body: Center(
+      return Scaffold(
+        backgroundColor: MatCareTheme.pageColor(context),
+        body: const Center(
           child: CircularProgressIndicator(color: MatCareTheme.primaryPink),
         ),
       );
@@ -181,9 +181,9 @@ class _GuestGuardState extends State<GuestGuard> {
   @override
   Widget build(BuildContext context) {
     if (_checking) {
-      return const Scaffold(
-        backgroundColor: MatCareTheme.background,
-        body: Center(
+      return Scaffold(
+        backgroundColor: MatCareTheme.pageColor(context),
+        body: const Center(
           child: CircularProgressIndicator(color: MatCareTheme.primaryPink),
         ),
       );

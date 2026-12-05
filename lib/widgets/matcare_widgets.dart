@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_theme.dart';
 
@@ -322,7 +323,7 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
                   // Label
                   Text(
                     label,
-                    style: const TextStyle(fontFamily: 'sans-serif').copyWith(
+                    style: GoogleFonts.plusJakartaSans(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: fg,

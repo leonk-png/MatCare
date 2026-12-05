@@ -104,7 +104,7 @@ class HomeActionSheets {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return Padding(
+        return SingleChildScrollView(
           padding: EdgeInsets.only(
             left: 24,
             right: 24,
@@ -180,7 +180,7 @@ class HomeActionSheets {
                     diastolic: dia,
                     recordedAt: DateTime.now(),
                   );
-                  onSaved(reading);
+                      onSaved(reading);
                   Navigator.of(ctx).pop();
                 },
               ),
@@ -188,7 +188,10 @@ class HomeActionSheets {
           ),
         );
       },
-    );
+    ).whenComplete(() {
+      systolicCtrl.dispose();
+      diastolicCtrl.dispose();
+    });
   }
 
   // ──────────────────────────── Weight Logger ──────────────────────────────
@@ -210,7 +213,7 @@ class HomeActionSheets {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setState) {
-            return Padding(
+            return SingleChildScrollView(
               padding: EdgeInsets.only(
                 left: 24,
                 right: 24,
@@ -306,7 +309,7 @@ class HomeActionSheets {
           },
         );
       },
-    );
+    ).whenComplete(weightCtrl.dispose);
   }
 
   // ──────────────────────────── Mood Logger ──────────────────────────────
@@ -847,7 +850,7 @@ class HomeActionSheets {
         return StatefulBuilder(
           builder: (context, setState) {
             final fmt = DateFormat('EEE, d MMMM yyyy');
-            return Padding(
+            return SingleChildScrollView(
               padding: EdgeInsets.only(
                 left: 24,
                 right: 24,
@@ -912,7 +915,7 @@ class HomeActionSheets {
                           child: child!,
                         ),
                       );
-                      if (picked != null) {
+                      if (picked != null && context.mounted) {
                         setState(() {
                           selectedDate = picked;
                         });
@@ -933,15 +936,19 @@ class HomeActionSheets {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            selectedDate == null
-                                ? 'Choose a date'
-                                : fmt.format(selectedDate!),
-                            style: const TextStyle(
-                              color: MatCareTheme.white,
-                              fontSize: 14,
+                          Expanded(
+                            child: Text(
+                              selectedDate == null
+                                  ? 'Choose a date'
+                                  : fmt.format(selectedDate!),
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: MatCareTheme.textColor(context),
+                                fontSize: 14,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           const Icon(
                             Icons.calendar_today_rounded,
                             color: MatCareTheme.accentBlush,
@@ -988,7 +995,11 @@ class HomeActionSheets {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      titleCtrl.dispose();
+      providerCtrl.dispose();
+      facilityCtrl.dispose();
+    });
   }
 
   // ──────────────────────────── Helper Widgets ──────────────────────────────

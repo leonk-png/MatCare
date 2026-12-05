@@ -42,9 +42,9 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final bg = MatCareTheme.background;
+    final bg = MatCareTheme.pageColor(context);
     final pink = MatCareTheme.primaryPink;
-    final muted = MatCareTheme.secondaryText;
+    final muted = MatCareTheme.mutedColor(context);
 
     if (_error) {
       return Scaffold(
@@ -64,7 +64,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                 Text(
                   'Invalid or expired link',
                   style: TextStyle(
-                    color: MatCareTheme.mainText,
+                    color: MatCareTheme.textColor(context),
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
@@ -103,9 +103,9 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
             padding: const EdgeInsets.only(right: 16),
             child: Chip(
               label: Text(l10n.text('Read only', 'Usomaji pekee')),
-              backgroundColor: MatCareTheme.inputSurface,
+              backgroundColor: MatCareTheme.surfaceColor(context),
               labelStyle: TextStyle(color: muted, fontSize: 11),
-              side: BorderSide.none,
+              side: BorderSide(color: MatCareTheme.borderColor(context)),
             ),
           ),
         ],
@@ -199,14 +199,15 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
         ? l10n.text('Second trimester', 'Trimesta ya pili')
         : l10n.text('Third trimester', 'Trimesta ya tatu');
     final progress = ((s.week - 1) * 7 / 280).clamp(0.0, 1.0);
-    final ink = MatCareTheme.mainText;
-    final muted = MatCareTheme.secondaryText;
+    final ink = MatCareTheme.textColor(context);
+    final muted = MatCareTheme.mutedColor(context);
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: MatCareTheme.tintedSurface,
+        color: MatCareTheme.secondarySurfaceColor(context),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: MatCareTheme.borderColor(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,7 +251,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: MatCareTheme.border,
+              backgroundColor: MatCareTheme.borderColor(context),
               valueColor: AlwaysStoppedAnimation(pink),
             ),
           ),
@@ -277,8 +278,9 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
     }
     return Container(
       decoration: BoxDecoration(
-        color: MatCareTheme.tintedSurface,
+        color: MatCareTheme.secondarySurfaceColor(context),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: MatCareTheme.borderColor(context)),
       ),
       child: Column(
         children: s.bagItems.asMap().entries.map((entry) {
@@ -292,22 +294,28 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                   packed
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: packed ? MatCareTheme.success : MatCareTheme.border,
+                  color: packed
+                      ? MatCareTheme.successColor(context)
+                      : MatCareTheme.borderColor(context),
                   size: 22,
                 ),
                 title: Text(
                   item,
                   style: TextStyle(
                     color: packed
-                        ? MatCareTheme.mainText
-                        : MatCareTheme.secondaryText,
+                        ? MatCareTheme.textColor(context)
+                        : MatCareTheme.mutedColor(context),
                     fontSize: 14,
                     decoration: packed ? TextDecoration.lineThrough : null,
                   ),
                 ),
               ),
               if (!isLast)
-                Divider(height: 1, indent: 56, color: MatCareTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 56,
+                  color: MatCareTheme.borderColor(context),
+                ),
             ],
           );
         }).toList(),
@@ -318,8 +326,9 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
   Widget _appointmentsCard(CompanionSnapshot s) {
     return Container(
       decoration: BoxDecoration(
-        color: MatCareTheme.tintedSurface,
+        color: MatCareTheme.secondarySurfaceColor(context),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: MatCareTheme.borderColor(context)),
       ),
       child: Column(
         children: s.appointments.asMap().entries.map((entry) {
@@ -336,7 +345,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                 title: Text(
                   apt['title'] ?? 'Appointment',
                   style: TextStyle(
-                    color: MatCareTheme.mainText,
+                    color: MatCareTheme.textColor(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -348,14 +357,18 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
                           if (apt['location'] != null) apt['location']!,
                         ].join(' \u00b7 '),
                         style: TextStyle(
-                          color: MatCareTheme.secondaryText,
+                          color: MatCareTheme.mutedColor(context),
                           fontSize: 12,
                         ),
                       )
                     : null,
               ),
               if (!isLast)
-                Divider(height: 1, indent: 56, color: MatCareTheme.border),
+                Divider(
+                  height: 1,
+                  indent: 56,
+                  color: MatCareTheme.borderColor(context),
+                ),
             ],
           );
         }).toList(),
@@ -366,13 +379,14 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
   Widget _emptyState(String message) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: MatCareTheme.tintedSurface,
+      color: MatCareTheme.secondarySurfaceColor(context),
       borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: MatCareTheme.borderColor(context)),
     ),
     child: Center(
       child: Text(
         message,
-        style: TextStyle(color: MatCareTheme.secondaryText, fontSize: 13),
+        style: TextStyle(color: MatCareTheme.mutedColor(context), fontSize: 13),
       ),
     ),
   );
