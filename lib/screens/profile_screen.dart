@@ -8,6 +8,8 @@ import '../services/onboarding_storage.dart';
 import '../services/local_data_storage.dart';
 import '../services/clerk_auth_service.dart';
 import '../services/matcare_notification_service.dart';
+import '../services/partner_role_controller.dart';
+import '../services/partner_service.dart';
 import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive.dart';
@@ -319,6 +321,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'Jinsi taarifa zako zinavyohifadhiwa kwenye kifaa hiki',
                       ),
                       _privacy,
+                    ),
+                  ]),
+                  const SizedBox(height: 22),
+                  _section('PARTNER & FAMILY', [
+                    _row(
+                      Icons.favorite_outline_rounded,
+                      'Partner & Family Sharing',
+                      'Invite your partner, approve access, and control what is shared',
+                      () => Navigator.of(context).pushNamed('/partner-sharing'),
+                    ),
+                    _row(
+                      Icons.swap_horiz_rounded,
+                      'Open Partner Dashboard',
+                      'Switch to the Partner view or link using an invite code',
+                      () async {
+                        try {
+                          if (WorkerApiClient.canUseRemoteApi) {
+                            await PartnerService().updateRole('partner');
+                          } else {
+                            await matCareRoleController.setRole('partner');
+                          }
+                        } catch (_) {
+                          await matCareRoleController.setRole('partner');
+                        }
+                        if (context.mounted) {
+                          Navigator.of(context).pushNamedAndRemoveUntil(
+                            '/partner-dashboard',
+                            (_) => false,
+                          );
+                        }
+                      },
                     ),
                   ]),
                   const SizedBox(height: 22),

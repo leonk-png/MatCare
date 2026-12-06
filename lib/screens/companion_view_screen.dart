@@ -5,6 +5,7 @@ import '../data/weekly_milestones.dart';
 import '../l10n/app_localizations.dart';
 import '../services/companion_share_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/baby_milestone_card.dart';
 
 /// Read-only companion view shown to a partner or support person.
@@ -110,9 +111,16 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        children: [
+      body: ResponsiveContent(
+        maxWidth: 760,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            Responsive.pagePadding(context),
+            8,
+            Responsive.pagePadding(context),
+            32,
+          ),
+          children: [
           // ── Attribution banner ─────────────────────────────────────────
           if (s.companionName.isNotEmpty) ...[
             Container(
@@ -174,6 +182,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
             textAlign: TextAlign.center,
           ),
         ],
+        ),
       ),
     );
   }

@@ -18,7 +18,10 @@ import 'screens/settings_screen.dart';
 import 'screens/sos_emergency_screen.dart';
 import 'screens/calorie_scanner_screen.dart';
 import 'screens/policy_viewer_screen.dart';
+import 'screens/partner/mother_partner_sharing_screen.dart';
+import 'screens/partner/partner_navigation_scaffold.dart';
 import 'services/matcare_notification_service.dart';
+import 'services/partner_role_controller.dart';
 import 'services/tracking_consent_service.dart';
 import 'widgets/auth_guard.dart';
 
@@ -32,6 +35,7 @@ Future<void> main() async {
   ]);
   await matCareLocaleController.load();
   await matCareThemeController.load();
+  await matCareRoleController.load();
   await TrackingConsentService.instance.load();
   await MatCareNotificationService.instance.initialize();
 
@@ -72,9 +76,22 @@ class MatCareApp extends StatelessWidget {
             routeName: '/health-onboarding',
             child: HealthOnboardingScreen(),
           ),
-          '/home': (context) => const AuthGuard(
+          '/home': (context) => AuthGuard(
             routeName: '/home',
-            child: MainNavigationScaffold(initialIndex: 0),
+            child: ValueListenableBuilder<String>(
+              valueListenable: matCareRoleController,
+              builder: (context, role, _) => role == 'partner'
+                  ? const PartnerNavigationScaffold()
+                  : const MainNavigationScaffold(initialIndex: 0),
+            ),
+          ),
+          '/partner-dashboard': (context) => const AuthGuard(
+            routeName: '/partner-dashboard',
+            child: PartnerNavigationScaffold(),
+          ),
+          '/partner-sharing': (context) => const AuthGuard(
+            routeName: '/partner-sharing',
+            child: MotherPartnerSharingScreen(),
           ),
           '/journey': (context) => const AuthGuard(
             routeName: '/journey',

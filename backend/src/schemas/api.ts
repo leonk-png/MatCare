@@ -63,3 +63,37 @@ export const contractionLogSchema = z.object({
   recordedAt: z.string().trim().datetime().optional(),
 }).strict();
 
+export const bloodSugarSchema = z.object({
+  valueMgDl: z.number().positive().max(1500),
+  readingContext: z.enum(["fasting", "post_meal", "random"]).default("random"),
+  recordedAt: z.string().trim().datetime().optional(),
+}).strict();
+
+export const partnerRoleSchema = z.object({
+  role: z.enum(["mother", "partner"]),
+}).strict();
+
+export const partnerPermissionsSchema = z.object({
+  sharePregnancyOverview: z.boolean().optional(),
+  shareBloodPressure: z.boolean().optional(),
+  shareWeight: z.boolean().optional(),
+  shareBloodSugar: z.boolean().optional(),
+  shareSymptoms: z.boolean().optional(),
+  shareMood: z.boolean().optional(),
+  shareHealthUpdates: z.boolean().optional(),
+  shareVisitSummaries: z.boolean().optional(),
+  shareAppointments: z.boolean().optional(),
+  shareBabyDevelopment: z.boolean().optional(),
+}).strict();
+
+export const partnerInviteCreateSchema = z.object({
+  invitedEmail: z.string().trim().email().max(254).nullable().optional(),
+  relationshipLabel: z.string().trim().min(1).max(60).default("Partner"),
+  permissions: partnerPermissionsSchema.optional(),
+}).strict();
+
+export const partnerJoinSchema = z.object({
+  inviteCode: z.string().trim().min(4).max(24),
+}).strict();
+
+

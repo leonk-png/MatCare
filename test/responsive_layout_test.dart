@@ -3,10 +3,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_application_2/screens/auth/auth_unavailable_screen.dart';
 import 'package:flutter_application_2/screens/health_screen.dart';
 import 'package:flutter_application_2/screens/home_screen.dart';
 import 'package:flutter_application_2/screens/journey_screen.dart';
 import 'package:flutter_application_2/screens/main_navigation_scaffold.dart';
+import 'package:flutter_application_2/screens/onboarding_screen.dart';
 import 'package:flutter_application_2/services/clerk_auth_service.dart';
 import 'package:flutter_application_2/utils/responsive.dart';
 import 'package:flutter_application_2/widgets/matcare_bottom_navigation.dart';
@@ -94,6 +96,8 @@ void main() {
           const HomeScreen(),
           const Scaffold(body: TrackerScreen()),
           const HealthScreen(),
+          const AuthUnavailableScreen(),
+          const OnboardingScreen(),
         ]) {
           await tester.pumpWidget(MaterialApp(home: screen));
           for (int i = 0; i < 4; i++) {

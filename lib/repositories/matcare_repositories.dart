@@ -88,21 +88,272 @@ class WorkerUserProfileRepository implements UserProfileRepository {
 
   @override
   Future<MaternalProfile> getProfile() async {
-    final current = await OnboardingStorage.loadProfileDraft();
-    final result = await _client.get<Map<String, dynamic>?>(
+    var profile = await OnboardingStorage.loadProfileDraft();
+    var hasRemoteProfileData = false;
+
+    final userRow = await _client.get<Map<String, dynamic>?>(
       '/api/profile',
       (data) => data as Map<String, dynamic>?,
     );
-    final name = result?['full_name'] as String?;
-    return name == null ? current : current.copyWith(userName: name);
+    final remoteName = _trimmedOrNull(userRow?['full_name'] as String?);
+    if (remoteName != null) {
+      profile = profile.copyWith(userName: remoteName);
+    }
+
+    try {
+      final active = await WorkerPregnancyProfileRepository(
+        _client,
+      ).getActivePregnancy();
+      if (active != null &&
+          (active.startDate != null || active.dueDate != null)) {
+        hasRemoteProfileData = true;
+        final startDate = _dateOnlyOrNull(active.startDate);
+        final dueDate = _dateOnlyOrNull(active.dueDate);
+        profile = profile.copyWith(
+          lastMenstrualPeriod: startDate,
+          dueDate: dueDate,
+          pregnancyDateMethod: startDate != null
+              ? PregnancyDateMethod.lmp
+              : PregnancyDateMethod.dueDate,
+          pregnancyTimelineProvenance: DataProvenance.provided,
+        );
+      }
+    } catch (_) {}
+
+    try {
+      final details = await _client.get<Map<String, dynamic>?>(
+        '/api/health/profile-details',
+        (data) => data as Map<String, dynamic>?,
+      );
+      if (details != null) {
+        final parsedBloodType = _parseBloodType(
+          details['blood_type'] as String?,
+        );
+        final heightVal = (details['height_cm'] as num?)?.toDouble();
+        final allergiesList = _stringList(details['allergies']);
+        final conditionsList = _stringList(details['pre_existing_conditions']);
+        final ecName = _trimmedOrNull(
+          details['emergency_contact_name'] as String?,
+        );
+        final ecPhone = _trimmedOrNull(
+          details['emergency_contact_phone'] as String?,
+        );
+        final ecRelation = _trimmedOrNull(
+          details['emergency_contact_relation'] as String?,
+        );
+
+        final parsedConditions = <PreExistingCondition>{};
+        final extraConditions = <String>[];
+        for (final raw in conditionsList) {
+          final match = _parseCondition(raw);
+          if (match != null) {
+            parsedConditions.add(match);
+          } else {
+            extraConditions.add(raw);
+          }
+        }
+
+        final hasHealthDetails =
+            (parsedBloodType != null && parsedBloodType != BloodType.unknown) ||
+            (heightVal != null && heightVal > 0) ||
+            allergiesList.isNotEmpty ||
+            conditionsList.isNotEmpty ||
+            ecName != null ||
+            ecPhone != null;
+
+        if (hasHealthDetails) {
+          hasRemoteProfileData = true;
+        }
+
+        profile = profile.copyWith(
+          bloodType: parsedBloodType ?? profile.bloodType,
+          bloodTypeProvenance:
+              parsedBloodType != null && parsedBloodType != BloodType.unknown
+              ? DataProvenance.provided
+              : profile.bloodTypeProvenance,
+          heightCm: (heightVal != null && heightVal > 0)
+              ? heightVal
+              : profile.heightCm,
+          heightProvenance: (heightVal != null && heightVal > 0)
+              ? DataProvenance.provided
+              : profile.heightProvenance,
+          allergiesText: allergiesList.isNotEmpty
+              ? allergiesList.join(', ')
+              : profile.allergiesText,
+          allergiesProvenance: allergiesList.isNotEmpty
+              ? DataProvenance.provided
+              : profile.allergiesProvenance,
+          conditions: parsedConditions.isNotEmpty
+              ? parsedConditions
+              : profile.conditions,
+          otherConditionDetail: extraConditions.isNotEmpty
+              ? extraConditions.join(', ')
+              : profile.otherConditionDetail,
+          conditionsProvenance: conditionsList.isNotEmpty
+              ? DataProvenance.provided
+              : profile.conditionsProvenance,
+          emergencyContactName: ecName ?? profile.emergencyContactName,
+          emergencyContactPhone: ecPhone ?? profile.emergencyContactPhone,
+          emergencyContactRelationship:
+              ecRelation ?? profile.emergencyContactRelationship,
+          emergencyContactProvenance:
+              (ecName != null || ecPhone != null || ecRelation != null)
+              ? DataProvenance.provided
+              : profile.emergencyContactProvenance,
+        );
+      }
+    } catch (_) {}
+
+    if (profile.prePregnancyWeightKg == null) {
+      try {
+        final weights = await _client.get<List<dynamic>>(
+          '/api/health/weight',
+          (data) => data as List<dynamic>,
+        );
+        if (weights.isNotEmpty) {
+          final latest = weights.first;
+          if (latest is Map<String, dynamic>) {
+            final rawVal = (latest['value'] as num?)?.toDouble();
+            final unit = latest['unit'] as String?;
+            if (rawVal != null && rawVal > 0) {
+              hasRemoteProfileData = true;
+              final weightKg = unit == 'lb' ? rawVal * 0.45359237 : rawVal;
+              profile = profile.copyWith(
+                prePregnancyWeightKg: weightKg,
+                weightProvenance: DataProvenance.provided,
+              );
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (hasRemoteProfileData && !profile.onboardingComplete) {
+      profile = profile.copyWith(onboardingComplete: true);
+    }
+
+    await OnboardingStorage.saveProfileDraft(profile);
+    if (profile.onboardingComplete) {
+      await OnboardingStorage.markOnboardingComplete();
+    }
+    return profile;
   }
 
   @override
-  Future<void> saveProfile(MaternalProfile profile) async {
-    await _client.put('/api/profile', {
-      'fullName': profile.userName,
-    }, (data) => data);
+  Future<void> saveProfile(
+    MaternalProfile profile, {
+    bool syncWeight = false,
+  }) async {
     await OnboardingStorage.saveProfileDraft(profile);
+
+    final trimmedName = _trimmedOrNull(profile.userName, max: 120);
+    await _client.put('/api/profile', {
+      'fullName': trimmedName,
+    }, (data) => data);
+
+    final allergies = profile.allergiesText
+        ?.split(RegExp(r'[,\n]+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .map((s) => s.length > 100 ? s.substring(0, 100) : s)
+        .take(50)
+        .toList();
+
+    final conditions = <String>[
+      ...profile.conditions.map((c) => c.display),
+      if (_trimmedOrNull(profile.otherConditionDetail, max: 100) != null)
+        _trimmedOrNull(profile.otherConditionDetail, max: 100)!,
+    ].take(50).toList();
+
+    final healthPayload = <String, Object?>{
+      if (profile.bloodType != null) 'bloodType': profile.bloodType!.display,
+      if (profile.heightCm != null &&
+          profile.heightCm! > 0 &&
+          profile.heightCm! <= 300)
+        'heightCm': profile.heightCm,
+      'allergies': ?allergies,
+      if (conditions.isNotEmpty) 'preExistingConditions': conditions,
+      if (_trimmedOrNull(profile.emergencyContactName, max: 120) != null)
+        'emergencyContactName': _trimmedOrNull(
+          profile.emergencyContactName,
+          max: 120,
+        ),
+      if (_trimmedOrNull(profile.emergencyContactPhone, max: 40) != null)
+        'emergencyContactPhone': _trimmedOrNull(
+          profile.emergencyContactPhone,
+          max: 40,
+        ),
+      if (_trimmedOrNull(profile.emergencyContactRelationship, max: 60) != null)
+        'emergencyContactRelation': _trimmedOrNull(
+          profile.emergencyContactRelationship,
+          max: 60,
+        ),
+    };
+
+    if (healthPayload.isNotEmpty) {
+      await _client.put(
+        '/api/health/profile-details',
+        healthPayload,
+        (data) => data,
+      );
+    }
+
+    var startDate = profile.lastMenstrualPeriod;
+    var dueDate = profile.dueDate;
+    if (startDate == null &&
+        dueDate == null &&
+        profile.pregnancyWeekNumber != null &&
+        profile.pregnancyWeekNumber! >= 1 &&
+        profile.pregnancyWeekNumber! <= 45) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      startDate = today.subtract(
+        Duration(days: (profile.pregnancyWeekNumber! - 1) * 7),
+      );
+      dueDate = startDate.add(const Duration(days: 280));
+    }
+
+    if (startDate != null || dueDate != null) {
+      final startStr = startDate != null ? _isoDate(startDate) : null;
+      final dueStr = dueDate != null ? _isoDate(dueDate) : null;
+      final datesValid =
+          startDate == null ||
+          dueDate == null ||
+          !_dateOnly(dueDate).isBefore(_dateOnly(startDate));
+      if (datesValid) {
+        final active = await WorkerPregnancyProfileRepository(
+          _client,
+        ).getActivePregnancy();
+        if (active != null) {
+          await _client.put('/api/pregnancy/${active.id}', {
+            'pregnancyStartDate': ?startStr,
+            'estimatedDueDate': ?dueStr,
+          }, (data) => data);
+        } else {
+          await _client.post('/api/pregnancy', {
+            'pregnancyStartDate': ?startStr,
+            'estimatedDueDate': ?dueStr,
+            'pregnancyStatus': 'active',
+          }, (data) => data);
+        }
+      }
+    }
+
+    if (syncWeight &&
+        profile.prePregnancyWeightKg != null &&
+        profile.prePregnancyWeightKg! > 0 &&
+        profile.prePregnancyWeightKg! <= 500) {
+      final existingWeights = await _client.get<List<dynamic>>(
+        '/api/health/weight',
+        (data) => data as List<dynamic>,
+      );
+      if (existingWeights.isEmpty) {
+        await _client.post('/api/health/weight', {
+          'value': profile.prePregnancyWeightKg,
+          'unit': 'kg',
+        }, (data) => data);
+      }
+    }
   }
 }
 
@@ -204,6 +455,52 @@ class WorkerPregnancyEducationRepository
 
 DateTime? _parseDate(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
+
+String? _trimmedOrNull(String? value, {int? max}) {
+  if (value == null) return null;
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return null;
+  if (max != null && trimmed.length > max) return trimmed.substring(0, max);
+  return trimmed;
+}
+
+DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+DateTime? _dateOnlyOrNull(DateTime? d) => d == null ? null : _dateOnly(d);
+
+String _isoDate(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+List<String> _stringList(Object? raw) {
+  if (raw is! List) return const [];
+  return raw
+      .whereType<String>()
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .toList();
+}
+
+BloodType? _parseBloodType(String? raw) {
+  final value = raw?.trim();
+  if (value == null || value.isEmpty) return null;
+  final normalized = value.replaceAll('-', '−');
+  for (final type in BloodType.values) {
+    if (type.display.toLowerCase() == normalized.toLowerCase()) {
+      return type;
+    }
+  }
+  return null;
+}
+
+PreExistingCondition? _parseCondition(String raw) {
+  final normalized = raw.trim().toLowerCase();
+  for (final condition in PreExistingCondition.values) {
+    if (condition.display.toLowerCase() == normalized) {
+      return condition;
+    }
+  }
+  return null;
+}
 
 Map<String, Object?> _appointmentToApi(AppointmentItem value) => {
   'title': value.title,

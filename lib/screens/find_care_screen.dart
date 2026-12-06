@@ -871,119 +871,119 @@ class _FindCareScreenState extends State<FindCareScreen> {
                 ),
               ),
             ),
-          const SizedBox(height: 10),
-          _filters(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _loading && _facilities.isEmpty
-                            ? _t(
-                                'Finding nearby care…',
-                                'Inatafuta vituo vya afya vilivyo karibu…',
-                              )
-                            : '${_facilities.length} ${_facilities.length == 1 ? _t('facility', 'kituo cha afya') : _t('facilities', 'vituo vya afya')}',
-                        style: TextStyle(
-                          color: MatCareTheme.textColor(context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+            const SizedBox(height: 10),
+            _filters(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _loading && _facilities.isEmpty
+                              ? _t(
+                                  'Finding nearby care…',
+                                  'Inatafuta vituo vya afya vilivyo karibu…',
+                                )
+                              : '${_facilities.length} ${_facilities.length == 1 ? _t('facility', 'kituo cha afya') : _t('facilities', 'vituo vya afya')}',
+                          style: TextStyle(
+                            color: MatCareTheme.textColor(context),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.explore_outlined,
-                            size: 13,
-                            color: MatCareTheme.blushPink,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              _resultsCenter == null ||
-                                      _resultsCenter == _nairobi
-                                  ? _t(
-                                      'Within 10 km of Nairobi. Use your location or move the map to search elsewhere.',
-                                      'Ndani ya kilomita 10 kutoka Nairobi. Tumia eneo lako au sogeza ramani kutafuta kwingine.',
-                                    )
-                                  : _t(
-                                      'Within 10 km of your selected area',
-                                      'Ndani ya kilomita 10 kutoka eneo ulilochagua',
-                                    ),
-                              style: TextStyle(
-                                color: MatCareTheme.mutedColor(context)
-                                    .withValues(alpha: 0.85),
-                                fontSize: 10.5,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.explore_outlined,
+                              size: 13,
+                              color: MatCareTheme.blushPink,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                _resultsCenter == null ||
+                                        _resultsCenter == _nairobi
+                                    ? _t(
+                                        'Within 10 km of Nairobi. Use your location or move the map to search elsewhere.',
+                                        'Ndani ya kilomita 10 kutoka Nairobi. Tumia eneo lako au sogeza ramani kutafuta kwingine.',
+                                      )
+                                    : _t(
+                                        'Within 10 km of your selected area',
+                                        'Ndani ya kilomita 10 kutoka eneo ulilochagua',
+                                      ),
+                                style: TextStyle(
+                                  color: MatCareTheme.mutedColor(context)
+                                      .withValues(alpha: 0.85),
+                                  fontSize: 10.5,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SegmentedButton<bool>(
+                    style: ButtonStyle(
+                      backgroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.selected)
+                            ? MatCareTheme.primaryPink.withValues(alpha: 0.22)
+                            : MatCareTheme.secondarySurfaceColor(context),
+                      ),
+                      foregroundColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.selected)
+                            ? MatCareTheme.white
+                            : MatCareTheme.mutedColor(context),
+                      ),
+                      side: WidgetStatePropertyAll(
+                        BorderSide(color: MatCareTheme.borderColor(context)),
+                      ),
+                    ),
+                    segments: [
+                      ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.map_outlined, size: 18),
+                        tooltip: _t('Map view', 'Mwonekano wa ramani'),
+                      ),
+                      ButtonSegment(
+                        value: false,
+                        icon: const Icon(Icons.list_alt, size: 18),
+                        tooltip: _t('List view', 'Mwonekano wa orodha'),
                       ),
                     ],
+                    selected: {_mapVisible},
+                    onSelectionChanged: (v) =>
+                        setState(() => _mapVisible = v.first),
                   ),
-                ),
-                const SizedBox(width: 8),
-                SegmentedButton<bool>(
-                  style: ButtonStyle(
-                    backgroundColor: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.selected)
-                          ? MatCareTheme.primaryPink.withValues(alpha: 0.22)
-                          : MatCareTheme.secondarySurfaceColor(context),
-                    ),
-                    foregroundColor: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.selected)
-                          ? MatCareTheme.white
-                          : MatCareTheme.mutedColor(context),
-                    ),
-                    side: WidgetStatePropertyAll(
-                      BorderSide(color: MatCareTheme.borderColor(context)),
-                    ),
-                  ),
-                  segments: [
-                    ButtonSegment(
-                      value: true,
-                      icon: const Icon(Icons.map_outlined, size: 18),
-                      tooltip: _t('Map view', 'Mwonekano wa ramani'),
-                    ),
-                    ButtonSegment(
-                      value: false,
-                      icon: const Icon(Icons.list_alt, size: 18),
-                      tooltip: _t('List view', 'Mwonekano wa orodha'),
-                    ),
-                  ],
-                  selected: {_mapVisible},
-                  onSelectionChanged: (v) =>
-                      setState(() => _mapVisible = v.first),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _t(
-                  'Facility directory only · not emergency dispatch. Tap SOS for urgent help.',
-                  'Orodha ya vituo vya afya pekee; si huduma ya dharura. Gusa SOS kupata msaada wa haraka.',
-                ),
-                style: TextStyle(
-                  color: MatCareTheme.mutedColor(context)
-                      .withValues(alpha: 0.8),
-                  fontSize: 10.5,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _t(
+                    'Facility directory only · not emergency dispatch. Tap SOS for urgent help.',
+                    'Orodha ya vituo vya afya pekee; si huduma ya dharura. Gusa SOS kupata msaada wa haraka.',
+                  ),
+                  style: TextStyle(
+                    color: MatCareTheme.mutedColor(context)
+                        .withValues(alpha: 0.8),
+                    fontSize: 10.5,
+                  ),
                 ),
               ),
             ),
-          ),
-          Expanded(child: _content()),
-        ],
+            Expanded(child: _content()),
+          ],
         ),
       ),
     ),
@@ -1110,7 +1110,10 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       value: CareFacilityType.doctor,
                       child: Row(
                         children: [
-                          Icon(_facilityIcon(CareFacilityType.doctor), size: 18),
+                          Icon(
+                            _facilityIcon(CareFacilityType.doctor),
+                            size: 18,
+                          ),
                           const SizedBox(width: 8),
                           Text(_t('Doctor', 'Daktari')),
                         ],
@@ -1258,8 +1261,9 @@ class _FindCareScreenState extends State<FindCareScreen> {
                           ? MatCareTheme.white
                           : MatCareTheme.textColor(context),
                       fontSize: 12.5,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                 ],

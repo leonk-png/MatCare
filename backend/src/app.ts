@@ -9,6 +9,7 @@ import { createHealthcareRoutes } from "./services/healthcare-api.js";
 import { createAiRoutes } from "./services/ai-api.js";
 import { createNotificationRoutes, sendFcm, type PushSender } from "./services/notifications-api.js";
 import { createMaternalHealthRoutes } from "./services/maternal-health-api.js";
+import { createPartnerRoutes } from "./services/partner-api.js";
 import { createSubscriptionRoutes, createSubscriptionWebhookRoute } from "./services/subscription-api.js";
 import type { StorageService } from "./services/storage.js";
 import type { Database, Variables } from "./types/context.js";
@@ -63,6 +64,7 @@ export function createApp(options: AppOptions = {}) {
   app.route("/api", createPrivateRoutes(resolvePrivateContext));
   app.route("/api", createAccountRoutes(resolvePrivateContext, storageFactory));
   app.route("/api", createMaternalHealthRoutes(resolvePrivateContext));
+  app.route("/api", createPartnerRoutes(resolvePrivateContext));
   app.route("/api", createSubscriptionRoutes());
 
   app.route("/api", createHealthRecordRoutes(resolvePrivateContext, storageFactory));

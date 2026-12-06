@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/cookie_consent_banner.dart';
 
 /// Full In-App Viewer for MatCare Legal Policies.
@@ -54,9 +55,12 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [_buildPrivacyTab(), _buildTermsTab(), _buildCookieTab()],
+      body: ResponsiveContent(
+        maxWidth: 760,
+        child: TabBarView(
+          controller: _tabController,
+          children: [_buildPrivacyTab(), _buildTermsTab(), _buildCookieTab()],
+        ),
       ),
     );
   }

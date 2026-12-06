@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../utils/responsive.dart';
 
 /// Shown when a build does not have a supported, configured account provider.
 class AuthUnavailableScreen extends StatelessWidget {
@@ -14,11 +15,13 @@ class AuthUnavailableScreen extends StatelessWidget {
     backgroundColor: MatCareTheme.background,
     body: SafeArea(
       child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(Responsive.pagePadding(context)),
+          child: ResponsiveContent(
+            maxWidth: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               const Icon(
                 Icons.lock_outline_rounded,
                 size: 44,
@@ -43,7 +46,8 @@ class AuthUnavailableScreen extends StatelessWidget {
                 ).pushNamedAndRemoveUntil('/health-onboarding', (_) => false),
                 child: const Text('Continue with on-device setup'),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

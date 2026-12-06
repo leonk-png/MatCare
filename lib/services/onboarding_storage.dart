@@ -14,6 +14,8 @@ class OnboardingStorage {
   static const String _kOnboardingCompleteKey = 'matcare_onboarding_complete';
   static const String _kProfileDraftKey = 'matcare_profile_draft';
   static const String _kJourneyChecklistKey = 'matcare_journey_checklist';
+  static const String _kLastUserIdKey = 'matcare_last_user_id';
+  static const String _kLastEmailKey = 'matcare_last_email';
 
   // ── Completion flag ─────────────────────────────────────────────────────
 
@@ -73,6 +75,36 @@ class OnboardingStorage {
   static Future<void> saveJourneyChecklist(Set<String> completedIds) async {
     final prefs = await SecureLocalPreferences.getInstance();
     await prefs.setStringList(_kJourneyChecklistKey, completedIds.toList());
+  }
+
+  // ── Last signed-in account metadata ─────────────────────────────────────
+
+  static Future<String?> getLastUserId() async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    return prefs.getString(_kLastUserIdKey);
+  }
+
+  static Future<void> setLastUserId(String? userId) async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    if (userId == null || userId.trim().isEmpty) {
+      await prefs.remove(_kLastUserIdKey);
+    } else {
+      await prefs.setString(_kLastUserIdKey, userId.trim());
+    }
+  }
+
+  static Future<String?> getLastEmail() async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    return prefs.getString(_kLastEmailKey);
+  }
+
+  static Future<void> setLastEmail(String? email) async {
+    final prefs = await SecureLocalPreferences.getInstance();
+    if (email == null || email.trim().isEmpty) {
+      await prefs.remove(_kLastEmailKey);
+    } else {
+      await prefs.setString(_kLastEmailKey, email.trim());
+    }
   }
 
   // ── JSON serialization ───────────────────────────────────────────────────

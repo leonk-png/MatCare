@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/onboarding_storage.dart';
 import '../services/clerk_auth_service.dart';
+import '../services/profile_sync_service.dart';
 import '../theme/app_theme.dart';
 
 /// Splash screen that reads the onboarding completion flag
@@ -32,7 +33,7 @@ class _SplashScreenState extends State<SplashScreen> {
           : null;
       final completedIntro = await OnboardingStorage.isOnboardingComplete();
       if (user != null) {
-        final profile = await OnboardingStorage.loadProfileDraft();
+        final profile = await ProfileSyncService.syncAfterAuth(user);
         route = profile.onboardingComplete ? '/home' : '/health-onboarding';
       } else if (completedIntro) {
         if (!ClerkAuthService.isAvailable) {
@@ -52,14 +53,16 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final logoSize = (MediaQuery.sizeOf(context).shortestSide * 0.55)
+        .clamp(180.0, 300.0);
     return Scaffold(
       backgroundColor: AppTheme.deepPlum,
       body: Center(
         child: _error == null
             ? Image.asset(
                 'logo.png',
-                width: 300,
-                height: 300,
+                width: logoSize,
+                height: logoSize,
                 semanticLabel: 'MatCare',
                 errorBuilder: (context, error, stackTrace) => Icon(
                   Icons.favorite_rounded,

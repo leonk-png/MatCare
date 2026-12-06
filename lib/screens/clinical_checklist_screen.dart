@@ -8,6 +8,7 @@ import '../models/prenatal_clinical_test.dart';
 import '../services/clinical_checklist_storage.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../utils/pregnancy_timeline.dart';
 import 'birth_plan_screen.dart';
 
@@ -206,10 +207,14 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -312,16 +317,22 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
                   );
                 }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  physics: const BouncingScrollPhysics(),
-                  itemCount: tests.length,
-                  itemBuilder: (ctx, index) {
-                    final test = tests[index];
-                    final isCompleted = _completedTestIds.contains(test.id);
-                    final isExpanded = _expandedTestIds.contains(test.id);
-                    return _buildTestCard(context, test, isCompleted, isExpanded);
-                  },
+                return ResponsiveContent(
+                  maxWidth: 820,
+                  child: ListView.builder(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.pagePadding(context),
+                      vertical: 12,
+                    ),
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: tests.length,
+                    itemBuilder: (ctx, index) {
+                      final test = tests[index];
+                      final isCompleted = _completedTestIds.contains(test.id);
+                      final isExpanded = _expandedTestIds.contains(test.id);
+                      return _buildTestCard(context, test, isCompleted, isExpanded);
+                    },
+                  ),
                 );
               },
             ),

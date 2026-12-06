@@ -1,6 +1,7 @@
 import { Hono, type Context as HonoContext } from "hono";
 import {
   bloodPressureSchema,
+  bloodSugarSchema,
   contractionLogSchema,
   kickCounterSchema,
   maternalHealthProfileSchema,
@@ -211,6 +212,29 @@ export function createMaternalHealthRoutes(resolve: (c: RequestContext) => Promi
       [userId, input.durationSeconds, input.intervalSeconds ?? null, input.recordedAt ?? null],
     );
     return success(c, result.rows[0], "Contraction logged", 201);
+  });
+
+  routes.get("/health/blood-sugar", async (c) => {
+    const { db, identity } = await resolve(c);
+    const userId = await resolveUserId(db, identity);
+    const result = await db.query(
+      "SELECT id, value_mg_dl, reading_context, recorded_at, created_at FROM blood_sugar_logs WHERE user_id = $1 ORDER BY recorded_at DESC LIMIT 100",
+      [userId],
+    );
+    return success(c, result.rows);
+  });
+
+  routes.post("/health/blood-sugar", async (c) => {
+    const { db, identity } = await resolve(c);
+    const input = await readJson(c, bloodSugarSchema);
+    const userId = await resolveUserId(db, identity);
+    const result = await db.query(
+      `INSERT INTO blood_sugar_logs (user_id, value_mg_dl, reading_context, recorded_at)
+       VALUES ($1, $2, $3, COALESCE($4::timestamptz, NOW()))
+       RETURNING id, value_mg_dl, reading_context, recorded_at, created_at`,
+      [userId, input.valueMgDl, input.readingContext, input.recordedAt ?? null],
+    );
+    return success(c, result.rows[0], "Blood sugar logged", 201);
   });
 
   return routes;

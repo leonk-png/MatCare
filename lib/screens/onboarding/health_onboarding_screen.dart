@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../utils/responsive.dart';
 import '../../models/maternal_profile.dart';
 import '../../services/onboarding_storage.dart';
+import '../../services/profile_sync_service.dart';
 import '../../widgets/onboarding_header.dart';
 import '../../widgets/matcare_widgets.dart';
 
@@ -115,9 +117,7 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
     });
 
     try {
-      final finalProfile = _profile.copyWith(onboardingComplete: true);
-      await OnboardingStorage.saveProfileDraft(finalProfile);
-      await OnboardingStorage.markOnboardingComplete();
+      await ProfileSyncService.saveCompletedOnboarding(_profile);
       if (!mounted) return;
       // Navigate to Home screen
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
@@ -149,8 +149,10 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
           gradient: MatCareTheme.subtleBackgroundGradient,
         ),
         child: SafeArea(
-          child: Column(
-            children: [
+          child: ResponsiveContent(
+            maxWidth: 640,
+            child: Column(
+              children: [
               // ── Header (Sticky) ──
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -234,6 +236,7 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),

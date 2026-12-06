@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models/postpartum_data.dart';
 import '../services/postpartum_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import 'epds_screening_screen.dart';
 
 /// Comprehensive Fourth Trimester / Postpartum Recovery and Newborn Tracking Dashboard.
@@ -520,9 +521,11 @@ class _PostpartumDashboardScreenState extends State<PostpartumDashboardScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: ResponsiveContent(
+        maxWidth: 820,
+        child: ListView(
+          padding: EdgeInsets.all(Responsive.pagePadding(context)),
+          children: [
           // Header Hero Banner
           Container(
             padding: const EdgeInsets.all(20),
@@ -718,6 +721,7 @@ class _PostpartumDashboardScreenState extends State<PostpartumDashboardScreen> {
                 )),
           ],
         ],
+        ),
       ),
     );
   }

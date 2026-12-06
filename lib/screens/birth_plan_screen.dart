@@ -7,6 +7,7 @@ import '../services/birth_plan_pdf_service.dart';
 import '../services/birth_plan_storage.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 
 /// Interactive Birth Plan Questionnaire and Preferences Builder.
 /// Allows expectant mothers to toggle labor, pain management, delivery,
@@ -187,14 +188,17 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> with SingleTickerProv
           : Column(
               children: [
                 Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildDetailsTab(surfaceColor, textColor, mutedColor, borderColor),
-                      _buildLaborPainTab(surfaceColor, textColor, mutedColor, borderColor),
-                      _buildDeliveryTab(surfaceColor, textColor, mutedColor, borderColor),
-                      _buildNewbornTab(surfaceColor, textColor, mutedColor, borderColor),
-                    ],
+                  child: ResponsiveContent(
+                    maxWidth: 820,
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildDetailsTab(surfaceColor, textColor, mutedColor, borderColor),
+                        _buildLaborPainTab(surfaceColor, textColor, mutedColor, borderColor),
+                        _buildDeliveryTab(surfaceColor, textColor, mutedColor, borderColor),
+                        _buildNewbornTab(surfaceColor, textColor, mutedColor, borderColor),
+                      ],
+                    ),
                   ),
                 ),
                 _buildBottomBar(surfaceColor, borderColor),

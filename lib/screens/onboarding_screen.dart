@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/clerk_auth_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../widgets/onboarding_indicator.dart';
 import '../widgets/onboarding_page_content.dart';
 
@@ -98,69 +99,71 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
           // ── Layer 4: Fixed content (logo + indicators + text) ──────
           SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return Column(
-                  children: [
-                    // Header bar with Logo
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20.0,
-                        vertical: 8.0,
-                      ),
-                      child: Center(child: _MatCareLogo()),
+            child: ResponsiveContent(
+              maxWidth: 560,
+              child: Column(
+                children: [
+                  // Header bar with Logo
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.pagePadding(context),
+                      vertical: 8.0,
                     ),
+                    child: Center(child: _MatCareLogo()),
+                  ),
 
-                    // Flexible spacer — pushes content to bottom
-                    const Spacer(),
+                  // Flexible spacer — pushes content to bottom
+                  const Spacer(),
 
-                    // Indicators + content in bottom section
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Pagination indicators
-                          OnboardingIndicator(
-                            pageCount: _pageCount,
-                            currentPage: _currentPage,
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Animated page content transition
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 250),
-                            switchInCurve: Curves.easeIn,
-                            switchOutCurve: Curves.easeOut,
-                            transitionBuilder: (child, animation) {
-                              return FadeTransition(
-                                opacity: animation,
-                                child: child,
-                              );
-                            },
-                            child: OnboardingPageContent(
-                              key: ValueKey<int>(_currentPage),
-                              data: kOnboardingPages[_currentPage],
-                              pageIndex: _currentPage,
-                              totalPages: _pageCount,
-                              onPrimaryAction: _onPrimaryAction,
-                              onSignIn: ClerkAuthService.isAvailable
-                                  ? () =>
-                                        Navigator.of(context)
-                                            .pushNamed('/login')
-                                  : null,
-                            ),
-                          ),
-                        ],
-                      ),
+                  // Indicators + content in bottom section
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: Responsive.pagePadding(context),
                     ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Pagination indicators
+                        OnboardingIndicator(
+                          pageCount: _pageCount,
+                          currentPage: _currentPage,
+                        ),
+                        SizedBox(
+                          height: Responsive.isSmallMobile(context) ? 14 : 20,
+                        ),
 
-                    // Bottom safe-area padding
-                    const SizedBox(height: 16),
-                  ],
-                );
-              },
+                        // Animated page content transition
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          switchInCurve: Curves.easeIn,
+                          switchOutCurve: Curves.easeOut,
+                          transitionBuilder: (child, animation) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            );
+                          },
+                          child: OnboardingPageContent(
+                            key: ValueKey<int>(_currentPage),
+                            data: kOnboardingPages[_currentPage],
+                            pageIndex: _currentPage,
+                            totalPages: _pageCount,
+                            onPrimaryAction: _onPrimaryAction,
+                            onSignIn: ClerkAuthService.isAvailable
+                                ? () =>
+                                      Navigator.of(context).pushNamed('/login')
+                                : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Bottom safe-area padding
+                  const SizedBox(height: 16),
+                ],
+              ),
             ),
           ),
         ],
@@ -175,12 +178,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 class _MatCareLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final logoSize = (MediaQuery.sizeOf(context).shortestSide * 0.32)
+        .clamp(96.0, 200.0);
     return Column(
       children: [
         Image.asset(
           'logo.png',
-          width: 200,
-          height: 200,
+          width: logoSize,
+          height: logoSize,
           fit: BoxFit.contain,
           semanticLabel: 'MatCare logo',
           errorBuilder: (context, error, stackTrace) =>

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../services/clerk_auth_service.dart';
 import '../../services/matcare_notification_service.dart';
+import '../../services/onboarding_storage.dart';
+import '../../services/profile_sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/matcare_widgets.dart' show GoogleBrandMark;
 
@@ -24,6 +26,24 @@ class _SignInScreenState extends State<SignInScreen> {
   String? _verificationIdentifier;
   String? _socialBusyProvider;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedEmail();
+  }
+
+  Future<void> _loadSavedEmail() async {
+    try {
+      final savedEmail = await OnboardingStorage.getLastEmail();
+      if (mounted &&
+          savedEmail != null &&
+          savedEmail.isNotEmpty &&
+          _emailController.text.isEmpty) {
+        _emailController.text = savedEmail;
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -51,6 +71,7 @@ class _SignInScreenState extends State<SignInScreen> {
       if (current == null) {
         throw StateError('Could not restore the signed-in session.');
       }
+      final syncedProfile = await ProfileSyncService.syncAfterAuth(current);
       try {
         await MatCareNotificationService.instance.syncDeviceToken();
       } catch (error) {
@@ -63,7 +84,7 @@ class _SignInScreenState extends State<SignInScreen> {
           : null;
       final target = (redirectTo != null && redirectTo.isNotEmpty)
           ? redirectTo
-          : '/home';
+          : (syncedProfile.onboardingComplete ? '/home' : '/health-onboarding');
       Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;
@@ -110,6 +131,7 @@ class _SignInScreenState extends State<SignInScreen> {
       if (current == null) {
         throw StateError('Could not restore the signed-in session.');
       }
+      final syncedProfile = await ProfileSyncService.syncAfterAuth(current);
       try {
         await MatCareNotificationService.instance.syncDeviceToken();
       } catch (error) {
@@ -122,7 +144,7 @@ class _SignInScreenState extends State<SignInScreen> {
           : null;
       final target = (redirectTo != null && redirectTo.isNotEmpty)
           ? redirectTo
-          : '/home';
+          : (syncedProfile.onboardingComplete ? '/home' : '/health-onboarding');
       Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/food_safety_database.dart';
 import '../models/food_safety.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import 'ai_care_screen.dart';
 
 /// Dedicated pregnancy food safety guide and ingredient lookup tool.
@@ -90,8 +91,10 @@ class _FoodSafetyLookupScreenState extends State<FoodSafetyLookupScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
+      body: ResponsiveContent(
+        maxWidth: 820,
+        child: Column(
+          children: [
           // Search & Filters Header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -251,6 +254,7 @@ class _FoodSafetyLookupScreenState extends State<FoodSafetyLookupScreen> {
                   ),
           ),
         ],
+        ),
       ),
     );
   }

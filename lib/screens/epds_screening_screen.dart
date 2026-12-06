@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/postpartum_data.dart';
 import '../services/postpartum_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 
 /// Interactive clinical assessment for the Edinburgh Postnatal Depression Scale (EPDS).
 /// 10 standardized questions with immediate clinical guidance and self-harm safeguards.
@@ -76,9 +77,12 @@ class _EpdsScreeningScreenState extends State<EpdsScreeningScreen> {
         elevation: 0,
         backgroundColor: surfaceColor,
       ),
-      body: _isSubmitted && _latestAssessment != null
-          ? _buildResultsView(_latestAssessment!, surfaceColor, textColor, mutedColor, borderColor)
-          : _buildQuestionsView(surfaceColor, textColor, mutedColor, borderColor),
+      body: ResponsiveContent(
+        maxWidth: 760,
+        child: _isSubmitted && _latestAssessment != null
+            ? _buildResultsView(_latestAssessment!, surfaceColor, textColor, mutedColor, borderColor)
+            : _buildQuestionsView(surfaceColor, textColor, mutedColor, borderColor),
+      ),
     );
   }
 

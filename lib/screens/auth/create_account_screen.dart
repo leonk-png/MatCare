@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../services/clerk_auth_service.dart';
+import '../../services/onboarding_storage.dart';
+import '../../services/profile_sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/matcare_widgets.dart' show GoogleBrandMark;
 
@@ -58,13 +60,22 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         });
         return;
       }
+      final synced = await ProfileSyncService.syncAfterAuth(current);
+      final enteredName = _nameController.text.trim();
+      if (enteredName.isNotEmpty &&
+          (synced.userName == null || synced.userName!.trim().isEmpty)) {
+        await OnboardingStorage.saveProfileDraft(
+          synced.copyWith(userName: enteredName),
+        );
+      }
+      if (!mounted) return;
       final args = ModalRoute.of(context)?.settings.arguments;
       final redirectTo = (args is Map<String, dynamic>)
           ? args['redirectTo'] as String?
           : null;
       final target = (redirectTo != null && redirectTo.isNotEmpty)
           ? redirectTo
-          : '/health-onboarding';
+          : (synced.onboardingComplete ? '/home' : '/health-onboarding');
       Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
     } catch (error) {
       if (!mounted) return;
@@ -88,15 +99,30 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     });
     try {
       await _auth.verifySignUp(_verificationCodeController.text);
+      final current = await _auth.currentUser();
+      var target = '/health-onboarding';
+      if (current != null) {
+        final synced = await ProfileSyncService.syncAfterAuth(current);
+        final enteredName = _nameController.text.trim();
+        if (enteredName.isNotEmpty &&
+            (synced.userName == null || synced.userName!.trim().isEmpty)) {
+          await OnboardingStorage.saveProfileDraft(
+            synced.copyWith(userName: enteredName),
+          );
+        }
+        if (synced.onboardingComplete) {
+          target = '/home';
+        }
+      }
       if (!mounted) return;
       final args = ModalRoute.of(context)?.settings.arguments;
       final redirectTo = (args is Map<String, dynamic>)
           ? args['redirectTo'] as String?
           : null;
-      final target = (redirectTo != null && redirectTo.isNotEmpty)
+      final finalTarget = (redirectTo != null && redirectTo.isNotEmpty)
           ? redirectTo
-          : '/health-onboarding';
-      Navigator.of(context).pushNamedAndRemoveUntil(target, (_) => false);
+          : target;
+      Navigator.of(context).pushNamedAndRemoveUntil(finalTarget, (_) => false);
     } catch (error) {
       if (!mounted) return;
       setState(() {

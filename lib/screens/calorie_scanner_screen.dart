@@ -11,6 +11,7 @@ import '../services/food_scanner_service.dart';
 import '../services/nutrition_storage.dart';
 import '../services/onboarding_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import '../utils/pregnancy_timeline.dart';
 import 'food_safety_lookup_screen.dart';
 
@@ -63,10 +64,13 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
       }
     } catch (_) {}
 
-    final dynamicTrimesterCal = NutritionStorage.calculateTrimesterCalorieTarget(week);
+    final dynamicTrimesterCal =
+        NutritionStorage.calculateTrimesterCalorieTarget(week);
     final calGoal = await NutritionStorage.getCalorieGoal();
     // Default to dynamic trimester calculation if goal hasn't been manually overridden
-    final effectiveCalGoal = calGoal == NutritionStorage.defaultCaloriesGoal ? dynamicTrimesterCal : calGoal;
+    final effectiveCalGoal = calGoal == NutritionStorage.defaultCaloriesGoal
+        ? dynamicTrimesterCal
+        : calGoal;
 
     final pGoal = await NutritionStorage.getProteinGoal();
     final cGoal = await NutritionStorage.getCarbsGoal();
@@ -90,10 +94,13 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
       _meals.fold(0.0, (acc, item) => acc + item.protein);
   double get _totalCarbs => _meals.fold(0.0, (acc, item) => acc + item.carbs);
   double get _totalFat => _meals.fold(0.0, (acc, item) => acc + item.fat);
-  double get _totalFolate => _meals.fold(0.0, (acc, item) => acc + item.folateMcg);
+  double get _totalFolate =>
+      _meals.fold(0.0, (acc, item) => acc + item.folateMcg);
   double get _totalIron => _meals.fold(0.0, (acc, item) => acc + item.ironMg);
-  double get _totalCalcium => _meals.fold(0.0, (acc, item) => acc + item.calciumMg);
-  double get _totalCholine => _meals.fold(0.0, (acc, item) => acc + item.cholineMg);
+  double get _totalCalcium =>
+      _meals.fold(0.0, (acc, item) => acc + item.calciumMg);
+  double get _totalCholine =>
+      _meals.fold(0.0, (acc, item) => acc + item.cholineMg);
   double get _totalDha => _meals.fold(0.0, (acc, item) => acc + item.dhaMg);
 
   void _openFoodSafetyGuide([String? query]) {
@@ -280,13 +287,21 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                                   ),
                                   onChanged: (val) {
                                     final trimmed = val.trim();
-                                    final dbMatch = FoodSafetyDatabase.matchByName(trimmed);
+                                    final dbMatch =
+                                        FoodSafetyDatabase.matchByName(trimmed);
                                     setModalState(() {
                                       currentItem = currentItem.copyWith(
                                         name: trimmed,
-                                        safetyStatus: dbMatch?.status ?? currentItem.safetyStatus,
-                                        safetyReason: dbMatch?.summary ?? currentItem.safetyReason,
-                                        safetyRecommendation: dbMatch?.safeAlternativeOrPreparation ?? currentItem.safetyRecommendation,
+                                        safetyStatus:
+                                            dbMatch?.status ??
+                                            currentItem.safetyStatus,
+                                        safetyReason:
+                                            dbMatch?.summary ??
+                                            currentItem.safetyReason,
+                                        safetyRecommendation:
+                                            dbMatch
+                                                ?.safeAlternativeOrPreparation ??
+                                            currentItem.safetyRecommendation,
                                       );
                                     });
                                   },
@@ -324,7 +339,8 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                         status: currentItem.safetyStatus,
                         reason: currentItem.safetyReason,
                         recommendation: currentItem.safetyRecommendation,
-                        onOpenGuide: () => _openFoodSafetyGuide(currentItem.name),
+                        onOpenGuide: () =>
+                            _openFoodSafetyGuide(currentItem.name),
                       ),
                       const SizedBox(height: 16),
                       // Portion size adjustment
@@ -642,8 +658,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   fat: double.tryParse(fatCtrl.text.trim()) ?? 0.0,
                   mealType: mealType,
                   safetyStatus: dbMatch?.status ?? FoodSafetyStatus.safe,
-                  safetyReason: dbMatch?.summary ??
-                      'Safe when freshly prepared, thoroughly cooked, and handled hygienically.',
+                  safetyReason: dbMatch?.summary ?? 'Safe when freshly prepared, thoroughly cooked, and handled hygienically.',
                   safetyRecommendation: dbMatch?.safeAlternativeOrPreparation,
                   timestamp: _selectedDate,
                 );
@@ -863,15 +878,30 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   runSpacing: 6,
                   children: [
                     if (meal.folateMcg > 0)
-                      _buildMicroChip('Folate: ${meal.folateMcg.toStringAsFixed(0)} mcg', Colors.teal),
+                      _buildMicroChip(
+                        'Folate: ${meal.folateMcg.toStringAsFixed(0)} mcg',
+                        Colors.teal,
+                      ),
                     if (meal.ironMg > 0)
-                      _buildMicroChip('Iron: ${meal.ironMg.toStringAsFixed(1)} mg', const Color(0xFFC62828)),
+                      _buildMicroChip(
+                        'Iron: ${meal.ironMg.toStringAsFixed(1)} mg',
+                        const Color(0xFFC62828),
+                      ),
                     if (meal.calciumMg > 0)
-                      _buildMicroChip('Calcium: ${meal.calciumMg.toStringAsFixed(0)} mg', const Color(0xFF1565C0)),
+                      _buildMicroChip(
+                        'Calcium: ${meal.calciumMg.toStringAsFixed(0)} mg',
+                        const Color(0xFF1565C0),
+                      ),
                     if (meal.cholineMg > 0)
-                      _buildMicroChip('Choline: ${meal.cholineMg.toStringAsFixed(0)} mg', const Color(0xFF6A1B9A)),
+                      _buildMicroChip(
+                        'Choline: ${meal.cholineMg.toStringAsFixed(0)} mg',
+                        const Color(0xFF6A1B9A),
+                      ),
                     if (meal.dhaMg > 0)
-                      _buildMicroChip('DHA: ${meal.dhaMg.toStringAsFixed(0)} mg', const Color(0xFFE65100)),
+                      _buildMicroChip(
+                        'DHA: ${meal.dhaMg.toStringAsFixed(0)} mg',
+                        const Color(0xFFE65100),
+                      ),
                   ],
                 ),
               ],
@@ -881,9 +911,12 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                 Builder(
                   builder: (bCtx) {
                     final dbMatch = FoodSafetyDatabase.matchByName(meal.name);
-                    final effectiveStatus = meal.safetyStatus ?? dbMatch?.status;
-                    final effectiveReason = meal.safetyReason ?? dbMatch?.summary;
-                    final effectiveRec = meal.safetyRecommendation ??
+                    final effectiveStatus =
+                        meal.safetyStatus ?? dbMatch?.status;
+                    final effectiveReason =
+                        meal.safetyReason ?? dbMatch?.summary;
+                    final effectiveRec =
+                        meal.safetyRecommendation ??
                         dbMatch?.safeAlternativeOrPreparation;
                     return _buildSafetyBanner(
                       context: context,
@@ -1067,63 +1100,69 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
           : RefreshIndicator(
               onRefresh: _loadData,
               color: MatCareTheme.primaryPink,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Pregnancy Food Safety Quick Guide Banner
-                    _buildFoodSafetyQuickBanner(),
-                    const SizedBox(height: 14),
-                    // Calendar Week Strip
-                    _buildWeekCalendarStrip(),
-                    const SizedBox(height: 18),
-                    // Daily Calorie & Macro Tracker Card
-                    _buildDailyTrackerCard(),
-                    const SizedBox(height: 14),
-                    // Maternal Micronutrients Card (Folate, Iron, Calcium, Choline, DHA)
-                    _buildMaternalMicronutrientsCard(),
-                    const SizedBox(height: 18),
-                    // Section Title: Meals
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Meals for ${DateFormat('EEE, MMM d').format(_selectedDate)}',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: MatCareTheme.textColor(context),
+              child: ResponsiveContent(
+                maxWidth: 820,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Responsive.pagePadding(context),
+                    vertical: 12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Pregnancy Food Safety Quick Guide Banner
+                      _buildFoodSafetyQuickBanner(),
+                      const SizedBox(height: 14),
+                      // Calendar Week Strip
+                      _buildWeekCalendarStrip(),
+                      const SizedBox(height: 18),
+                      // Daily Calorie & Macro Tracker Card
+                      _buildDailyTrackerCard(),
+                      const SizedBox(height: 14),
+                      // Maternal Micronutrients Card (Folate, Iron, Calcium, Choline, DHA)
+                      _buildMaternalMicronutrientsCard(),
+                      const SizedBox(height: 18),
+                      // Section Title: Meals
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Meals for ${DateFormat('EEE, MMM d').format(_selectedDate)}',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: MatCareTheme.textColor(context),
+                            ),
                           ),
-                        ),
-                        TextButton.icon(
-                          onPressed: _showManualAddDialog,
-                          icon: const Icon(Icons.add, size: 16),
-                          label: const Text('Add Manually'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // Meals List
-                    if (_meals.isEmpty)
-                      _buildEmptyState()
-                    else
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _meals.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (ctx, idx) {
-                          final meal = _meals[idx];
-                          return _buildMealTile(meal);
-                        },
+                          TextButton.icon(
+                            onPressed: _showManualAddDialog,
+                            icon: const Icon(Icons.add, size: 16),
+                            label: const Text('Add Manually'),
+                          ),
+                        ],
                       ),
-                    const SizedBox(height: 90), // Spacing for floating buttons
-                  ],
+                      const SizedBox(height: 8),
+                      // Meals List
+                      if (_meals.isEmpty)
+                        _buildEmptyState()
+                      else
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: _meals.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (ctx, idx) {
+                            final meal = _meals[idx];
+                            return _buildMealTile(meal);
+                          },
+                        ),
+                      const SizedBox(
+                        height: 90,
+                      ), // Spacing for floating buttons
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1278,7 +1317,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
     final proteinFraction = (_totalProtein / _proteinGoal).clamp(0.0, 1.0);
     final carbsFraction = (_totalCarbs / _carbsGoal).clamp(0.0, 1.0);
     final fatFraction = (_totalFat / _fatGoal).clamp(0.0, 1.0);
-    final nourishmentLabel = NutritionStorage.getTrimesterNourishmentLabel(_pregnancyWeek);
+    final nourishmentLabel = NutritionStorage.getTrimesterNourishmentLabel(
+      _pregnancyWeek,
+    );
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1699,8 +1740,8 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
   }
 
   Widget _buildMealTile(FoodItem meal) {
-    final effectiveSafety = meal.safetyStatus ??
-        FoodSafetyDatabase.matchByName(meal.name)?.status;
+    final effectiveSafety =
+        meal.safetyStatus ?? FoodSafetyDatabase.matchByName(meal.name)?.status;
 
     return Material(
       color: Colors.transparent,
@@ -1774,7 +1815,9 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: effectiveSafety.badgeBackgroundColor(context),
+                              color: effectiveSafety.badgeBackgroundColor(
+                                context,
+                              ),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
@@ -1987,7 +2030,8 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: MatCareTheme.textColor(context).withValues(alpha: 0.85),
+                      color: MatCareTheme.textColor(context)
+                          .withValues(alpha: 0.85),
                     ),
                   ),
                 ),
@@ -1999,5 +2043,3 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
     );
   }
 }
-
- 
