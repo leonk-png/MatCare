@@ -127,7 +127,7 @@ void main() {
   });
 
   group('PolicyViewerScreen', () {
-    testWidgets('renders Privacy Policy tab with on-device callout', (
+    testWidgets('renders Privacy Policy tab with storage disclosure', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -137,7 +137,7 @@ void main() {
 
       expect(find.text('Legal & Policies'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
-      expect(find.text('On-Device Privacy Architecture'), findsOneWidget);
+      expect(find.text('Privacy and storage'), findsOneWidget);
 
       // Scroll to the medical disclaimer callout
       final disclaimerFinder = find.textContaining('Medical Disclaimer');

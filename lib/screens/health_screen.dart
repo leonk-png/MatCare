@@ -340,99 +340,102 @@ class _HealthScreenState extends State<HealthScreen>
                           28,
                         ),
                         sliver: SliverList(
-                        delegate: SliverChildListDelegate([
-                          _buildHeader(),
-                          if (widget.isOffline) ...[
-                            const SizedBox(height: 14),
-                            _offlineBanner(),
-                          ],
-                          const SizedBox(height: 20),
-                          _todayCard(),
-                          const SizedBox(height: 24),
-                          _sectionHeading(
-                            l10n.text('Quick tools', 'Zana za haraka'),
-                            l10n.text(
-                              'Small check-ins make a difference',
-                              'Kufuatilia afya yako mara kwa mara husaidia',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _quickTools(latePregnancy),
-                          const SizedBox(height: 24),
-                          _sectionHeading(
-                            l10n.text('Your care team', 'Watoa huduma wako'),
-                            l10n.text(
-                              'People supporting your pregnancy',
-                              'Wanaokusaidia katika safari ya ujauzito',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _doctorCard(),
-                          const SizedBox(height: 24),
-                          _sectionHeading(
-                            l10n.text(
-                              'Pregnancy memories',
-                              'Kumbukumbu za ujauzito',
-                            ),
-                            l10n.text(
-                              'A private diary and bump photo gallery',
-                              'Shajara ya faragha na picha za safari yako',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _pregnancyDiaryCard(),
-                          const SizedBox(height: 12),
-                          _bumpGalleryCard(),
-                          const SizedBox(height: 24),
-                          _sectionHeading(
-                            l10n.text('Health management', 'Usimamizi wa afya'),
-                            l10n.text(
-                              'Your records, all in one place',
-                              'Rekodi zako za afya, sehemu moja',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _appointmentsCard(),
-                          const SizedBox(height: 12),
-                          _medicationCard(),
-                          const SizedBox(height: 12),
-                          _trackerCard(),
-                          const SizedBox(height: 12),
-                          _medicalDocumentsCard(),
-                          const SizedBox(height: 24),
-                          _sectionHeading(
-                            l10n.text(
-                              'Preparation & support',
-                              'Maandalizi na usaidizi',
-                            ),
-                            l10n.text(
-                              'Feel ready for what comes next',
-                              'Jiandae kwa hatua zinazofuata',
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          _birthPrepCard(latePregnancy),
-                          const SizedBox(height: 12),
-                          _postpartumCard(),
-                          const SizedBox(height: 20),
-                          Center(
-                            child: Text(
-                              _t(
-                                'MatCare guidance supports — but does not replace — care from a qualified clinician.',
-                                'Mwongozo wa MatCare unaunga mkono huduma za afya, lakini hauchukui nafasi ya ushauri wa mtaalamu wa afya.',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: _muted,
-                                fontSize: 11,
-                                height: 1.5,
+                          delegate: SliverChildListDelegate([
+                            _buildHeader(),
+                            if (widget.isOffline) ...[
+                              const SizedBox(height: 14),
+                              _offlineBanner(),
+                            ],
+                            const SizedBox(height: 20),
+                            _todayCard(),
+                            const SizedBox(height: 24),
+                            _sectionHeading(
+                              l10n.text('Quick tools', 'Zana za haraka'),
+                              l10n.text(
+                                'Small check-ins make a difference',
+                                'Kufuatilia afya yako mara kwa mara husaidia',
                               ),
                             ),
-                          ),
-                        ]),
+                            const SizedBox(height: 12),
+                            _quickTools(latePregnancy),
+                            const SizedBox(height: 24),
+                            _sectionHeading(
+                              l10n.text('Your care team', 'Watoa huduma wako'),
+                              l10n.text(
+                                'People supporting your pregnancy',
+                                'Wanaokusaidia katika safari ya ujauzito',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _doctorCard(),
+                            const SizedBox(height: 24),
+                            _sectionHeading(
+                              l10n.text(
+                                'Pregnancy memories',
+                                'Kumbukumbu za ujauzito',
+                              ),
+                              l10n.text(
+                                'A private diary and bump photo gallery',
+                                'Shajara ya faragha na picha za safari yako',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _pregnancyDiaryCard(),
+                            const SizedBox(height: 12),
+                            _bumpGalleryCard(),
+                            const SizedBox(height: 24),
+                            _sectionHeading(
+                              l10n.text(
+                                'Health management',
+                                'Usimamizi wa afya',
+                              ),
+                              l10n.text(
+                                'Your records, all in one place',
+                                'Rekodi zako za afya, sehemu moja',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _appointmentsCard(),
+                            const SizedBox(height: 12),
+                            _medicationCard(),
+                            const SizedBox(height: 12),
+                            _trackerCard(),
+                            const SizedBox(height: 12),
+                            _medicalDocumentsCard(),
+                            const SizedBox(height: 24),
+                            _sectionHeading(
+                              l10n.text(
+                                'Preparation & support',
+                                'Maandalizi na usaidizi',
+                              ),
+                              l10n.text(
+                                'Feel ready for what comes next',
+                                'Jiandae kwa hatua zinazofuata',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _birthPrepCard(latePregnancy),
+                            const SizedBox(height: 12),
+                            _postpartumCard(),
+                            const SizedBox(height: 20),
+                            Center(
+                              child: Text(
+                                _t(
+                                  'MatCare guidance supports — but does not replace — care from a qualified clinician.',
+                                  'Mwongozo wa MatCare unaunga mkono huduma za afya, lakini hauchukui nafasi ya ushauri wa mtaalamu wa afya.',
+                                ),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: _muted,
+                                  fontSize: 11,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ]),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
                   ),
                 ),
               ),
@@ -1242,20 +1245,20 @@ class _HealthScreenState extends State<HealthScreen>
           child: SizedBox(
             width: double.maxFinite,
             child: TextField(
-            controller: controller,
-            autofocus: true,
-            minLines: 5,
-            maxLines: 9,
-            maxLength: 4000,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: _t(
-                'What would you like to remember today?',
-                'Ungependa kukumbuka nini kuhusu leo?',
+              controller: controller,
+              autofocus: true,
+              minLines: 5,
+              maxLines: 9,
+              maxLength: 4000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                hintText: _t(
+                  'What would you like to remember today?',
+                  'Ungependa kukumbuka nini kuhusu leo?',
+                ),
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
               ),
-              alignLabelWithHint: true,
-              border: OutlineInputBorder(),
-            ),
             ),
           ),
         ),
@@ -1615,10 +1618,11 @@ class _HealthScreenState extends State<HealthScreen>
               TextButton(
                 onPressed: () {
                   final now = DateTime.now();
-                  final upcoming = _savedAppointments
-                      .where((a) => !a.dateTime.isBefore(now))
-                      .toList()
-                    ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+                  final upcoming =
+                      _savedAppointments
+                          .where((a) => !a.dateTime.isBefore(now))
+                          .toList()
+                        ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
                   final nextVisit = upcoming.isNotEmpty
                       ? upcoming.first
                       : _savedAppointments.first;
@@ -2025,7 +2029,11 @@ class _HealthScreenState extends State<HealthScreen>
         else ...[
           Text(
             _latestWeight!.display,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: MatCareTheme.textColor(context),
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -2080,7 +2088,11 @@ class _HealthScreenState extends State<HealthScreen>
         else ...[
           Text(
             _latestMood!.mood,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: MatCareTheme.textColor(context),
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -2109,7 +2121,13 @@ class _HealthScreenState extends State<HealthScreen>
           children: _latestSymptoms!.symptoms
               .map(
                 (s) => Chip(
-                  label: Text(s, style: const TextStyle(fontSize: 11)),
+                  label: Text(
+                    s,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: MatCareTheme.textColor(context),
+                    ),
+                  ),
                   backgroundColor: _softPink.withValues(alpha: 0.15),
                   side: BorderSide(color: _softPink.withValues(alpha: 0.4)),
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -2129,7 +2147,11 @@ class _HealthScreenState extends State<HealthScreen>
         SizedBox(height: 7),
         Text(
           title,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+            color: MatCareTheme.textColor(context),
+          ),
         ),
         SizedBox(height: 3),
         Text(
@@ -3209,12 +3231,16 @@ class _HealthScreenState extends State<HealthScreen>
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: _surface,
-          title: const Text('Record weight'),
+          title: Text(
+            'Record weight',
+            style: TextStyle(color: MatCareTheme.textColor(context)),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: controller,
+                style: TextStyle(color: MatCareTheme.textColor(context)),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -3222,6 +3248,10 @@ class _HealthScreenState extends State<HealthScreen>
                 decoration: InputDecoration(
                   labelText: 'Weight ($selectedUnit)',
                   hintText: selectedUnit == 'kg' ? 'e.g. 68.5' : 'e.g. 150.0',
+                  hintStyle: TextStyle(color: MatCareTheme.mutedColor(context)),
+                  labelStyle: TextStyle(
+                    color: MatCareTheme.mutedColor(context),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -3294,12 +3324,13 @@ class _HealthScreenState extends State<HealthScreen>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'How are you feeling?',
             style: TextStyle(
               fontSize: 21,
               fontWeight: FontWeight.bold,
               fontFamily: 'Georgia',
+              color: MatCareTheme.textColor(context),
             ),
           ),
           const SizedBox(height: 14),
@@ -3317,7 +3348,10 @@ class _HealthScreenState extends State<HealthScreen>
                 '✨ Energized',
               ])
                 ActionChip(
-                  label: Text(mood),
+                  label: Text(
+                    mood,
+                    style: TextStyle(color: MatCareTheme.textColor(context)),
+                  ),
                   backgroundColor: _latestMood?.mood == mood
                       ? _softPink.withValues(alpha: 0.25)
                       : _background,
@@ -3391,12 +3425,13 @@ class _HealthScreenState extends State<HealthScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Log symptoms today',
                 style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Georgia',
+                  color: MatCareTheme.textColor(context),
                 ),
               ),
               const SizedBox(height: 6),
@@ -3411,7 +3446,10 @@ class _HealthScreenState extends State<HealthScreen>
                 children: commonSymptoms.map((symptom) {
                   final active = selected.contains(symptom);
                   return FilterChip(
-                    label: Text(symptom),
+                    label: Text(
+                      symptom,
+                      style: TextStyle(color: MatCareTheme.textColor(context)),
+                    ),
                     selected: active,
                     selectedColor: _softPink.withValues(alpha: 0.25),
                     backgroundColor: _background,
@@ -4074,7 +4112,8 @@ class _HealthScreenState extends State<HealthScreen>
                           final duration = contractionDuration;
                           contractionDuration = 0;
 
-                          final startedAt = contractionStartTime ?? DateTime.now();
+                          final startedAt =
+                              contractionStartTime ?? DateTime.now();
                           int? interval;
                           if (_contractions.isNotEmpty) {
                             interval = startedAt

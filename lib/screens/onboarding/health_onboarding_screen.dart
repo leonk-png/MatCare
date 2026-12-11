@@ -30,6 +30,7 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
   int _currentStepIndex = 0; // 0-based: 0 to 7
   static const int _totalSteps = 8;
   bool _saving = false;
+  bool _loadingProfile = true;
 
   late MaternalProfile _profile;
 
@@ -52,11 +53,21 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
   }
 
   Future<void> _loadSavedDraft() async {
-    final draft = await OnboardingStorage.loadProfileDraft();
-    if (mounted) {
-      setState(() {
-        _profile = draft;
-      });
+    try {
+      final draft = await OnboardingStorage.loadProfileDraft();
+      if (mounted) {
+        setState(() {
+          _profile = draft;
+        });
+      }
+    } catch (_) {
+      // Continue with an empty profile if local storage is unavailable.
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loadingProfile = false;
+        });
+      }
     }
   }
 
@@ -88,6 +99,7 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
   }
 
   void _onSkip() {
+    if (_loadingProfile || _saving) return;
     if (_currentStepIndex < _totalSteps - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
@@ -100,6 +112,7 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
   }
 
   void _onContinue() {
+    if (_loadingProfile || _saving) return;
     if (_currentStepIndex < _totalSteps - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
@@ -121,11 +134,14 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
       if (!mounted) return;
       // Navigate to Home screen
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to save profile: $e'),
+          content: const Text(
+            'Your profile is saved on this device, but account sync failed. '
+            'Check your connection and try finishing onboarding again.',
+          ),
           backgroundColor: MatCareTheme.emergency,
         ),
       );
@@ -153,89 +169,97 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
             maxWidth: 640,
             child: Column(
               children: [
-              // ── Header (Sticky) ──
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20.0,
-                  vertical: 8.0,
-                ),
-                child: OnboardingHeader(
-                  currentStep: _currentStepIndex + 1,
-                  totalSteps: _totalSteps,
-                  onBack: _onBack,
-                  onSkip: _onSkip,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // ── Step Title (Sticky across steps) ──
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OnboardingHeading(
-                    firstLine: heading[0],
-                    secondLine: heading[1],
+                // ── Header (Sticky) ──
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20.0,
+                    vertical: 8.0,
+                  ),
+                  child: OnboardingHeader(
+                    currentStep: _currentStepIndex + 1,
+                    totalSteps: _totalSteps,
+                    onBack: _onBack,
+                    onSkip: _onSkip,
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-              // ── PageView for Steps ──
-              Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  physics: const BouncingScrollPhysics(),
-                  onPageChanged: (index) {
-                    setState(() {
-                      _currentStepIndex = index;
-                    });
-                  },
-                  children: [
-                    PregnancyTimelineStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
+                // ── Step Title (Sticky across steps) ──
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OnboardingHeading(
+                      firstLine: heading[0],
+                      secondLine: heading[1],
                     ),
-                    ConditionsStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
-                    ),
-                    AllergiesStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
-                    ),
-                    HeightStep(profile: _profile, onChanged: _onProfileUpdated),
-                    WeightStep(profile: _profile, onChanged: _onProfileUpdated),
-                    BloodTypeStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
-                    ),
-                    EmergencyContactStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
-                    ),
-                    NotificationPreferencesStep(
-                      profile: _profile,
-                      onChanged: _onProfileUpdated,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
 
-              // ── Bottom Action Button (Sticky) ──
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                child: PrimaryButton(
-                  label: _currentStepIndex == _totalSteps - 1
-                      ? 'Start My Journey'
-                      : 'Continue',
-                  loading: _saving,
-                  onTap: _onContinue,
+                const SizedBox(height: 12),
+
+                // ── PageView for Steps ──
+                Expanded(
+                  child: _loadingProfile
+                      ? const Center(child: CircularProgressIndicator())
+                      : PageView(
+                          controller: _pageController,
+                          physics: const BouncingScrollPhysics(),
+                          onPageChanged: (index) {
+                            setState(() {
+                              _currentStepIndex = index;
+                            });
+                          },
+                          children: [
+                            PregnancyTimelineStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                            ConditionsStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                            AllergiesStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                            HeightStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                            WeightStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                            BloodTypeStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                            EmergencyContactStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                            NotificationPreferencesStep(
+                              profile: _profile,
+                              onChanged: _onProfileUpdated,
+                            ),
+                          ],
+                        ),
                 ),
-              ),
-            ],
+
+                // ── Bottom Action Button (Sticky) ──
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  child: PrimaryButton(
+                    label: _currentStepIndex == _totalSteps - 1
+                        ? 'Start My Journey'
+                        : 'Continue',
+                    loading: _saving,
+                    onTap: _onContinue,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

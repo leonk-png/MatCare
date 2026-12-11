@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// MatCare centralized brand design system.
 /// All colors, gradients, typography, and component styles live here.
@@ -125,26 +124,26 @@ class MatCareTheme {
   // ──────────────────────────── Typography ──────────────────────────────
 
   /// Serif headline — white first line.
-  static TextStyle headlineWhite({double fontSize = 36}) =>
-      GoogleFonts.playfairDisplay(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        color: mainText,
-        height: 1.15,
-      );
+  static TextStyle headlineWhite({double fontSize = 36}) => TextStyle(
+    fontFamily: 'serif',
+    fontSize: fontSize,
+    fontWeight: FontWeight.w700,
+    color: mainText,
+    height: 1.15,
+  );
 
   /// Serif headline — italic blush-pink second line.
-  static TextStyle headlineAccent({double fontSize = 36}) =>
-      GoogleFonts.playfairDisplay(
-        fontSize: fontSize,
-        fontWeight: FontWeight.w700,
-        fontStyle: FontStyle.italic,
-        color: accentHeadline,
-        height: 1.15,
-      );
+  static TextStyle headlineAccent({double fontSize = 36}) => TextStyle(
+    fontFamily: 'serif',
+    fontSize: fontSize,
+    fontWeight: FontWeight.w700,
+    fontStyle: FontStyle.italic,
+    color: accentHeadline,
+    height: 1.15,
+  );
 
   /// Small uppercase pink label above form fields.
-  static TextStyle get fieldLabel => GoogleFonts.plusJakartaSans(
+  static TextStyle get fieldLabel => TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w600,
     color: accentHeadline,
@@ -152,7 +151,7 @@ class MatCareTheme {
   );
 
   /// Clean sans-serif body.
-  static TextStyle get bodyText => GoogleFonts.plusJakartaSans(
+  static TextStyle get bodyText => TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w400,
     color: secondaryText,
@@ -161,7 +160,7 @@ class MatCareTheme {
 
   static TextStyle get bodySecondary => bodyText;
 
-  static TextStyle get captionText => GoogleFonts.plusJakartaSans(
+  static TextStyle get captionText => TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w400,
     color: secondaryText,
@@ -169,21 +168,15 @@ class MatCareTheme {
   );
 
   /// Input text style.
-  static TextStyle get inputText => GoogleFonts.plusJakartaSans(
-    fontSize: 15,
-    fontWeight: FontWeight.w400,
-    color: mainText,
-  );
+  static TextStyle get inputText =>
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: mainText);
 
   /// Input hint / placeholder style.
-  static TextStyle get hintText => GoogleFonts.plusJakartaSans(
-    fontSize: 15,
-    fontWeight: FontWeight.w400,
-    color: hintColor,
-  );
+  static TextStyle get hintText =>
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: hintColor);
 
   /// Button label.
-  static TextStyle get buttonLabel => GoogleFonts.plusJakartaSans(
+  static TextStyle get buttonLabel => TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: white,
@@ -191,55 +184,42 @@ class MatCareTheme {
   );
 
   /// Footer regular text.
-  static TextStyle get footerText => GoogleFonts.plusJakartaSans(
+  static TextStyle get footerText => TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: secondaryText,
   );
 
   /// Footer bold link text.
-  static TextStyle get footerLink => GoogleFonts.plusJakartaSans(
-    fontSize: 13,
-    fontWeight: FontWeight.w700,
-    color: primaryPink,
-  );
+  static TextStyle get footerLink =>
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: primaryPink);
 
   /// Step counter text in header.
-  static TextStyle get stepCounter => GoogleFonts.plusJakartaSans(
+  static TextStyle get stepCounter => TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w500,
     color: secondaryText,
   );
 
   /// Skip action text in header.
-  static TextStyle get skipText => GoogleFonts.plusJakartaSans(
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    color: primaryPink,
-  );
+  static TextStyle get skipText =>
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: primaryPink);
 
   /// Chip label style.
-  static TextStyle get chipLabel => GoogleFonts.plusJakartaSans(
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    color: mainText,
-  );
+  static TextStyle get chipLabel =>
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: mainText);
 
   /// Notification tile label.
-  static TextStyle get tileLabel => GoogleFonts.plusJakartaSans(
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    color: mainText,
-  );
+  static TextStyle get tileLabel =>
+      TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: mainText);
 
   /// Bottom navigation label style.
-  static TextStyle navLabel({required bool isSelected}) =>
-      GoogleFonts.plusJakartaSans(
-        fontSize: 11,
-        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-        color: isSelected ? primaryPink : secondaryText,
-        letterSpacing: 0.2,
-      );
+  static TextStyle navLabel({required bool isSelected}) => TextStyle(
+    fontSize: 11,
+    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+    color: isSelected ? primaryPink : secondaryText,
+    letterSpacing: 0.2,
+  );
 
   // ──────────────────────────── Shapes ──────────────────────────────
 
@@ -294,7 +274,7 @@ class MatCareTheme {
         width: 1.5,
       ),
     ),
-    errorStyle: GoogleFonts.plusJakartaSans(
+    errorStyle: TextStyle(
       fontSize: 12,
       color: context == null ? errorText : errorColor(context),
       fontWeight: FontWeight.w500,
@@ -375,11 +355,7 @@ class MatCareTheme {
         ),
       ),
       dividerTheme: DividerThemeData(color: line),
-      textTheme: base.textTheme.apply(
-        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-        bodyColor: fg,
-        displayColor: fg,
-      ),
+      textTheme: base.textTheme.apply(bodyColor: fg, displayColor: fg),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: light ? lightSecondarySurface : inputSurface,
@@ -408,7 +384,7 @@ class MatCareTheme {
             width: 1.5,
           ),
         ),
-        errorStyle: GoogleFonts.plusJakartaSans(
+        errorStyle: TextStyle(
           fontSize: 12,
           color: errorText,
           fontWeight: FontWeight.w500,

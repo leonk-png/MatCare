@@ -72,48 +72,51 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
         _calloutBox(
           icon: Icons.shield_outlined,
           color: MatCareTheme.success,
-          title: 'On-Device Privacy Architecture',
-          body: 'MatCare stores your maternal health records, pregnancy timeline, appointments, and personal trackers locally on your device with hardware-backed encryption (Android Keystore / Apple Keychain). We do not collect your health logs into a central cloud database or sell your data.',
+          title: 'Privacy and storage',
+          body: 'MatCare stores local maternal health records on your device using Android Keystore-backed storage or Apple Keychain. If you sign in and account sync is configured, your pregnancy profile and weight may also be stored with your MatCare account. Medical documents you upload are stored separately in private, account-linked cloud storage. We do not sell your health data.',
         ),
         const SizedBox(height: 16),
         _sectionHeader('1. Core Privacy Architecture'),
         _bodyParagraph(
-          'MatCare provides an on-device first maternal wellness companion designed to empower expectant mothers. All sensitive pregnancy details remain under your direct physical custody on your device.',
+          'MatCare provides local tracking and optional account-linked services. Local copies of profile and tracker records are stored on this device; a signed-in account with API sync configured can also store the pregnancy profile and weight. Uploaded medical documents and partner-sharing records use account-linked cloud services.',
         ),
         _bulletPoint(
-          'Pure On-Device Storage for blood pressure, weight, kick counts, contractions, mood, and appointments.',
+          'Local storage for health records, with encrypted backup and restore tools in Settings.',
         ),
         _bulletPoint(
-          'No mandatory cloud account or sign-up needed for native mobile use.',
+          'Some account, partner-sharing, and cloud document features require sign-in and service configuration.',
         ),
         _bulletPoint(
           'No sale, brokering, or advertising monetization of health records.',
         ),
         _bulletPoint(
-          'Stateless proxy routing for AI Care and Calorie Vision scanning without personal medical histories attached.',
+          'AI requests and meal images are sent to Google Gemini through MatCare services only after you review the in-app disclosure.',
+        ),
+        _bulletPoint(
+          'Partner access is controlled by account permissions approved by the account owner and can be revoked.',
         ),
         const SizedBox(height: 16),
         _sectionHeader('2. Network Features & Disclosures'),
         _bulletPoint(
-          'AI Care: General pregnancy education queries are securely proxied to Google Gemini API via MatCare’s Cloudflare Worker without personal identifiers.',
+          'AI Care: Prompts you submit are sent through MatCare’s Cloudflare Worker to Google Gemini. Do not include information you do not want processed by these services.',
         ),
         _bulletPoint(
-          'Calorie Scanner: Meal photos are sent transiently to Google Gemini Vision for macronutrient estimation and are not retained in a persistent gallery.',
+          'Calorie Scanner: Meal photos you submit are sent through MatCare services to Google Gemini for an estimate. MatCare does not store the image in your medical-document gallery.',
         ),
         _bulletPoint(
-          'Care Locator: Vector map tiles load from OpenFreeMap. Facility searches send rounded coordinates to OpenStreetMap data. Route previews send endpoints to OSRM.',
+          'Care Locator: OpenFreeMap receives the visible map area and network address. Facility searches send rounded coordinates to MatCare to query OpenStreetMap; route previews send endpoints to OSRM.',
         ),
         const SizedBox(height: 16),
         _calloutBox(
           icon: Icons.medical_services_outlined,
           color: MatCareTheme.warning,
           title: 'Medical Disclaimer',
-          body: 'MatCare is an informational wellness companion, NOT a certified medical device. It does not diagnose, treat, cure, or prevent any condition. Always consult an obstetrician or physician for clinical care. In an emergency, dial 999, 112, 911, or 922 (Kenya) immediately.',
+          body: 'MatCare is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Consult a healthcare professional for medical advice, diagnosis, or treatment. In an emergency in Kenya, call 999, 112, 911, or 922, or seek immediate emergency care.',
         ),
         const SizedBox(height: 16),
         _sectionHeader('3. Data Retention and Erasure'),
         _bodyParagraph(
-          'You can wipe 100% of stored records at any time via Settings > "Delete on-device MatCare data". You can also export a password-protected JSON backup at any time.',
+          'Delete on-device MatCare data in Settings to remove local records. Settings can create a password-encrypted backup; the password is required to restore it. Account-linked cloud deletion is available only in builds where account deletion is enabled. The current build’s Settings screen explains whether that option is available.',
         ),
         const SizedBox(height: 24),
       ],
@@ -128,7 +131,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
           icon: Icons.warning_amber_rounded,
           color: MatCareTheme.emergency,
           title: 'Emergency Medical Notice',
-          body: 'MatCare does NOT provide emergency dispatch or real-time clinical monitoring. If you experience severe pain, vaginal bleeding, vision changes, or decreased fetal movement, seek immediate hospital emergency care or call 999 / 112 / 911 / 922 in Kenya.',
+          body: 'MatCare does not provide emergency dispatch or real-time clinical monitoring. If you believe this is a medical emergency, seek immediate hospital emergency care or call 999 / 112 / 911 / 922 in Kenya.',
         ),
         const SizedBox(height: 16),
         _sectionHeader('1. Agreement to Terms'),

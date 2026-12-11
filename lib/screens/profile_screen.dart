@@ -244,98 +244,96 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     32,
                   ),
                   children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.l10n.text('My Profile', 'Wasifu wangu'),
-                          style: MatCareTheme.headlineWhite(fontSize: 30)
-                              .copyWith(color: MatCareTheme.textColor(context)),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: context.l10n.text('Settings', 'Mipangilio'),
-                        onPressed: () =>
-                            Navigator.of(context).pushNamed('/settings'),
-                        icon: const Icon(Icons.settings_outlined),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  _header(p),
-                  const SizedBox(height: 26),
-                  _section(
-                    context.l10n.text(
-                      'PERSONAL INFORMATION',
-                      'TAARIFA BINAFSI',
-                    ),
-                    [
-                      _row(
-                        Icons.person_outline_rounded,
-                        context.l10n.text(
-                          'Personal details',
-                          'Taarifa binafsi',
-                        ),
-                        _name(p) ??
-                            context.l10n.text(
-                              'Add your display name',
-                              'Ongeza jina lako',
-                            ),
-                        _edit,
-                      ),
-                      _row(
-                        Icons.emergency_outlined,
-                        context.l10n.text(
-                          'Emergency contact',
-                          'Mawasiliano ya dharura',
-                        ),
-                        _contact(p),
-                        _edit,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  _pregnancy(p, timeline),
-                  const SizedBox(height: 22),
-                  _section(
-                    context.l10n.text('NOTIFICATIONS', 'ARIFA'),
-                    NotificationPreference.values
-                        .map(
-                          (item) => _notification(
-                            item,
-                            p.enabledNotifications.contains(item),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.l10n.text('My Profile', 'Wasifu wangu'),
+                            style: MatCareTheme.headlineWhite(
+                              fontSize: 30,
+                            ).copyWith(color: MatCareTheme.textColor(context)),
                           ),
-                        )
-                        .toList(),
-                  ),
-                  const SizedBox(height: 22),
-                  _section(context.l10n.text('PRIVACY', 'FARAGHA'), [
-                    _row(
-                      Icons.privacy_tip_outlined,
-                      context.l10n.text(
-                        'Privacy and health data',
-                        'Faragha na taarifa za afya',
-                      ),
-                      context.l10n.text(
-                        'How your local profile is handled',
-                        'Jinsi taarifa zako zinavyohifadhiwa kwenye kifaa hiki',
-                      ),
-                      _privacy,
+                        ),
+                        IconButton(
+                          tooltip: context.l10n.text('Settings', 'Mipangilio'),
+                          onPressed: () =>
+                              Navigator.of(context).pushNamed('/settings'),
+                          icon: const Icon(Icons.settings_outlined),
+                        ),
+                      ],
                     ),
-                  ]),
-                  const SizedBox(height: 22),
-                  _section('PARTNER & FAMILY', [
-                    _row(
-                      Icons.favorite_outline_rounded,
-                      'Partner & Family Sharing',
-                      'Invite your partner, approve access, and control what is shared',
-                      () => Navigator.of(context).pushNamed('/partner-sharing'),
+                    const SizedBox(height: 18),
+                    _header(p),
+                    const SizedBox(height: 26),
+                    _section(
+                      context.l10n.text(
+                        'PERSONAL INFORMATION',
+                        'TAARIFA BINAFSI',
+                      ),
+                      [
+                        _row(
+                          Icons.person_outline_rounded,
+                          context.l10n.text(
+                            'Personal details',
+                            'Taarifa binafsi',
+                          ),
+                          _name(p) ??
+                              context.l10n.text(
+                                'Add your display name',
+                                'Ongeza jina lako',
+                              ),
+                          _edit,
+                        ),
+                        _row(
+                          Icons.emergency_outlined,
+                          context.l10n.text(
+                            'Emergency contact',
+                            'Mawasiliano ya dharura',
+                          ),
+                          _contact(p),
+                          _edit,
+                        ),
+                      ],
                     ),
-                    _row(
-                      Icons.swap_horiz_rounded,
-                      'Open Partner Dashboard',
-                      'Switch to the Partner view or link using an invite code',
-                      () async {
+                    const SizedBox(height: 22),
+                    _pregnancy(p, timeline),
+                    const SizedBox(height: 22),
+                    _section(
+                      context.l10n.text('NOTIFICATIONS', 'ARIFA'),
+                      NotificationPreference.values
+                          .map(
+                            (item) => _notification(
+                              item,
+                              p.enabledNotifications.contains(item),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 22),
+                    _section(context.l10n.text('PRIVACY', 'FARAGHA'), [
+                      _row(
+                        Icons.privacy_tip_outlined,
+                        context.l10n.text(
+                          'Privacy and health data',
+                          'Faragha na taarifa za afya',
+                        ),
+                        context.l10n.text(
+                          'How your local profile is handled',
+                          'Jinsi taarifa zako zinavyohifadhiwa kwenye kifaa hiki',
+                        ),
+                        _privacy,
+                      ),
+                    ]),
+                    const SizedBox(height: 22),
+                    _section('PARTNER & FAMILY', [
+                      _row(
+                        Icons.favorite_outline_rounded,
+                        'Partner & Family Sharing',
+                        'Invite your partner, approve access, and control what is shared',
+                        () =>
+                            Navigator.of(context).pushNamed('/partner-sharing'),
+                      ),
+                      _row(Icons.swap_horiz_rounded, 'Open Partner Dashboard', 'Switch to the Partner view or link using an invite code', () async {
                         try {
                           if (WorkerApiClient.canUseRemoteApi) {
                             await PartnerService().updateRole('partner');
@@ -351,86 +349,85 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             (_) => false,
                           );
                         }
-                      },
-                    ),
-                  ]),
-                  const SizedBox(height: 22),
-                  _section(context.l10n.text('HELP & SUPPORT', 'MSAADA'), [
-                    _row(
-                      Icons.help_outline_rounded,
-                      context.l10n.text('Help and support', 'Usaidizi'),
-                      context.l10n.text(
-                        'Find answers about using MatCare',
-                        'Pata maelezo kuhusu kutumia MatCare',
-                      ),
-                      () => _info(
-                        'Help and support',
-                        'Support channels have not been configured in this build.',
-                      ),
-                    ),
-                    _row(
-                      Icons.info_outline_rounded,
-                      'About MatCare',
-                      'Version 0.1.0',
-                      () => _info(
-                        'About MatCare',
-                        'MatCare supports women throughout pregnancy and postpartum recovery.',
-                      ),
-                    ),
-                  ]),
-                  const SizedBox(height: 22),
-                  _section(
-                    context.l10n.text('DATA & ACCOUNT', 'TAARIFA NA AKAUNTI'),
-                    [
-                      if (!ClerkAuthService.isAvailable)
-                        _row(
-                          Icons.shield_outlined,
-                          context.l10n.text(
-                            'On-device privacy',
-                            'Hifadhi kwenye kifaa',
-                          ),
-                          context.l10n.text(
-                            'All health and care data is encrypted locally on this phone. No cloud account required.',
-                            'Taarifa zote za afya zimehifadhiwa kwa siri kwenye simu hii. Hakuna akaunti inayohitajika.',
-                          ),
-                          _privacy,
-                        )
-                      else ...[
-                        _row(
-                          Icons.manage_accounts_outlined,
-                          'Clerk account management',
-                          _clerkUser != null
-                              ? 'Signed in as ${_clerkUser!.email}'
-                              : 'Manage security, email, and social accounts',
-                          () async {
-                            try {
-                              await ClerkAuthService().openUserProfile();
-                            } catch (_) {}
-                          },
+                      }),
+                    ]),
+                    const SizedBox(height: 22),
+                    _section(context.l10n.text('HELP & SUPPORT', 'MSAADA'), [
+                      _row(
+                        Icons.help_outline_rounded,
+                        context.l10n.text('Help and support', 'Usaidizi'),
+                        context.l10n.text(
+                          'Find answers about using MatCare',
+                          'Pata maelezo kuhusu kutumia MatCare',
                         ),
+                        () => _info(
+                          'Help and support',
+                          'Support channels have not been configured in this build.',
+                        ),
+                      ),
+                      _row(
+                        Icons.info_outline_rounded,
+                        'About MatCare',
+                        'Version 0.1.0',
+                        () => _info(
+                          'About MatCare',
+                          'MatCare supports women throughout pregnancy and postpartum recovery.',
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 22),
+                    _section(
+                      context.l10n.text('DATA & ACCOUNT', 'TAARIFA NA AKAUNTI'),
+                      [
+                        if (!ClerkAuthService.isAvailable)
+                          _row(
+                            Icons.shield_outlined,
+                            context.l10n.text(
+                              'On-device privacy',
+                              'Hifadhi kwenye kifaa',
+                            ),
+                            context.l10n.text(
+                              'All health and care data is encrypted locally on this phone. No cloud account required.',
+                              'Taarifa zote za afya zimehifadhiwa kwa siri kwenye simu hii. Hakuna akaunti inayohitajika.',
+                            ),
+                            _privacy,
+                          )
+                        else ...[
+                          _row(
+                            Icons.manage_accounts_outlined,
+                            'Clerk account management',
+                            _clerkUser != null
+                                ? 'Signed in as ${_clerkUser!.email}'
+                                : 'Manage security, email, and social accounts',
+                            () async {
+                              try {
+                                await ClerkAuthService().openUserProfile();
+                              } catch (_) {}
+                            },
+                          ),
+                          _row(
+                            Icons.logout_rounded,
+                            context.l10n.text('Log out', 'Toka kwenye akaunti'),
+                            _clerkUser != null
+                                ? 'Sign out of ${_clerkUser!.email}'
+                                : context.l10n.text(
+                                    'Sign out of your MatCare account',
+                                    'Toka kwenye akaunti yako ya MatCare',
+                                  ),
+                            _logOut,
+                          ),
+                        ],
                         _row(
-                          Icons.logout_rounded,
-                          context.l10n.text('Log out', 'Toka kwenye akaunti'),
-                          _clerkUser != null
-                              ? 'Sign out of ${_clerkUser!.email}'
-                              : context.l10n.text(
-                                  'Sign out of your MatCare account',
-                                  'Toka kwenye akaunti yako ya MatCare',
-                                ),
-                          _logOut,
+                          Icons.delete_forever_outlined,
+                          'Delete local MatCare data',
+                          'Remove profile, tracker entries and preferences from this device',
+                          _deleteProfile,
+                          destructive: true,
                         ),
                       ],
-                      _row(
-                        Icons.delete_forever_outlined,
-                        'Delete local MatCare data',
-                        'Remove profile, tracker entries and preferences from this device',
-                        _deleteProfile,
-                        destructive: true,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ),
               ),
               if (_saving)
@@ -739,7 +736,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _privacy() => _info(
     'Privacy and health data',
-    'Profile, pregnancy, and tracker details are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Existing records are moved from app preferences into secure storage as you use the app. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Before replacing or erasing a device, open Settings > Export on-device data and save the readable, unencrypted JSON file somewhere private. Cloud medical documents are separate, account-linked files that can be deleted from Health. MatCare does not currently provide account-wide deletion or sync for local profile and tracker data.',
+    'Profile, pregnancy, and tracker details are encrypted in Android Keystore-backed storage or Apple Keychain on this device. Existing records are moved from app preferences into secure storage as you use the app. If you sign in and account sync is configured, your pregnancy profile and weight may also be stored with your MatCare account. Medical documents you upload are stored separately in private account-linked cloud storage and can be deleted from Health. Android backup is disabled, and Apple Keychain items are configured not to migrate to another device. Before replacing or erasing a device, create an encrypted backup in Settings and keep its password somewhere safe. When account deletion is enabled for your build, Settings can request removal of account-linked data and local data. If that option is unavailable, the account and its cloud data have not been changed.',
   );
   void _info(String title, String message) => showDialog<void>(
     context: context,

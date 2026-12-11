@@ -137,26 +137,28 @@ class _AiCareScreenState extends State<AiCareScreen> {
         builder: (dialogContext) => AlertDialog(
           backgroundColor: MatCareTheme.secondarySurfaceColor(context),
           title: const Text('Use Gemini for this chat?'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: const [
-              Text(
-                'When enabled, questions are processed by Google Gemini to provide conversational pregnancy education.',
-                style: TextStyle(fontSize: 14, height: 1.4),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Profile details are excluded unless you enable them with the context control.',
-              ),
-              SizedBox(height: 12),
-              Text(
-                '• Chat history is not retained on MatCare servers.\n'
-                '• Avoid sharing names, contact details, or private medical records.\n'
-                '• Educational guidance only — does not replace clinical maternity care.',
-                style: TextStyle(fontSize: 13, height: 1.45),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text(
+                  'When enabled, questions are processed by Google Gemini to provide conversational pregnancy education.',
+                  style: TextStyle(fontSize: 14, height: 1.4),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Profile details are excluded unless you enable them with the context control.',
+                ),
+                SizedBox(height: 12),
+                Text(
+                  '• Chat history is not retained on MatCare servers.\n'
+                  '• Avoid sharing names, contact details, or private medical records.\n'
+                  '• Educational guidance only — does not replace clinical maternity care.',
+                  style: TextStyle(fontSize: 13, height: 1.45),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(

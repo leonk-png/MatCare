@@ -9,23 +9,23 @@ import 'clerk_auth_bridge_mobile.dart'
 
 const _publishableKey = String.fromEnvironment(
   'CLERK_PUBLISHABLE_KEY',
-  defaultValue: ClerkBuildConfig.publishableKey,
+  defaultValue: kReleaseMode ? '' : ClerkBuildConfig.publishableKey,
 );
 const _googleEnabled = bool.fromEnvironment(
   'MATCARE_AUTH_GOOGLE_ENABLED',
-  defaultValue: ClerkBuildConfig.googleAuthEnabled,
+  defaultValue: kReleaseMode ? false : ClerkBuildConfig.googleAuthEnabled,
 );
 const _appleEnabled = bool.fromEnvironment(
   'MATCARE_AUTH_APPLE_ENABLED',
-  defaultValue: ClerkBuildConfig.appleAuthEnabled,
+  defaultValue: kReleaseMode ? false : ClerkBuildConfig.appleAuthEnabled,
 );
 const _accountCreationEnabled = bool.fromEnvironment(
   'MATCARE_ACCOUNT_CREATION_ENABLED',
-  defaultValue: ClerkBuildConfig.accountCreationEnabled,
+  defaultValue: kReleaseMode ? false : ClerkBuildConfig.accountCreationEnabled,
 );
 const _accountDeletionEnabled = bool.fromEnvironment(
   'MATCARE_ACCOUNT_DELETION_ENABLED',
-  defaultValue: ClerkBuildConfig.accountDeletionEnabled,
+  defaultValue: kReleaseMode ? false : ClerkBuildConfig.accountDeletionEnabled,
 );
 
 class ClerkAuthUser {
@@ -73,7 +73,10 @@ class ClerkAuthService {
 
   static bool get isSupported => overrideIsSupported ?? bridge.isSupported;
   static bool get isAvailable =>
-      overrideIsAvailable ?? (_publishableKey.isNotEmpty && isSupported);
+      overrideIsAvailable ??
+      (_publishableKey.isNotEmpty &&
+          (!kReleaseMode || _publishableKey.startsWith('pk_live_')) &&
+          isSupported);
   static bool get isAccountDeletionEnabled =>
       isAvailable && _accountDeletionEnabled;
   static bool get isSignUpAvailable => isAvailable && _accountCreationEnabled;

@@ -68,8 +68,9 @@ class ProfileSyncService {
     return localProfile;
   }
 
-  /// Saves the completed onboarding profile locally and best-effort syncs it
-  /// to the backend when available.
+  /// Saves the completed onboarding profile locally and syncs it to the
+  /// backend when available. Remote errors are rethrown after the local save
+  /// so the caller can tell the user that account sync needs a retry.
   static Future<void> saveCompletedOnboarding(
     MaternalProfile profile, {
     WorkerApiClient? client,
@@ -81,26 +82,26 @@ class ProfileSyncService {
     final canUseRemote = client != null || WorkerApiClient.canUseRemoteApi;
     if (!canUseRemote) return;
 
-    try {
-      if (ClerkAuthService.isAvailable) {
-        final user = await ClerkAuthService().currentUser();
-        if (user != null) {
-          await OnboardingStorage.setLastUserId(user.id);
-          if (user.email.trim().isNotEmpty) {
-            await OnboardingStorage.setLastEmail(user.email.trim());
-          }
+    if (ClerkAuthService.isAvailable) {
+      final user = await ClerkAuthService().currentUser();
+      if (user != null) {
+        await OnboardingStorage.setLastUserId(user.id);
+        if (user.email.trim().isNotEmpty) {
+          await OnboardingStorage.setLastEmail(user.email.trim());
         }
       }
-      final api =
-          client ??
-          WorkerApiClient(accessToken: () => ClerkAuthService().accessToken());
-      await WorkerUserProfileRepository(api).saveProfile(
-        completed,
-        syncWeight: true,
-      );
-    } catch (e) {
-      debugPrint('Remote onboarding profile sync failed: $e');
     }
+
+    final api =
+        client ??
+        WorkerApiClient(accessToken: () => ClerkAuthService().accessToken());
+    // Keep local data available offline, but don't report onboarding as fully
+    // saved when the configured account sync failed. The caller can show the
+    // error and let the user retry instead of silently losing cloud sync.
+    await WorkerUserProfileRepository(api).saveProfile(
+      completed,
+      syncWeight: true,
+    );
   }
 
   static MaternalProfile _fillMissingFromLocal(

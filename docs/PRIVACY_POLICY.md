@@ -1,131 +1,61 @@
-# MatCare Privacy Policy
+# MatCare Privacy Policy — Draft for Owner Review
 
-**Effective Date:** November 27, 2026  
-**Last Updated:** November 27, 2026
+**Do not publish until the publisher fills in the contact details, confirms the enabled release features and retention practices, and hosts this policy at a public URL.**
+Last reviewed: 11 December 2026
 
-Welcome to **MatCare** ("we," "our," or "us"). MatCare is a privacy-first maternal wellness companion designed to help expectant mothers and families organize pregnancy milestones, track vital health records, scan meal nutrition, find verified healthcare facilities, and access helpful educational guidance.
+MatCare helps users organize pregnancy and maternal health information. This policy describes the behavior visible in the repository. Some services are conditional on sign-in, build configuration, permissions, and provider configuration; the production release must be checked against this draft before publication.
 
-We believe maternal and pregnancy data is among the most sensitive personal data that exists. That is why **MatCare is engineered with a strict on-device privacy architecture:** your sensitive health logs stay encrypted on your device and are never sold, rented, or collected into a central surveillance database.
+## Information stored on your device
 
-This Privacy Policy explains how MatCare handles information across our mobile applications (Android and iOS) and web services.
+MatCare stores profile, pregnancy, health-tracker, emergency-contact, appointment, checklist, diary, and related local records in secure device storage: Android Keystore-backed storage or Apple Keychain. Local records remain available when the network is unavailable. Android app backup is disabled; Apple Keychain entries use device-only accessibility. Removing the app or changing devices may remove access to local data.
 
----
+Settings can create a password-encrypted backup of local records. The backup password is required to restore it and cannot be recovered by MatCare. The backup is saved where the user chooses and is not an account cloud backup. Account-linked cloud documents are not included in the local backup.
 
-## 1. Summary of Core Privacy Principles
+## Optional account and cloud services
 
-* **On-Device First:** Your profile, pregnancy timeline, health logs (blood pressure, weight, kick counter, contractions, symptoms, mood), appointments, medications, and nutrition history are stored locally on your device, protected by hardware-backed encryption (Android Keystore / Apple Keychain).
-* **No Mandatory Cloud Account:** In our primary mobile release, no account creation, email sign-up, or password is required. You can use all core tracking features completely offline and anonymously.
-* **No Sale of Health Data:** We never sell, monetize, broker, or trade your personal or health data.
-* **Stateless, Anonymous Network Features:** When you interact with AI features (educational questions, meal calorie scanning) or care locator maps, requests are routed through a stateless proxy without personal identifiers or health histories attached.
-* **Complete User Control:** You can export your data at any time in standard JSON format, or permanently erase all local records with a single tap in Settings.
+MatCare supports Clerk sign-in in configured builds. Account creation, social sign-in, and account deletion are controlled by release configuration. They are disabled by default in the release workflow unless the publisher explicitly enables them.
 
----
+When a user signs in and the API is configured, MatCare can store the pregnancy profile and weight with the user's MatCare account. Local health trackers are not all automatically synchronized. Medical documents a user uploads are stored in private account-linked Cloudflare R2 storage, with metadata in the MatCare database. Partner links and sharing permissions are stored with the account. A partner dashboard is authorized by the account owner's approved sharing settings; the owner can revoke a link.
 
-## 2. Information We Collect and Process
+Account deletion is available in Settings only when enabled and configured for that build. The flow requests deletion of MatCare account data and uploaded documents, local MatCare data, and the Clerk identity. It can fail partway and provides a retry path. Production deletion, provider cleanup, subscription handling, retention exceptions, and an external deletion-request URL have not been verified for this release. The publisher must resolve these before enabling account creation or submitting a build that allows account-linked data.
 
-### A. Information Stored Exclusively On Your Device
-When you use MatCare, you may enter details about your pregnancy and health journey. **This data remains stored locally on your device:**
-* **Maternal Profile & Dating:** Due date, gestational age, pregnancy timeline, and blood type.
-* **Health Trackers & Metrics:** Blood pressure readings, weight entries, kick counts, contraction records, symptoms, and mood entries.
-* **Care Management:** Prenatal appointment dates, reminders, and medication schedules.
-* **Nutrition Logs:** Food scans, meal descriptions, and estimated nutrient breakdown.
-* **Emergency Contacts:** Name and telephone number of your chosen trusted emergency contact.
+## Network features and providers
 
-*Encryption details:* On Android, sensitive data is protected using Android Keystore with AES-256-GCM encryption. On iOS, data is stored in the secure Apple Keychain configured with non-migrating attributes.
+- **Authentication:** Clerk processes sign-in and session information in configured builds.
+- **Profile sync and account data:** MatCare's Cloudflare Worker API and Neon PostgreSQL process account-linked profile, weight, partner-link, and sharing-permission data when those features are enabled.
+- **Medical documents:** Uploaded documents are sent to the MatCare API and stored in private Cloudflare R2 storage. Users can delete individual documents in Health when signed in.
+- **AI Care and meal scanning:** After the in-app disclosure and user action, prompts or submitted meal images are sent through MatCare's Cloudflare Worker to Google Gemini to generate a response or estimate. Do not submit information you do not want processed by these services. Do not rely on AI responses as medical advice.
+- **Care locator:** Map tiles are loaded from OpenFreeMap, which receives the visible map area and ordinary network connection metadata. Facility searches send a rounded map center to MatCare's API, which queries OpenStreetMap data. Route previews send start and destination coordinates to the public OSRM service. GPS is requested only after the user asks to use their current location.
+- **Facility reports:** A report about a MatCare-curated listing sends the listing, issue category, and the description the user enters to MatCare's review queue. Do not include personal or health information in the description.
+- **Push notifications:** If the user enables notifications and the service is configured, a device token and notification preferences are sent to MatCare and Firebase Cloud Messaging. Notifications should not contain sensitive health details.
 
-### B. Information Processed via Stateless Proxies (Anonymous Features)
-When you choose to use network-enabled features, minimal transient data is processed to deliver the service:
-1. **AI Care Educational Companion:**
-   * When you ask pregnancy education questions, your prompt is sent through MatCare’s secure Cloudflare Worker proxy to Google Gemini API.
-   * *Protection:* Your request is anonymized. No user profile, medical history, or identifying information is transmitted. Responses are strictly educational and non-prescriptive.
-2. **Calorie & Meal Vision Scanner:**
-   * When you capture or upload a meal photo, the image is transmitted through the secure proxy to Google Gemini Vision to estimate maternal nutrients (calories, iron, folate, protein).
-   * Images are processed transiently in memory to generate the estimate and are not stored in a persistent cloud gallery or used to train third-party models. An offline estimation mode is also supported.
-3. **Care Locator & Mapping:**
-   * *Map Tiles:* Vector map tiles are loaded directly from OpenFreeMap, which receives the bounding box of your visible map area and your IP address.
-   * *Facility Searches:* Facility queries send a rounded map coordinate to MatCare's API, which queries OpenStreetMap/Overpass data.
-   * *Route Previews:* Turn-by-turn route previews transmit start and destination coordinates to the public Open Source Routing Machine (OSRM) service.
-   * None of these map requests contain your personal profile or health logs.
-4. **Community Facility Issue Reports:**
-   * If you report incorrect facility listings, the report (facility name, category, and your written description) is submitted to our review queue. Users are instructed never to include personal health data in reports.
+Network providers may process standard connection information such as IP address, request timing, and device/service metadata. The app does not intentionally attach a full health history to care-locator requests. Provider retention and processing are governed by their applicable terms and configuration; the publisher must verify those terms and settings before release.
 
-### C. Device Permissions
-MatCare only requests permissions when necessary for specific user-initiated actions:
-* **Location (Precise or Approximate):** Used solely on the Care Locator screen when you tap "Locate Me" to display nearby clinics, hospitals, and pharmacies. Location coordinates are never logged or tracked in the background.
-* **Camera & Photo Library:** Used only when you use the Calorie Scanner to photograph a meal.
-* **Notifications (Push Notifications):** If you opt-in to appointment or milestone reminders, a Firebase Cloud Messaging (FCM) installation token is generated. On native builds, auto-initialization is disabled by default until you grant explicit consent. Notifications never display sensitive health diagnostics.
+## Use and sharing
 
----
+MatCare uses information to provide local tracking, authentication, account sync, document storage, partner sharing authorized by the account owner, AI responses requested by the user, facility search, and user-selected notifications. MatCare does not sell personal or health data. It shares information with the service providers listed above only as needed to deliver configured features and as described in this policy.
 
-## 3. How We Use Information
+## Security and retention
 
-We use processed information solely to:
-* Provide core maternal tracking and wellness calculation tools.
-* Deliver localized educational answers and nutrition estimates upon user request.
-* Display nearby healthcare providers, maternal centers, and emergency hotlines.
-* Generate automated reminders for prenatal appointments and hydration when enabled.
-* Ensure application stability, crash diagnostics, and security.
+Sensitive local records use secure platform storage. Worker routes verify authentication and scope private database operations to the authenticated user. Uploaded documents use private object storage and account-scoped access. These code controls do not guarantee that a device, provider, or account is free from compromise.
 
----
+Local records remain until the user deletes them, removes the app, or restores another backup. Cloud account data is retained until deleted through the configured account flow or otherwise handled under a publisher-defined retention requirement. The publisher must specify any legal or operational retention exceptions before publication. Failed cloud deletion may require retrying the deletion flow.
 
-## 4. Third-Party Service Providers
+## Your controls
 
-We strictly vet all third-party services to ensure privacy compliance:
-* **Cloudflare:** Acts as a secure, stateless proxy and edge API gateway.
-* **Google Gemini API:** Provides AI-assisted educational query responses and visual food nutrition estimation.
-* **OpenFreeMap, OpenStreetMap & OSRM:** Provide open-source map rendering, healthcare facility listings, and routing.
-* **Google Firebase Cloud Messaging (Optional):** Delivers push notifications if explicitly enabled by the user.
-* **Clerk (Web builds only):** Authentication provider utilized only when optional web accounts are activated.
+- Use Settings to create or restore a password-encrypted local backup or delete on-device MatCare data.
+- Manage location and notification permissions through the device settings.
+- Review the AI disclosure before sending a prompt or meal image.
+- Use Health to delete individual uploaded medical documents when signed in.
+- Use account deletion in Settings only if the option is enabled for the current build. The publisher must provide a public web deletion-request URL where required by Google Play.
 
-We do not allow any third-party SDKs to scrape device data, build advertising profiles, or track users across unrelated applications.
+## Health notice
 
----
+MatCare is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Consult a healthcare professional for medical advice, diagnosis, or treatment. MatCare does not replace professional care or emergency services.
 
-## 5. Medical Disclaimer
+## Contact
 
-**MatCare is an informational wellness companion, NOT a certified medical device.**  
-* MatCare does not diagnose, treat, cure, or prevent any disease or pregnancy complication.
-* The content provided by the app, including AI Care responses and weekly milestones, is intended for general educational purposes only and cannot substitute for clinical judgment.
-* Always consult your obstetrician, gynecologist, midwife, or licensed physician regarding any health condition or treatment plan.
-* In case of severe symptoms (e.g., vaginal bleeding, severe abdominal pain, sudden vision changes, decreased fetal movement) or a medical emergency, immediately contact emergency services (in Kenya: 999, 112, 911, or 922 ambulance dispatch) or visit the nearest hospital emergency department.
-
----
-
-## 6. Data Retention and Deletion
-
-* **On-Device Data:** Because your health records live on your device, they persist until you uninstall the app or tap **"Delete on-device MatCare data"** in Settings. This action permanently deletes all Keystore/Keychain records and preferences.
-* **Encrypted Backups:** You can generate an encrypted backup file secured with your own password. We have no access to your password or backup files and cannot recover lost passwords.
-* **Cloud Data Deletion:** If you use optional web account features, you can trigger immediate account deletion via Settings > Delete Account, which permanently wipes any cloud-associated records.
-
----
-
-## 7. Your Rights (GDPR, CCPA/CPRA, Kenya Data Protection Act)
-
-Depending on your jurisdiction, you have the right to:
-1. **Access & Portability:** Export a full, human-readable JSON file of all stored data at any time via Settings > Create Encrypted / Clear Backup.
-2. **Rectification:** Update or edit any profile or health metric directly within the app.
-3. **Erasure ("Right to Be Forgotten"):** Wipe all stored records immediately via Settings.
-4. **Restriction of Processing:** Withdraw consent for push notifications, location access, or AI services at any time via device settings.
-5. **No Sale / Non-Discrimination:** We do not sell personal information. Exercising your privacy rights will never degrade your access to core features.
-
----
-
-## 8. Children's Privacy
-
-MatCare is designed for expectant parents and individuals of legal age (18 years or older, or the age of majority in your jurisdiction). We do not knowingly solicit or collect personal information from children under the age of 13 (or under 16 in the European Union).
-
----
-
-## 9. Changes to This Privacy Policy
-
-We may update this Privacy Policy from time to time to reflect changes in our practices or regulatory standards. If significant changes occur, we will post an in-app notice and update the "Last Updated" date at the top of this document.
-
----
-
-## 10. Contact Us
-
-If you have questions, privacy concerns, or requests regarding this Privacy Policy, please contact our Data Protection Officer:
-
-* **Email:** privacy@matcare.org (or support@matcare.org)
-* **Website:** https://matcare.org
-* **Developer/Entity:** MatCare Health
+- **Legal developer/publisher:** [Publisher must provide the legal entity name]
+- **Privacy contact:** [Publisher must provide a monitored contact address]
+- **Public privacy-policy URL:** [Publisher must provide and verify an active, publicly accessible URL]
+- **Data deletion request URL:** [Publisher must provide where required]

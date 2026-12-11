@@ -73,6 +73,31 @@ void main() {
     },
   );
 
+  testWidgets('Gemini consent dialog fits a short mobile viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(home: AiCareScreen(service: _FakeAiService(external: true))),
+    );
+    await tester.pumpAndSettle();
+    final prompt = find.text('What happens during week 12 of pregnancy?');
+    await tester.ensureVisible(prompt);
+    await tester.tap(prompt);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Use Gemini for this chat?'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'keeps demo mode local and retries a failed message without duplicating it',
     (tester) async {

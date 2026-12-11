@@ -180,7 +180,7 @@ class HomeActionSheets {
                     diastolic: dia,
                     recordedAt: DateTime.now(),
                   );
-                      onSaved(reading);
+                  onSaved(reading);
                   Navigator.of(ctx).pop();
                 },
               ),
@@ -379,8 +379,8 @@ class HomeActionSheets {
                       ),
                       label: Text(
                         m,
-                        style: const TextStyle(
-                          color: MatCareTheme.white,
+                        style: TextStyle(
+                          color: MatCareTheme.textColor(context),
                           fontSize: 13,
                         ),
                       ),
@@ -481,8 +481,8 @@ class HomeActionSheets {
                           ),
                           label: Text(
                             s,
-                            style: const TextStyle(
-                              color: MatCareTheme.white,
+                            style: TextStyle(
+                              color: MatCareTheme.textColor(context),
                               fontSize: 13,
                             ),
                           ),
@@ -540,7 +540,9 @@ class HomeActionSheets {
     );
 
     if (profile.dueDate != null) {
-      lines.add('Due date: ${DateFormat('yyyy-MM-dd').format(profile.dueDate!)}');
+      lines.add(
+        'Due date: ${DateFormat('yyyy-MM-dd').format(profile.dueDate!)}',
+      );
     }
 
     final allergies = profile.allergiesText?.trim();
