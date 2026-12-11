@@ -489,8 +489,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   Text(
                     name ?? 'Your profile',
-                    style: const TextStyle(
-                      color: MatCareTheme.white,
+                    style: TextStyle(
+                      color: MatCareTheme.textColor(context),
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
                     ),
@@ -500,7 +500,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       _clerkUser!.email,
                       style: MatCareTheme.captionText.copyWith(
-                        color: MatCareTheme.primaryPink,
+                        color: MatCareTheme.accentTextColor(context),
                         fontWeight: FontWeight.w500,
                       ),
                     )

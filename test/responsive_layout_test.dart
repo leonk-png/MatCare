@@ -12,6 +12,7 @@ import 'package:flutter_application_2/screens/main_navigation_scaffold.dart';
 import 'package:flutter_application_2/screens/onboarding_screen.dart';
 import 'package:flutter_application_2/services/ai_assistant_service.dart';
 import 'package:flutter_application_2/services/clerk_auth_service.dart';
+import 'package:flutter_application_2/theme/app_theme.dart';
 import 'package:flutter_application_2/utils/responsive.dart';
 import 'package:flutter_application_2/widgets/matcare_bottom_navigation.dart';
 
@@ -57,7 +58,10 @@ void main() {
         });
 
         await tester.pumpWidget(
-          const MaterialApp(home: MainNavigationScaffold()),
+          MaterialApp(
+            theme: MatCareTheme.lightTheme,
+            home: const MainNavigationScaffold(),
+          ),
         );
         for (int i = 0; i < 4; i++) {
           await tester.pump(const Duration(milliseconds: 100));
@@ -69,7 +73,9 @@ void main() {
         } else {
           expect(find.byType(NavigationRail), findsOneWidget);
           expect(find.byType(MatCareBottomNavigation), findsNothing);
-          final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+          final rail = tester.widget<NavigationRail>(
+            find.byType(NavigationRail),
+          );
           expect(rail.extended, size.width >= 1025);
         }
 
@@ -101,7 +107,9 @@ void main() {
           const AuthUnavailableScreen(),
           const OnboardingScreen(),
         ]) {
-          await tester.pumpWidget(MaterialApp(home: screen));
+          await tester.pumpWidget(
+            MaterialApp(theme: MatCareTheme.lightTheme, home: screen),
+          );
           for (int i = 0; i < 4; i++) {
             await tester.pump(const Duration(milliseconds: 100));
           }
@@ -110,6 +118,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
+            theme: MatCareTheme.lightTheme,
             home: AiCareScreen(service: const DemoAiAssistantService()),
           ),
         );

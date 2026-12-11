@@ -192,7 +192,7 @@ class _CompanionViewScreenState extends State<CompanionViewScreen> {
   Widget _sectionLabel(String label) => Text(
     label.toUpperCase(),
     style: TextStyle(
-      color: MatCareTheme.primaryPink,
+      color: MatCareTheme.accentTextColor(context),
       fontSize: 10.5,
       letterSpacing: 1.1,
       fontWeight: FontWeight.w800,

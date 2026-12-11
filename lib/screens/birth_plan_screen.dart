@@ -297,7 +297,9 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> with SingleTickerProv
                     label: Text(BirthPlanLabels.birthSetting(key)),
                     selected: _plan.birthSetting == key,
                     onSelected: (val) {
-                      if (val) setState(() => _plan = _plan.copyWith(birthSetting: key));
+                      if (val) {
+                        setState(() => _plan = _plan.copyWith(birthSetting: key));
+                      }
                     },
                   );
                 }).toList(),
@@ -326,7 +328,9 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> with SingleTickerProv
               label: Text(BirthPlanLabels.painPhilosophy(key)),
               selected: _plan.painPhilosophy == key,
               onSelected: (val) {
-                if (val) setState(() => _plan = _plan.copyWith(painPhilosophy: key));
+                if (val) {
+                  setState(() => _plan = _plan.copyWith(painPhilosophy: key));
+                }
               },
             );
           }).toList(),
@@ -592,7 +596,9 @@ class _BirthPlanScreenState extends State<BirthPlanScreen> with SingleTickerProv
                     label: Text(BirthPlanLabels.cordCutBy(key)),
                     selected: _plan.cordCutBy == key,
                     onSelected: (val) {
-                      if (val) setState(() => _plan = _plan.copyWith(cordCutBy: key));
+                      if (val) {
+                        setState(() => _plan = _plan.copyWith(cordCutBy: key));
+                      }
                     },
                   );
                 }).toList(),

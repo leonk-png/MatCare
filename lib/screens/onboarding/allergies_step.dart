@@ -73,7 +73,7 @@ class _AllergiesStepState extends State<AllergiesStep> {
               Icon(
                 Icons.info_outline_rounded,
                 size: 16,
-                color: MatCareTheme.secondaryText,
+                color: MatCareTheme.mutedColor(context),
               ),
               const SizedBox(width: 8),
               Expanded(

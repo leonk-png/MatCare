@@ -354,7 +354,7 @@ class _DoctorVisitSummarySheetState extends State<DoctorVisitSummarySheet> {
                       ),
                       child: Row(
                         children: [
-                          Text('${idx + 1}. ', style: TextStyle(fontWeight: FontWeight.bold, color: MatCareTheme.primaryPink, fontSize: 12)),
+                          Text('${idx + 1}. ', style: TextStyle(fontWeight: FontWeight.bold, color: MatCareTheme.accentTextColor(context), fontSize: 12)),
                           Expanded(
                             child: Text(
                               _questions[idx],
@@ -397,7 +397,7 @@ class _DoctorVisitSummarySheetState extends State<DoctorVisitSummarySheet> {
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         backgroundColor: MatCareTheme.primaryPink,
-                        foregroundColor: Colors.white,
+                        foregroundColor: MatCareTheme.onAccentColor(context),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: _generatingPdf

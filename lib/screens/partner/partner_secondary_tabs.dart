@@ -605,7 +605,7 @@ class PartnerEducationTab extends StatelessWidget {
                   child: Text(
                     'How you can support',
                     style: TextStyle(
-                      color: MatCareTheme.primaryPink,
+                      color: MatCareTheme.accentTextColor(context),
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),

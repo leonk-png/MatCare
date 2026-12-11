@@ -159,7 +159,7 @@ class _PostpartumDashboardScreenState extends State<PostpartumDashboardScreen> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: MatCareTheme.primaryPink,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MatCareTheme.onAccentColor(context),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     child: const Text('Save Feeding Log'),
@@ -269,7 +269,7 @@ class _PostpartumDashboardScreenState extends State<PostpartumDashboardScreen> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: MatCareTheme.primaryPink,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MatCareTheme.onAccentColor(context),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     child: const Text('Save Diaper Log'),
@@ -405,7 +405,7 @@ class _PostpartumDashboardScreenState extends State<PostpartumDashboardScreen> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: MatCareTheme.primaryPink,
-                        foregroundColor: Colors.white,
+                        foregroundColor: MatCareTheme.onAccentColor(context),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: const Text('Save Recovery Check'),

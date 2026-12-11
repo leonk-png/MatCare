@@ -220,7 +220,7 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
                   child: Icon(
                     Icons.calendar_today_outlined,
                     size: 18,
-                    color: MatCareTheme.secondaryText,
+                    color: MatCareTheme.mutedColor(context),
                   ),
                 ),
               ),
@@ -230,7 +230,10 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
             const SizedBox(height: 6),
             Text(
               _dueDateError!,
-              style: TextStyle(color: MatCareTheme.errorText, fontSize: 12),
+              style: TextStyle(
+                color: MatCareTheme.errorColor(context),
+                fontSize: 12,
+              ),
             ),
           ],
         ],
@@ -255,7 +258,10 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
             const SizedBox(height: 6),
             Text(
               _weekError!,
-              style: TextStyle(color: MatCareTheme.errorText, fontSize: 12),
+              style: TextStyle(
+                color: MatCareTheme.errorColor(context),
+                fontSize: 12,
+              ),
             ),
           ] else ...[
             const SizedBox(height: 8),
@@ -286,7 +292,7 @@ class _PregnancyTimelineStepState extends State<PregnancyTimelineStep> {
                   child: Icon(
                     Icons.calendar_today_outlined,
                     size: 18,
-                    color: MatCareTheme.secondaryText,
+                    color: MatCareTheme.mutedColor(context),
                   ),
                 ),
               ),

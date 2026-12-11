@@ -20,9 +20,13 @@ class MatCareTheme {
   static Color mutedColor(BuildContext context) =>
       isLight(context) ? lightSecondaryText : secondaryText;
   static Color subtleTextColor(BuildContext context) =>
-      isLight(context) ? lightMutedText : hintColor;
+      isLight(context) ? lightMutedText : secondaryText;
   static Color accentTextColor(BuildContext context) =>
       isLight(context) ? primaryDark : accentHeadline;
+
+  /// Foreground that remains readable on the branded pink action surface.
+  static Color onAccentColor(BuildContext context) =>
+      Theme.of(context).colorScheme.onPrimary;
   static Color successColor(BuildContext context) =>
       isLight(context) ? const Color(0xFF16A36A) : successText;
   static Color errorColor(BuildContext context) =>
@@ -68,10 +72,10 @@ class MatCareTheme {
   static const Color lightBackground = Color(0xFFFFFAFC);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightSecondarySurface = Color(0xFFFFF5F9);
-  static const Color lightBorder = Color(0xFFF2DCE8);
+  static const Color lightBorder = Color(0xFFAA7F92);
   static const Color lightText = Color(0xFF171526);
   static const Color lightSecondaryText = Color(0xFF5A556B);
-  static const Color lightMutedText = Color(0xFF767085);
+  static const Color lightMutedText = Color(0xFF625D70);
   static const Color hintColor = Color(0xFF7A5A68);
   static const Color accentHeadline = blushPink;
   static const Color labelText = primaryPink;
@@ -386,7 +390,7 @@ class MatCareTheme {
         ),
         errorStyle: TextStyle(
           fontSize: 12,
-          color: errorText,
+          color: light ? const Color(0xFFE11D48) : errorText,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -410,7 +414,9 @@ class MatCareTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: primaryPink),
+        style: TextButton.styleFrom(
+          foregroundColor: light ? primaryDark : primaryPink,
+        ),
       ),
     );
   }

@@ -220,7 +220,10 @@ class _HeightStepState extends State<HeightStep> {
             const SizedBox(height: 10),
             Text(
               _errorText!,
-              style: TextStyle(color: MatCareTheme.errorText, fontSize: 13),
+              style: TextStyle(
+                color: MatCareTheme.errorColor(context),
+                fontSize: 13,
+              ),
             ),
           ],
 

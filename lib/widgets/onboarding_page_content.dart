@@ -140,14 +140,19 @@ class _MatCareButton extends StatelessWidget {
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppTheme.primaryPink,
-          foregroundColor: AppTheme.white,
+          foregroundColor: MatCareTheme.onAccentColor(context),
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: Text(label, style: AppTheme.buttonLabel),
+        child: Text(
+          label,
+          style: AppTheme.buttonLabel.copyWith(
+            color: MatCareTheme.onAccentColor(context),
+          ),
+        ),
       ),
     );
   }

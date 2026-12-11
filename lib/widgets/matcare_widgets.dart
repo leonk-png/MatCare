@@ -53,7 +53,7 @@ class FormInput extends StatelessWidget {
           Text(
             label.toUpperCase(),
             style: MatCareTheme.fieldLabel.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+              color: MatCareTheme.accentTextColor(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -127,7 +127,7 @@ class SegmentedUnitSelector extends StatelessWidget {
                   options[i],
                   style: TextStyle(
                     color: isSelected
-                        ? MatCareTheme.white
+                        ? MatCareTheme.onAccentColor(context)
                         : MatCareTheme.mutedColor(context),
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     fontSize: 14,
@@ -178,7 +178,7 @@ class MatCareChip extends StatelessWidget {
           label,
           style: MatCareTheme.chipLabel.copyWith(
             color: selected
-                ? MatCareTheme.white
+                ? MatCareTheme.onAccentColor(context)
                 : MatCareTheme.textColor(context),
           ),
         ),
@@ -208,15 +208,20 @@ class PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: loading ? null : onTap,
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: MatCareTheme.white,
+                  color: MatCareTheme.onAccentColor(context),
                 ),
               )
-            : Text(label, style: MatCareTheme.buttonLabel),
+            : Text(
+                label,
+                style: MatCareTheme.buttonLabel.copyWith(
+                  color: MatCareTheme.onAccentColor(context),
+                ),
+              ),
       ),
     );
   }
@@ -438,10 +443,10 @@ class NotificationPreferenceTile extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const Icon(
+                  ? Icon(
                       Icons.check_rounded,
                       size: 14,
-                      color: MatCareTheme.white,
+                      color: MatCareTheme.onAccentColor(context),
                     )
                   : null,
             ),
@@ -511,7 +516,7 @@ class BloodTypeGrid extends StatelessWidget {
               t,
               style: TextStyle(
                 color: selected
-                    ? MatCareTheme.white
+                    ? MatCareTheme.onAccentColor(context)
                     : MatCareTheme.textColor(context),
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                 fontSize: 14,

@@ -238,8 +238,8 @@ class _NavBarItemWidget extends StatelessWidget {
                             item.badgeCount! > 99
                                 ? '99+'
                                 : item.badgeCount.toString(),
-                            style: const TextStyle(
-                              color: MatCareTheme.white,
+                            style: TextStyle(
+                              color: MatCareTheme.onAccentColor(context),
                               fontSize: 9,
                               fontWeight: FontWeight.w700,
                               height: 1.0,

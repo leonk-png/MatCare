@@ -623,7 +623,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 Text(
                                   modeLabel,
                                   style: MatCareTheme.captionText.copyWith(
-                                    color: MatCareTheme.primaryPink,
+                                    color: MatCareTheme.accentTextColor(context),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -686,7 +686,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         color: MatCareTheme.mutedColor(context),
                                       )
                                       .copyWith(
-                                        color: MatCareTheme.primaryPink,
+                                        color: MatCareTheme.accentTextColor(context),
                                         fontWeight: FontWeight.bold,
                                       ),
                                 ),

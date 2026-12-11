@@ -535,8 +535,8 @@ class PartnerProgressTab extends StatelessWidget {
                       children: [
                         Text(
                           overview.trimester,
-                          style: const TextStyle(
-                            color: MatCareTheme.primaryPink,
+                          style: TextStyle(
+                            color: MatCareTheme.accentTextColor(context),
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
                           ),
@@ -658,10 +658,10 @@ class PartnerProgressTab extends StatelessWidget {
                               MatCareTheme.primaryPink.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Current',
                           style: TextStyle(
-                            color: MatCareTheme.primaryPink,
+                            color: MatCareTheme.accentTextColor(context),
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),

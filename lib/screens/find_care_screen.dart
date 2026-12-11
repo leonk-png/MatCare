@@ -939,7 +939,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       ),
                       foregroundColor: WidgetStateProperty.resolveWith(
                         (states) => states.contains(WidgetState.selected)
-                            ? MatCareTheme.white
+                            ? MatCareTheme.accentTextColor(context)
                             : MatCareTheme.mutedColor(context),
                       ),
                       side: WidgetStatePropertyAll(
@@ -1161,7 +1161,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                                     : _t('More', 'Zaidi'),
                                 style: TextStyle(
                                   color: doctorSelected
-                                      ? MatCareTheme.white
+                                      ? MatCareTheme.textColor(context)
                                       : MatCareTheme.mutedColor(context),
                                   fontSize: 12.5,
                                   fontWeight: doctorSelected
@@ -1257,8 +1257,8 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   Text(
                     label,
                     style: TextStyle(
-                      color: isSelected
-                          ? MatCareTheme.white
+                      color: isSelected && isAll
+                          ? MatCareTheme.onAccentColor(context)
                           : MatCareTheme.textColor(context),
                       fontSize: 12.5,
                       fontWeight: isSelected
@@ -1574,7 +1574,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: MatCareTheme.secondarySurfaceColor(context)
                         .withValues(alpha: 0.95),
-                    foregroundColor: MatCareTheme.white,
+                    foregroundColor: MatCareTheme.textColor(context),
                     side: BorderSide(color: MatCareTheme.borderColor(context)),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -1619,7 +1619,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
           padding: EdgeInsets.zero,
           onPressed: onPressed,
           tooltip: tooltip,
-          icon: Icon(icon, size: 18, color: MatCareTheme.white),
+          icon: Icon(icon, size: 18, color: MatCareTheme.textColor(context)),
         ),
       );
 
@@ -1705,7 +1705,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       style: const TextStyle(fontSize: 12),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: MatCareTheme.white,
+                      foregroundColor: MatCareTheme.textColor(context),
                       side: BorderSide(
                         color: MatCareTheme.borderColor(context),
                       ),
@@ -2039,7 +2039,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       ),
                       style: FilledButton.styleFrom(
                         backgroundColor: MatCareTheme.primaryPink,
-                        foregroundColor: MatCareTheme.white,
+                        foregroundColor: MatCareTheme.onAccentColor(context),
                         minimumSize: const Size(48, 48),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -2581,7 +2581,7 @@ class _FindCareScreenState extends State<FindCareScreen> {
                       icon: const Icon(Icons.navigation_rounded, size: 16),
                       label: Text(_t('Navigate', 'Elekeza')),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: MatCareTheme.white,
+                        foregroundColor: MatCareTheme.textColor(context),
                         side: BorderSide(
                           color: MatCareTheme.borderColor(context),
                         ),

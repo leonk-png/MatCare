@@ -370,8 +370,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         child: Text(
                           _unreadNotifications.toString(),
-                          style: const TextStyle(
-                            color: MatCareTheme.white,
+                          style: TextStyle(
+                            color: MatCareTheme.onAccentColor(context),
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                             height: 1.0,
@@ -465,7 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: MatCareTheme.primaryPink,
-                foregroundColor: MatCareTheme.white,
+                foregroundColor: MatCareTheme.onAccentColor(context),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -997,7 +997,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   'Tap to record',
                   style: TextStyle(
-                    color: MatCareTheme.hintColor.withValues(alpha: 0.8),
+                    color: MatCareTheme.subtleTextColor(context),
                     fontSize: 10,
                   ),
                 ),
@@ -1485,7 +1485,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Text(
                 '+ Add',
                 style: TextStyle(
-                  color: MatCareTheme.primaryPink,
+                  color: MatCareTheme.accentTextColor(context),
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -1604,7 +1604,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: const Text('Book Appointment'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: MatCareTheme.primaryPink,
-                    foregroundColor: MatCareTheme.white,
+                    foregroundColor: MatCareTheme.onAccentColor(context),
                     minimumSize: const Size(0, 38),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -1680,7 +1680,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: const Text('Ask MatCare AI'),
             style: ElevatedButton.styleFrom(
               backgroundColor: MatCareTheme.primaryPink,
-              foregroundColor: MatCareTheme.white,
+              foregroundColor: MatCareTheme.onAccentColor(context),
               minimumSize: const Size(double.infinity, 44),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

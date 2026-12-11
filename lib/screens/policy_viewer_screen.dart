@@ -172,7 +172,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
         FilledButton.icon(
           style: FilledButton.styleFrom(
             backgroundColor: MatCareTheme.primaryPink,
-            foregroundColor: Colors.white,
+            foregroundColor: MatCareTheme.onAccentColor(context),
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -248,10 +248,10 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             '• ',
             style: TextStyle(
-              color: MatCareTheme.primaryPink,
+              color: MatCareTheme.accentTextColor(context),
               fontSize: 14,
               fontWeight: FontWeight.bold,
             ),

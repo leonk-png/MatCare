@@ -618,7 +618,7 @@ class _HealthScreenState extends State<HealthScreen>
                     onPressed: () => _openMoodLog(),
                     style: FilledButton.styleFrom(
                       backgroundColor: _pink,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MatCareTheme.onAccentColor(context),
                       shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
@@ -1999,7 +1999,7 @@ class _HealthScreenState extends State<HealthScreen>
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: _wellness.sleepHours > 0
-                        ? MatCareTheme.white
+                        ? MatCareTheme.textColor(context)
                         : _softPink,
                   ),
                 ),
@@ -4012,7 +4012,8 @@ class _HealthScreenState extends State<HealthScreen>
                                   child: FilledButton.icon(
                                     style: FilledButton.styleFrom(
                                       backgroundColor: _danger,
-                                      foregroundColor: Colors.white,
+                                      foregroundColor:
+                                          MatCareTheme.onAccentColor(context),
                                     ),
                                     onPressed: () async {
                                       final opened = await launchUrl(

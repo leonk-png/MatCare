@@ -53,7 +53,8 @@ class HomeActionSheets {
               const SizedBox(height: 18),
               Text(
                 'Notifications',
-                style: MatCareTheme.headlineWhite(fontSize: 20),
+                style: MatCareTheme.headlineWhite(fontSize: 20)
+                    .copyWith(color: MatCareTheme.textColor(context)),
               ),
               const SizedBox(height: 24),
               Center(
@@ -67,13 +68,17 @@ class HomeActionSheets {
                     const SizedBox(height: 12),
                     Text(
                       'No in-app notification history yet.',
-                      style: MatCareTheme.tileLabel,
+                      style: MatCareTheme.tileLabel.copyWith(
+                        color: MatCareTheme.textColor(context),
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'This screen does not show whether a device notification was delivered.',
-                      style: MatCareTheme.captionText,
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -128,12 +133,15 @@ class HomeActionSheets {
               const SizedBox(height: 18),
               Text(
                 'Record Blood Pressure',
-                style: MatCareTheme.headlineWhite(fontSize: 20),
+                style: MatCareTheme.headlineWhite(fontSize: 20)
+                    .copyWith(color: MatCareTheme.textColor(context)),
               ),
               const SizedBox(height: 6),
               Text(
                 'Enter the values shown by your monitor. Ask your midwife or OB-GYN how to interpret them.',
-                style: MatCareTheme.captionText,
+                style: MatCareTheme.captionText.copyWith(
+                  color: MatCareTheme.mutedColor(context),
+                ),
               ),
               const SizedBox(height: 20),
               Row(
@@ -237,12 +245,15 @@ class HomeActionSheets {
                   const SizedBox(height: 18),
                   Text(
                     'Update Weight',
-                    style: MatCareTheme.headlineWhite(fontSize: 20),
+                    style: MatCareTheme.headlineWhite(fontSize: 20)
+                        .copyWith(color: MatCareTheme.textColor(context)),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Record a measurement to discuss with your healthcare professional.',
-                    style: MatCareTheme.captionText,
+                    style: MatCareTheme.captionText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -355,12 +366,15 @@ class HomeActionSheets {
                 const SizedBox(height: 18),
                 Text(
                   'How are you feeling today?',
-                  style: MatCareTheme.headlineWhite(fontSize: 20),
+                  style: MatCareTheme.headlineWhite(fontSize: 20)
+                      .copyWith(color: MatCareTheme.textColor(context)),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Maternal emotional wellbeing is just as essential as physical health.',
-                  style: MatCareTheme.captionText,
+                  style: MatCareTheme.captionText.copyWith(
+                    color: MatCareTheme.mutedColor(context),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Wrap(
@@ -451,12 +465,15 @@ class HomeActionSheets {
                     const SizedBox(height: 18),
                     Text(
                       'Log Symptoms Today',
-                      style: MatCareTheme.headlineWhite(fontSize: 20),
+                      style: MatCareTheme.headlineWhite(fontSize: 20)
+                          .copyWith(color: MatCareTheme.textColor(context)),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Track what your body is experiencing. If any symptom is severe or acute, consult your care provider.',
-                      style: MatCareTheme.captionText,
+                      style: MatCareTheme.captionText.copyWith(
+                        color: MatCareTheme.mutedColor(context),
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Wrap(
@@ -482,7 +499,9 @@ class HomeActionSheets {
                           label: Text(
                             s,
                             style: TextStyle(
-                              color: MatCareTheme.textColor(context),
+                              color: isSel
+                                  ? MatCareTheme.onAccentColor(context)
+                                  : MatCareTheme.textColor(context),
                               fontSize: 13,
                             ),
                           ),
@@ -613,12 +632,15 @@ class HomeActionSheets {
               const SizedBox(height: 18),
               Text(
                 'My health summary',
-                style: MatCareTheme.headlineWhite(fontSize: 20),
+                style: MatCareTheme.headlineWhite(fontSize: 20)
+                    .copyWith(color: MatCareTheme.textColor(context)),
               ),
               const SizedBox(height: 6),
               Text(
                 'Scan this QR code to view your saved health summary. Stored on your device only — not an official medical ID.',
-                style: MatCareTheme.captionText,
+                style: MatCareTheme.captionText.copyWith(
+                  color: MatCareTheme.mutedColor(context),
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
@@ -660,8 +682,8 @@ class HomeActionSheets {
                       profile.userName?.trim().isNotEmpty == true
                           ? profile.userName!.trim()
                           : 'Name not added',
-                      style: const TextStyle(
-                        color: MatCareTheme.white,
+                      style: TextStyle(
+                        color: MatCareTheme.textColor(context),
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
@@ -777,12 +799,15 @@ class HomeActionSheets {
                   const SizedBox(height: 18),
                   Text(
                     'Birth Preparation Checklist',
-                    style: MatCareTheme.headlineWhite(fontSize: 20),
+                    style: MatCareTheme.headlineWhite(fontSize: 20)
+                        .copyWith(color: MatCareTheme.textColor(context)),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Optional items you may want to prepare for a hospital visit.',
-                    style: MatCareTheme.captionText,
+                    style: MatCareTheme.captionText.copyWith(
+                      color: MatCareTheme.mutedColor(context),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   ...items.map((it) {
@@ -790,12 +815,12 @@ class HomeActionSheets {
                     return CheckboxListTile(
                       value: checked,
                       activeColor: MatCareTheme.primaryPink,
-                      checkColor: MatCareTheme.white,
+                      checkColor: MatCareTheme.onAccentColor(context),
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         it['title'] as String,
                         style: TextStyle(
-                          color: MatCareTheme.white,
+                          color: MatCareTheme.textColor(context),
                           fontSize: 14,
                           decoration: checked
                               ? TextDecoration.lineThrough
@@ -876,7 +901,8 @@ class HomeActionSheets {
                   const SizedBox(height: 18),
                   Text(
                     'Schedule Next Appointment',
-                    style: MatCareTheme.headlineWhite(fontSize: 20),
+                    style: MatCareTheme.headlineWhite(fontSize: 20)
+                        .copyWith(color: MatCareTheme.textColor(context)),
                   ),
                   const SizedBox(height: 16),
                   FormInput(

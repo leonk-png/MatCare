@@ -117,7 +117,7 @@ class _EmergencyContactStepState extends State<EmergencyContactStep> {
               Icon(
                 Icons.privacy_tip_outlined,
                 size: 16,
-                color: MatCareTheme.secondaryText,
+                color: MatCareTheme.mutedColor(context),
               ),
               const SizedBox(width: 8),
               Expanded(

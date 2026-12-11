@@ -99,7 +99,9 @@ class CookieConsentBanner extends StatelessWidget {
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: MatCareTheme.mutedColor(context),
-                      side: BorderSide(color: MatCareTheme.borderColor(context)),
+                      side: BorderSide(
+                        color: MatCareTheme.borderColor(context),
+                      ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 8,
@@ -141,7 +143,7 @@ class CookieConsentBanner extends StatelessWidget {
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: MatCareTheme.primaryPink,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MatCareTheme.onAccentColor(context),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 8,
@@ -388,7 +390,7 @@ Future<void> showCookieConsentModal(BuildContext context) async {
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: MatCareTheme.primaryPink,
-                  foregroundColor: Colors.white,
+                  foregroundColor: MatCareTheme.onAccentColor(context),
                 ),
                 onPressed: () {
                   TrackingConsentService.instance.updateConsent(

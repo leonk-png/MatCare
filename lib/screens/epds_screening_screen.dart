@@ -143,7 +143,7 @@ class _EpdsScreeningScreenState extends State<EpdsScreeningScreen> {
                           backgroundColor: isSelfHarm ? MatCareTheme.warning : MatCareTheme.primaryPink,
                           child: Text(
                             '$qNumber',
-                            style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: 11, color: MatCareTheme.onAccentColor(context), fontWeight: FontWeight.bold),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -153,7 +153,9 @@ class _EpdsScreeningScreenState extends State<EpdsScreeningScreen> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
-                              color: isSelfHarm ? MatCareTheme.primaryPink : text,
+                              color: isSelfHarm
+                                  ? MatCareTheme.accentTextColor(context)
+                                  : text,
                             ),
                           ),
                         ),
@@ -214,7 +216,7 @@ class _EpdsScreeningScreenState extends State<EpdsScreeningScreen> {
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: MatCareTheme.primaryPink,
-                  foregroundColor: Colors.white,
+                  foregroundColor: MatCareTheme.onAccentColor(context),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -357,7 +359,7 @@ class _EpdsScreeningScreenState extends State<EpdsScreeningScreen> {
           onPressed: () => Navigator.of(context).pop(),
           style: ElevatedButton.styleFrom(
             backgroundColor: MatCareTheme.primaryPink,
-            foregroundColor: Colors.white,
+            foregroundColor: MatCareTheme.onAccentColor(context),
             minimumSize: const Size(double.infinity, 48),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),

@@ -192,7 +192,9 @@ class _FoodSafetyLookupScreenState extends State<FoodSafetyLookupScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: isSelected ? FontWeight.w700 : FontWeight.normal,
-                              color: isSelected ? Colors.white : textColor,
+                              color: isSelected
+                                  ? MatCareTheme.onAccentColor(context)
+                                  : textColor,
                             ),
                           ),
                           selected: isSelected,
@@ -273,7 +275,9 @@ class _FoodSafetyLookupScreenState extends State<FoodSafetyLookupScreen> {
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-        color: isSelected ? Colors.white : MatCareTheme.textColor(context),
+        color: isSelected
+            ? MatCareTheme.onAccentColor(context)
+            : MatCareTheme.textColor(context),
       ),
       selectedColor: activeColor,
       backgroundColor: MatCareTheme.surfaceColor(context),
@@ -342,7 +346,7 @@ class _FoodSafetyLookupScreenState extends State<FoodSafetyLookupScreen> {
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.8,
-                            color: MatCareTheme.primaryPink,
+                            color: MatCareTheme.accentTextColor(context),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -477,7 +481,7 @@ class _FoodSafetyLookupScreenState extends State<FoodSafetyLookupScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: MatCareTheme.primaryPink,
+                            color: MatCareTheme.accentTextColor(context),
                           ),
                         ),
                       );
@@ -570,7 +574,7 @@ class _FoodSafetyLookupScreenState extends State<FoodSafetyLookupScreen> {
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: MatCareTheme.primaryPink,
-                foregroundColor: Colors.white,
+                foregroundColor: MatCareTheme.onAccentColor(context),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
