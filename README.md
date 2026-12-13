@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Privacy-first pregnancy companion for every trimester — and beyond.</strong><br/>
-  Built with Flutter · No account required · 100% on-device data
+  Built with Flutter · Local-first tracking · Optional account and cloud features
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@ MatCare is a maternal health app designed to accompany a mother through every st
 
 ### 🧠 AI Care Assistant
 - **Gemini-powered maternal education** — Non-prescriptive guidance on common pregnancy questions, powered by Google Gemini (runs through a secure Cloudflare Worker; your Gemini key never reaches the device).
-- **Auto-injected gestational context** — Every query automatically includes your current week/trimester, blood type, allergies, and known conditions for more relevant, context-aware responses.
+- **Optional profile context** — Profile details are excluded by default. You can review and explicitly share selected pregnancy context with Gemini.
 - **Emergency triage escalation** — When an urgent keyword is detected (vaginal bleeding, severe epigastric pain, visual disturbances, leaking amniotic fluid, severe cramping), the assistant presents dual 1-tap buttons: **Call 911** and **Open SOS Screen**.
 
 ### 📋 Birth Plan Builder
@@ -68,9 +68,10 @@ MatCare is a maternal health app designed to accompany a mother through every st
 See [country and language coverage](docs/GLOBAL_COVERAGE.md) for supported-market limits and expansion requirements.
 
 ### 🔐 Privacy & Security
-- **No account required** — Zero sign-up, no email, no password.
-- **Hardware-backed encryption** — All health data stored with Android Keystore / iOS Keychain encryption.
-- **No cloud upload** — Personal profile and health logs never leave the device.
+- **Local-first tracking** — Core pregnancy and health tracking works on-device without an account. Account sync and selected sharing features require sign-in and network access.
+- **Protected local storage** — Sensitive local preferences use platform secure storage; other app preferences use the platform preferences store.
+- **Explicit external AI context** — Chat messages and recent conversation history are sent to Gemini through the Worker after consent. Profile context is excluded unless enabled in the chat controls.
+- **Patient-controlled summary sharing** — Health summary links contain a revocable bearer token and only include the data categories selected by the patient.
 - **Full data export** — Export a complete JSON backup to your device storage at any time from Settings.
 - **Anonymous network calls** — Care Locator, AI Care, and Calorie Scanner requests pass through a stateless proxy; no identity or health history is attached.
 
@@ -88,7 +89,7 @@ See [country and language coverage](docs/GLOBAL_COVERAGE.md) for supported-marke
 │                               │   SecureStorage)   │ │
 │                               └────────────────────┘ │
 └───────────────────┬─────────────────────────────────┘
-                    │ HTTPS (authenticated JWT)
+                    │ HTTPS (route-specific public or authenticated access)
          ┌──────────▼──────────┐
          │  Cloudflare Worker  │
          │  - Auth middleware  │
@@ -144,26 +145,31 @@ flutter run                    # connected device
 flutter run -d <device-id>    # specific device
 ```
 
-Local health data features work fully without any configuration. Auth-gated cloud features (AI Care via Worker, health record cloud sync) are disabled automatically when no session token is present.
+Local health tracking works without account configuration. AI Care uses an anonymous, rate-limited Worker endpoint after consent; profile details are excluded by default. Account sync, partner sharing, and cloud health records require a configured identity provider and signed-in session.
 
-### 4. Build a signed release APK
+### 4. Build a signed Android release
 
 ```powershell
-# 1. Generate a keystore (one time only)
+# 1. Use the publisher's existing Play upload key for updates. Generate a new
+#    key only for a new app and under the publisher's credential process.
 keytool -genkeypair -v -keystore android/matcare-release.jks `
-  -alias matcare -keyalg RSA -keysize 2048 -validity 10000
+  -alias matcare-release-key -keyalg RSA -keysize 2048 -validity 10000
 
-# 2. Create android/key.properties
-#    storePassword=<your-password>
-#    keyPassword=<your-password>
-#    keyAlias=matcare
-#    storeFile=matcare-release.jks
+# 2. Copy android/key.properties.example to android/key.properties, then set
+#    its keyAlias, passwords, and storeFile to match the keystore.
+#    Keep both files backed up securely and outside source control.
 
-# 3. Build
-flutter build apk
+# 3. Build the Play upload bundle and verify its signature.
+flutter build appbundle --release
+jarsigner -verify -verbose build/app/outputs/bundle/release/app-release.aab
 ```
 
-> ⚠️ `android/key.properties` and `android/*.jks` are gitignored — never commit them. Back up your keystore separately; losing it means you cannot publish updates.
+`android/key.properties` and `android/*.jks` are gitignored. Never commit or
+paste their contents into chat or issue trackers. For GitHub Actions, configure
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and
+`ANDROID_STORE_PASSWORD` as protected repository or environment secrets. The
+release workflow also requires a live `CLERK_PUBLISHABLE_KEY`. Keep an encrypted
+backup of the publisher's upload key; losing it complicates future updates.
 
 ---
 

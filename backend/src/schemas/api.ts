@@ -2,7 +2,10 @@ import { z } from "zod";
 
 const date = z.iso.date();
 const nullableText = (max: number) => z.string().trim().max(max).nullable().optional();
-export const profileSchema = z.object({ fullName: z.string().trim().min(1).max(120).nullable().optional() }).strict();
+export const profileSchema = z.object({
+  fullName: z.string().trim().min(1).max(120).nullable().optional(),
+  onboardingCompleted: z.boolean().optional(),
+}).strict();
 const pregnancyBaseSchema = z.object({
   pregnancyStartDate: date.nullable().optional(), estimatedDueDate: date.nullable().optional(),
   pregnancyStatus: z.enum(["active", "completed", "loss", "archived"]).optional(),
@@ -17,6 +20,19 @@ export const appointmentSchema = z.object({
   status: z.enum(["scheduled", "completed", "cancelled"]).optional(),
 }).strict();
 export const appointmentUpdateSchema = appointmentSchema.partial().refine((v) => Object.keys(v).length > 0, { message: "Provide at least one field to update." });
+const doctorContactFields = {
+  name: z.string().trim().min(1).max(120),
+    phone: z.string().trim().min(7).max(32).regex(/^\+?[0-9().\s-]+$/)
+      .refine((phone) => (phone.match(/[0-9]/g) ?? []).length >= 7 && (phone.match(/[0-9]/g) ?? []).length <= 15,
+        "Phone number must contain between 7 and 15 digits."),
+  clinicName: nullableText(160),
+  email: z.union([z.email().max(254), z.literal("")]).nullable().optional(),
+  specialization: nullableText(120),
+  location: nullableText(240),
+  notes: nullableText(2000),
+};
+export const doctorContactSchema = z.object(doctorContactFields).strict();
+export const doctorContactUpdateSchema = doctorContactSchema;
 export const pregnancyCreateSchema = pregnancyBaseSchema.extend({ pregnancyStatus: pregnancyBaseSchema.shape.pregnancyStatus.default("active") }).refine(validPregnancyDates, { message: "Estimated due date must not precede the pregnancy start date." });
 
 export const maternalHealthProfileSchema = z.object({

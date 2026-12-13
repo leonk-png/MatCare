@@ -7,6 +7,7 @@ import '../repositories/matcare_repositories.dart';
 import '../services/onboarding_storage.dart';
 import '../services/local_data_storage.dart';
 import '../services/clerk_auth_service.dart';
+import '../services/auth_notifier.dart';
 import '../services/matcare_notification_service.dart';
 import '../services/partner_role_controller.dart';
 import '../services/partner_service.dart';
@@ -669,7 +670,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (ClerkAuthService.isAvailable) {
       try {
         await MatCareNotificationService.instance.unregisterCurrentDevice();
-        await ClerkAuthService().signOut();
+        await AuthNotifier.instance.signOut();
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

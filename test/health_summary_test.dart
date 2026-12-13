@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter_application_2/models/maternal_profile.dart';
 import 'package:flutter_application_2/widgets/home_action_sheets.dart';
 
@@ -28,16 +27,14 @@ void main() {
 
     expect(find.text('My health summary'), findsOneWidget);
     expect(find.text('Name not added'), findsOneWidget);
-    expect(find.text('Not provided'), findsNWidgets(2));
-    expect(find.text('Not set'), findsOneWidget);
+    expect(find.textContaining('not your medical details'), findsOneWidget);
+    expect(find.text('Create secure QR code'), findsOneWidget);
     expect(find.textContaining('MC-2026-8841'), findsNothing);
     expect(find.textContaining('Amara Osei-Bonsu'), findsNothing);
     expect(find.text('O+'), findsNothing);
-    expect(find.byType(QrImageView), findsOneWidget);
-    expect(find.textContaining('not an official medical ID'), findsOneWidget);
   });
 
-  test('health summary QR payload includes saved profile details', () {
+  test('health summary QR payload never embeds saved profile details', () {
     final payload = HomeActionSheets.buildHealthSummaryQrPayload(
       MaternalProfile(
         userName: 'Jane Doe',
@@ -52,16 +49,10 @@ void main() {
       ),
     );
 
-    expect(payload, contains('MatCare Health Summary'));
-    expect(payload, contains('Name: Jane Doe'));
-    expect(payload, contains('Blood type: A+'));
-    expect(payload, contains('Pregnancy week: Week 28'));
-    expect(payload, contains('Due date: 2027-02-14'));
-    expect(payload, contains('Allergies: Penicillin'));
-    expect(payload, contains('Conditions: Gestational diabetes'));
-    expect(
-      payload,
-      contains('Emergency contact: John Doe (Spouse) +254700000000'),
-    );
+    expect(payload, contains('secure health summary'));
+    expect(payload, isNot(contains('Jane Doe')));
+    expect(payload, isNot(contains('A+')));
+    expect(payload, isNot(contains('Penicillin')));
+    expect(payload, isNot(contains('+254700000000')));
   });
 }

@@ -32,6 +32,28 @@ function chat(body: unknown, token = "valid") {
 }
 
 describe("authenticated Gemini education endpoint", () => {
+  it("accepts only explicitly shared, bounded pregnancy context", async () => {
+    let capturedBody: Record<string, unknown> = {};
+    const app = createApp(appOptions({ fetcher: async (_input, init) => {
+      capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return Response.json({ candidates: [{ content: { parts: [{ text: "A general education response." }] } }] });
+    } }));
+    const response = await app.request("/api/ai/chat", chat({
+      message: "What should I know about this week?",
+      pregnancyContext: "Week 24; blood type O+",
+    }), ENV);
+    expect(response.status).toBe(200);
+    const contents = capturedBody.contents as Array<{ parts: Array<{ text: string }> }>;
+    expect(contents.at(-1)?.parts[0]?.text).toContain("Week 24; blood type O+");
+    expect(contents.at(-1)?.parts[0]?.text).toContain("What should I know about this week?");
+
+    const oversized = await app.request("/api/ai/chat", chat({
+      message: "What should I know?",
+      pregnancyContext: "x".repeat(1001),
+    }), ENV);
+    expect(oversized.status).toBe(422);
+  });
+
   it("sends bounded conversation context to the configured Gemini model and returns a safe envelope", async () => {
     let capturedUrl = "";
     let capturedKey = "";

@@ -40,20 +40,10 @@ class ProfileSyncService {
       final repo = WorkerUserProfileRepository(api);
       try {
         var synced = await repo.getProfile();
-        if (localProfile.onboardingComplete && !synced.onboardingComplete) {
-          final merged = _fillMissingFromLocal(synced, localProfile);
-          try {
-            await repo.saveProfile(merged, syncWeight: true);
-          } catch (e) {
-            debugPrint('Profile push to remote failed: $e');
-          }
-          synced = merged.copyWith(onboardingComplete: true);
-          await OnboardingStorage.saveProfileDraft(synced);
-          await OnboardingStorage.markOnboardingComplete();
-        }
         localProfile = synced;
       } catch (e) {
         debugPrint('Remote profile sync after auth failed: $e');
+        throw ProfileAccountSyncException(e);
       }
     }
 
@@ -76,11 +66,13 @@ class ProfileSyncService {
     WorkerApiClient? client,
   }) async {
     final completed = profile.copyWith(onboardingComplete: true);
-    await OnboardingStorage.saveProfileDraft(completed);
-    await OnboardingStorage.markOnboardingComplete();
 
     final canUseRemote = client != null || WorkerApiClient.canUseRemoteApi;
-    if (!canUseRemote) return;
+    if (!canUseRemote) {
+      await OnboardingStorage.saveProfileDraft(completed);
+      await OnboardingStorage.markOnboardingComplete();
+      return;
+    }
 
     if (ClerkAuthService.isAvailable) {
       final user = await ClerkAuthService().currentUser();
@@ -98,77 +90,23 @@ class ProfileSyncService {
     // Keep local data available offline, but don't report onboarding as fully
     // saved when the configured account sync failed. The caller can show the
     // error and let the user retry instead of silently losing cloud sync.
-    await WorkerUserProfileRepository(api).saveProfile(
-      completed,
-      syncWeight: true,
-    );
+    try {
+      await WorkerUserProfileRepository(api)
+          .saveProfile(completed, syncWeight: true);
+      await OnboardingStorage.saveProfileDraft(completed);
+      await OnboardingStorage.markOnboardingComplete();
+    } catch (error) {
+      throw ProfileAccountSyncException(error);
+    }
   }
+}
 
-  static MaternalProfile _fillMissingFromLocal(
-    MaternalProfile remote,
-    MaternalProfile local,
-  ) {
-    return remote.copyWith(
-      userName: (remote.userName?.trim().isNotEmpty ?? false)
-          ? remote.userName
-          : local.userName,
-      pregnancyDateMethod:
-          remote.pregnancyDateMethod ?? local.pregnancyDateMethod,
-      dueDate: remote.dueDate ?? local.dueDate,
-      lastMenstrualPeriod:
-          remote.lastMenstrualPeriod ?? local.lastMenstrualPeriod,
-      pregnancyWeekNumber:
-          remote.pregnancyWeekNumber ?? local.pregnancyWeekNumber,
-      pregnancyTimelineProvenance:
-          remote.pregnancyTimelineProvenance != DataProvenance.skipped
-          ? remote.pregnancyTimelineProvenance
-          : local.pregnancyTimelineProvenance,
-      conditions: remote.conditions.isNotEmpty
-          ? remote.conditions
-          : local.conditions,
-      otherConditionDetail:
-          (remote.otherConditionDetail?.trim().isNotEmpty ?? false)
-          ? remote.otherConditionDetail
-          : local.otherConditionDetail,
-      conditionsProvenance:
-          remote.conditionsProvenance != DataProvenance.skipped
-          ? remote.conditionsProvenance
-          : local.conditionsProvenance,
-      allergiesText: remote.allergiesText ?? local.allergiesText,
-      allergiesProvenance:
-          remote.allergiesProvenance != DataProvenance.skipped
-          ? remote.allergiesProvenance
-          : local.allergiesProvenance,
-      heightCm: remote.heightCm ?? local.heightCm,
-      preferHeightInFeet: remote.preferHeightInFeet || local.preferHeightInFeet,
-      heightProvenance: remote.heightProvenance != DataProvenance.skipped
-          ? remote.heightProvenance
-          : local.heightProvenance,
-      prePregnancyWeightKg:
-          remote.prePregnancyWeightKg ?? local.prePregnancyWeightKg,
-      preferWeightInLbs: remote.preferWeightInLbs || local.preferWeightInLbs,
-      weightProvenance: remote.weightProvenance != DataProvenance.skipped
-          ? remote.weightProvenance
-          : local.weightProvenance,
-      bloodType: remote.bloodType ?? local.bloodType,
-      bloodTypeProvenance:
-          remote.bloodTypeProvenance != DataProvenance.skipped
-          ? remote.bloodTypeProvenance
-          : local.bloodTypeProvenance,
-      emergencyContactName:
-          remote.emergencyContactName ?? local.emergencyContactName,
-      emergencyContactPhone:
-          remote.emergencyContactPhone ?? local.emergencyContactPhone,
-      emergencyContactRelationship:
-          remote.emergencyContactRelationship ??
-          local.emergencyContactRelationship,
-      emergencyContactProvenance:
-          remote.emergencyContactProvenance != DataProvenance.skipped
-          ? remote.emergencyContactProvenance
-          : local.emergencyContactProvenance,
-      enabledNotifications: local.enabledNotifications,
-      notificationProvenance: local.notificationProvenance,
-      onboardingComplete: true,
-    );
-  }
+/// Indicates that local onboarding was saved but its account sync failed.
+class ProfileAccountSyncException implements Exception {
+  const ProfileAccountSyncException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => cause.toString();
 }

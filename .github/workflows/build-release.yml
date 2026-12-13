@@ -41,13 +41,32 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secret ANDROID_KEYSTORE_BASE64 is not configured in GitHub Secrets."
+          set -euo pipefail
+          for pair in \
+            "ANDROID_KEYSTORE_BASE64:$KEYSTORE_BASE64" \
+            "ANDROID_KEY_ALIAS:$KEY_ALIAS" \
+            "ANDROID_KEY_PASSWORD:$KEY_PASSWORD" \
+            "ANDROID_STORE_PASSWORD:$STORE_PASSWORD"; do
+            name="${pair%%:*}"
+            value="${pair#*:}"
+            if [ -z "$value" ]; then
+              echo "::error::Configure the $name GitHub Actions secret."
+              exit 1
+            fi
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/matcare-release.jks
+          if [ ! -s android/matcare-release.jks ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 did not decode to a keystore."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > android/matcare-release.jks
+          if ! keytool -list -keystore android/matcare-release.jks \
+            -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::The Android keystore, store password, or key alias is invalid."
+            exit 1
+          fi
           cat <<EOF > android/key.properties
-          keyAlias=${KEY_ALIAS:-matcare-release-key}
+          keyAlias=${KEY_ALIAS}
           keyPassword=${KEY_PASSWORD}
           storeFile=matcare-release.jks
           storePassword=${STORE_PASSWORD}
@@ -70,6 +89,8 @@ jobs:
             --dart-define=MATCARE_AUTH_APPLE_ENABLED="${MATCARE_AUTH_APPLE_ENABLED:-false}" \
             --dart-define=MATCARE_ACCOUNT_CREATION_ENABLED="${MATCARE_ACCOUNT_CREATION_ENABLED:-false}" \
             --dart-define=MATCARE_ACCOUNT_DELETION_ENABLED="${MATCARE_ACCOUNT_DELETION_ENABLED:-false}"
+      - name: Verify Android App Bundle signature
+        run: jarsigner -verify -verbose build/app/outputs/bundle/release/app-release.aab
       - name: Upload Android Release Artifact
         uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:

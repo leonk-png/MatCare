@@ -2,26 +2,24 @@
 
 ## Status
 
-The development implementation is in place. It connects the existing Flutter
-MatCare AI screen to an authenticated Cloudflare Worker endpoint. Live Gemini
+The development implementation is in place. It connects the Flutter MatCare AI
+screen to a public, rate-limited Cloudflare Worker endpoint. Live Gemini
 connectivity is not verified until a developer supplies an AI Studio key and
 tests against their own project.
 
 ## Architecture
 
 ```text
-Flutter chat -> existing signed-in session token -> Cloudflare Worker
-                                                    |-- auth/JWKS verification
-                                                    |-- input bounds and safety checks
-                                                    |-- per-user rate limit
-                                                    `-- Gemini Developer API
+Flutter chat -> consent -> public Cloudflare Worker
+                              |-- input bounds and safety checks
+                              |-- per-user or per-IP rate limit
+                              `-- Gemini Developer API
 ```
 
-The route is `POST /api/ai/chat`. It requires the Worker's existing verified
-bearer-token middleware. In this repository the Flutter auth implementation is
-Neon Managed Auth (web), and the Worker verifies configured issuer/JWKS claims.
-The Gemini key exists only in Worker secrets or local Wrangler variables and
-is never sent to Flutter.
+The route is `POST /api/ai/chat`. It supports anonymous requests and optionally
+uses a verified identity when one is supplied. The Flutter AI service does not
+require a sign-in token. The Gemini key exists only in Worker secrets or local
+Wrangler variables and is never sent to Flutter.
 
 ## Configure local development
 
@@ -29,8 +27,9 @@ is never sent to Flutter.
    Check that Gemini API access and a supported model are enabled for the
    project you choose.
 2. Use `backend/.dev.vars.example` as a reference. Add `GEMINI_API_KEY` and,
-   optionally, `GEMINI_MODEL` to the ignored `backend/.dev.vars` file. Do not
-   overwrite existing local database settings when adding these values.
+   optionally, `GEMINI_MODEL` to the ignored `backend/.dev.vars` file. Never
+   put either value in Flutter build defines or client code. Do not overwrite
+   existing local database settings when adding these values.
 3. Set `AUTH_JWT_ISSUER`, `AUTH_JWT_AUDIENCE`, and `AUTH_JWT_JWKS_URL` in the
    local Wrangler config. For Neon Auth, issuer and audience must match its base
    URL (including `/neondb/auth`); JWKS is at that URL plus
@@ -105,10 +104,11 @@ for care decisions. Do not send identifying details or private medical records.
 
 ## Privacy and chat history
 
-MatCare does not persist chats in Neon or local storage. The current conversation
-and up to 10 recent turns remain in Flutter memory until the user clears it or
-leaves the screen. Gemini receives the current message and that bounded context
-only after the user agrees to the disclosure. Google AI Studio's free tier may
+MatCare does not persist chats in Neon or local storage by default. The current
+conversation and up to 10 recent turns remain in Flutter memory until the user
+clears it or leaves the screen. Gemini receives the current message and that
+bounded context only after the user agrees to the disclosure. Profile context is
+excluded unless the user enables it in the chat controls. Google AI Studio's free tier may
 use submitted content to improve Google products; review Google's current terms
 and privacy documentation before using real personal health information.
 
@@ -123,9 +123,8 @@ specific account, production identity configuration, or production quotas.
 
 ## Limitations and next work
 
-- Native Flutter auth currently does not provide the web Neon Auth bridge, so
-  authenticated Gemini requests are available only where the existing auth
-  session and Worker URL are configured.
+- Anonymous chat requires a reachable Worker and a configured Gemini key; the
+  local knowledge service remains available offline.
 - The rate-limit binding is approximate and regional, not a strict global
   spending cap. Gemini project quotas remain controlled by Google.
 - The assistant has heuristic safety filters, not clinical validation or a

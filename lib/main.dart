@@ -15,6 +15,7 @@ import 'screens/onboarding/health_onboarding_screen.dart';
 import 'screens/main_navigation_scaffold.dart';
 import 'screens/profile_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/health_summary_share_screen.dart';
 import 'screens/sos_emergency_screen.dart';
 import 'screens/calorie_scanner_screen.dart';
 import 'screens/policy_viewer_screen.dart';
@@ -71,6 +72,7 @@ class MatCareApp extends StatelessWidget {
         initialRoute: '/',
         routes: {
           '/': (context) => const SplashScreen(),
+          '/health-summary': (context) => const HealthSummaryShareScreen(token: ''),
           '/onboarding': (context) => const OnboardingScreen(),
           '/health-onboarding': (context) => const AuthGuard(
             routeName: '/health-onboarding',
@@ -130,6 +132,14 @@ class MatCareApp extends StatelessWidget {
             routeName: '/change-password',
             child: ChangePasswordScreen(),
           ),
+        },
+        onGenerateRoute: (settings) {
+          final match = RegExp(r'^/health-summary/([^/]+)$').firstMatch(settings.name ?? '');
+          if (match == null) return null;
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => HealthSummaryShareScreen(token: match.group(1)!),
+          );
         },
         ),
       ),

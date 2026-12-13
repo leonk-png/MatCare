@@ -11,6 +11,8 @@ import { createNotificationRoutes, sendFcm, type PushSender } from "./services/n
 import { createMaternalHealthRoutes } from "./services/maternal-health-api.js";
 import { createPartnerRoutes } from "./services/partner-api.js";
 import { createSubscriptionRoutes, createSubscriptionWebhookRoute } from "./services/subscription-api.js";
+import { createHealthSummaryRoutes, createPublicHealthSummaryRoutes, resolveHealthSummaryDatabase } from "./services/health-summary-api.js";
+import { createDoctorContactRoutes } from "./services/doctor-contacts-api.js";
 import type { StorageService } from "./services/storage.js";
 import type { Database, Variables } from "./types/context.js";
 import { failure, HttpError, success } from "./utils/responses.js";
@@ -42,6 +44,7 @@ export function createApp(options: AppOptions = {}) {
   // The subscription webhook is public but fail-closed until a provider and signature verifier are configured.
   app.route("/api", createHealthcareRoutes(options));
   app.route("/api", createSubscriptionWebhookRoute());
+  app.route("/api", createPublicHealthSummaryRoutes((c) => resolveHealthSummaryDatabase(c, options.databaseFactory)));
   app.use("/api/ai/*", optionalAuthentication(options.verifyToken));
   app.route("/api", createAiRoutes(options));
 
@@ -62,6 +65,8 @@ export function createApp(options: AppOptions = {}) {
     : undefined;
 
   app.route("/api", createPrivateRoutes(resolvePrivateContext));
+  app.route("/api", createHealthSummaryRoutes(resolvePrivateContext));
+  app.route("/api", createDoctorContactRoutes(resolvePrivateContext));
   app.route("/api", createAccountRoutes(resolvePrivateContext, storageFactory));
   app.route("/api", createMaternalHealthRoutes(resolvePrivateContext));
   app.route("/api", createPartnerRoutes(resolvePrivateContext));

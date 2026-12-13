@@ -182,7 +182,7 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
                       ),
                       child: Text(
                         '${dueNowTests.length}',
-                        style: TextStyle(fontSize: 10, color: MatCareTheme.onAccentColor(context), fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
@@ -225,7 +225,7 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
                           child: Text(
                             'WEEK $_currentWeek',
                             style: TextStyle(
-                              color: MatCareTheme.accentTextColor(context),
+                              color: MatCareTheme.primaryPink,
                               fontWeight: FontWeight.bold,
                               fontSize: 12,
                             ),
@@ -517,7 +517,7 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: MatCareTheme.accentTextColor(context),
+                    color: MatCareTheme.primaryPink,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -527,7 +527,7 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('• ', style: TextStyle(color: MatCareTheme.accentTextColor(context), fontWeight: FontWeight.bold)),
+                        Text('• ', style: TextStyle(color: MatCareTheme.primaryPink, fontWeight: FontWeight.bold)),
                         Expanded(
                           child: Text(
                             q,
@@ -611,7 +611,7 @@ class _ClinicalChecklistScreenState extends State<ClinicalChecklistScreen>
 
   Widget _detailRow({
     required IconData icon,
-    required Color color,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               required Color color,
     required String title,
     required String content,
     required Color textColor,

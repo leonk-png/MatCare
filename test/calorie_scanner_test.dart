@@ -143,35 +143,42 @@ void main() {
   });
 
   group('FoodScannerService', () {
-    test(
-      'falls back gracefully to offline estimation when no API keys are set',
-      () async {
-        final tempDir = await Directory.systemTemp.createTemp('food_test');
-        final testFile = File('${tempDir.path}/test_meal.jpg');
-        await testFile.writeAsBytes([
-          0xFF,
-          0xD8,
-          0xFF,
-          0xE0,
-        ]); // dummy JPEG bytes
+    test('falls back gracefully to offline estimation when the Worker is unavailable', () async {
+      final tempDir = await Directory.systemTemp.createTemp('food_test');
+      final testFile = File('${tempDir.path}/test_meal.jpg');
+      await testFile.writeAsBytes([0xFF, 0xD8, 0xFF, 0xE0]); // dummy JPEG bytes
 
-        final service = FoodScannerService(
-          geminiApiKey: '',
-          groqApiKey: '',
-          workerBaseUrl: '',
-        );
+      final service = FoodScannerService(workerBaseUrl: '');
 
-        final result = await service.scanFoodImage(testFile);
-        expect(result.name, isNotEmpty);
-        expect(result.calories, greaterThan(0));
-        expect(result.protein, greaterThan(0));
-        expect(result.carbs, greaterThan(0));
-        expect(result.fat, greaterThan(0));
-        expect(result.pregnancyTip, isNotNull);
+      final result = await service.scanFoodImage(testFile);
+      expect(result.name, isNotEmpty);
+      expect(result.calories, greaterThan(0));
+      expect(result.protein, greaterThan(0));
+      expect(result.carbs, greaterThan(0));
+      expect(result.fat, greaterThan(0));
+      expect(result.pregnancyTip, isNotNull);
 
-        await tempDir.delete(recursive: true);
-      },
-    );
+      await tempDir.delete(recursive: true);
+    });
+
+    test('does not call a provider directly when the Worker fails', () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'food_worker_error',
+      );
+      final testFile = File('${tempDir.path}/meal.jpg');
+      await testFile.writeAsBytes([0xFF, 0xD8, 0xFF, 0xE0]);
+      final client = _MockVisionClient(statusCode: 503, responseJson: '{}');
+      final service = FoodScannerService(
+        workerBaseUrl: 'https://proxy.example.com',
+        httpClient: client,
+      );
+
+      final result = await service.scanFoodImage(testFile);
+      expect(result.name, 'Nutritious Meal');
+      expect(client.requests, 1);
+
+      await tempDir.delete(recursive: true);
+    });
 
     test('successfully parses meal data returned from Worker anonymous vision proxy', () async {
       final tempDir = await Directory.systemTemp.createTemp('food_worker_test');
@@ -220,7 +227,10 @@ void main() {
 
       expect(find.text('Nutrition & Calorie Scanner'), findsOneWidget);
       expect(find.text('Is It Safe? Food Safety Guide'), findsOneWidget);
-      expect(find.text('of 2340 kcal'), findsOneWidget); // dynamic trimester calorie goal (week 20)
+      expect(
+        find.text('of 2340 kcal'),
+        findsOneWidget,
+      ); // dynamic trimester calorie goal (week 20)
       expect(find.text('Critical Maternal Micronutrients'), findsOneWidget);
       expect(find.text('Protein'), findsWidgets);
       expect(find.text('Carbs'), findsWidgets);
@@ -236,9 +246,11 @@ class _MockVisionClient extends http.BaseClient {
   _MockVisionClient({required this.statusCode, required this.responseJson});
   final int statusCode;
   final String responseJson;
+  int requests = 0;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    requests++;
     return http.StreamedResponse(
       Stream.value(utf8.encode(responseJson)),
       statusCode,

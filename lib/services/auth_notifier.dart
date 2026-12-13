@@ -21,6 +21,8 @@ import 'clerk_auth_service.dart';
 ///
 /// Or via a top-level [ValueNotifier]-like pattern registered in [main].
 class AuthNotifier extends ChangeNotifier {
+  static final AuthNotifier instance = AuthNotifier();
+
   AuthNotifier({ClerkAuthService? service})
     : _service = service ?? ClerkAuthService();
 
@@ -32,6 +34,7 @@ class AuthNotifier extends ChangeNotifier {
   bool _initializing = true;
   bool _busy = false;
   String? _error;
+  Future<void>? _initializeFuture;
 
   /// The currently signed-in user, or `null` if not authenticated.
   ClerkAuthUser? get user => _user;
@@ -54,6 +57,14 @@ class AuthNotifier extends ChangeNotifier {
   /// root widget's [initState]. Safe to call multiple times (idempotent after
   /// first completion).
   Future<void> initialize() async {
+    if (_initializeFuture != null) return _initializeFuture!;
+    _initializeFuture = _loadSession();
+    return _initializeFuture!;
+  }
+
+  Future<void> refresh() => _loadSession();
+
+  Future<void> _loadSession() async {
     _initializing = true;
     notifyListeners();
     try {

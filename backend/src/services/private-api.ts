@@ -22,7 +22,7 @@ export function createPrivateRoutes(resolve: (c: RequestContext) => Promise<Reso
   routes.get("/profile", async (c) => {
     const { db, identity } = await resolve(c);
     const userId = await resolveUserId(db, identity);
-    const result = await db.query("SELECT id, email, full_name, created_at, updated_at FROM users WHERE id = $1", [userId]);
+    const result = await db.query("SELECT id, email, full_name, onboarding_completed, onboarding_completed_at, created_at, updated_at FROM users WHERE id = $1", [userId]);
     return success(c, result.rows[0] ?? null);
   });
   routes.post("/profile", async (c) => {
@@ -30,15 +30,15 @@ export function createPrivateRoutes(resolve: (c: RequestContext) => Promise<Reso
     const input = await readJson(c, profileSchema);
     const userId = await resolveUserId(db, identity);
     if (input.fullName !== undefined) await db.query("UPDATE users SET full_name = $1 WHERE id = $2", [input.fullName, userId]);
-    const result = await db.query("SELECT id, email, full_name, created_at, updated_at FROM users WHERE id = $1", [userId]);
+    const result = await db.query("SELECT id, email, full_name, onboarding_completed, onboarding_completed_at, created_at, updated_at FROM users WHERE id = $1", [userId]);
     return success(c, result.rows[0], "Profile created or retrieved", 201);
   });
   routes.put("/profile", async (c) => {
     const { db, identity } = await resolve(c);
     const input = await readJson(c, profileSchema);
     const userId = await resolveUserId(db, identity);
-    if (input.fullName === undefined) throw new HttpError(422, "VALIDATION_ERROR", "Provide fullName to update.");
-    const result = await db.query("UPDATE users SET full_name = $1 WHERE id = $2 RETURNING id, email, full_name, created_at, updated_at", [input.fullName, userId]);
+    if (input.fullName === undefined && input.onboardingCompleted !== true) throw new HttpError(422, "VALIDATION_ERROR", "Provide a profile field to update.");
+    const result = await db.query("UPDATE users SET full_name = COALESCE($1, full_name), onboarding_completed = CASE WHEN $2 THEN true ELSE onboarding_completed END, onboarding_completed_at = CASE WHEN $2 THEN COALESCE(onboarding_completed_at, now()) ELSE onboarding_completed_at END WHERE id = $3 RETURNING id, email, full_name, onboarding_completed, onboarding_completed_at, created_at, updated_at", [input.fullName ?? null, input.onboardingCompleted === true, userId]);
     return success(c, result.rows[0]);
   });
 

@@ -150,6 +150,10 @@ class _AiCareScreenState extends State<AiCareScreen> {
                 Text(
                   'Profile details are excluded unless you enable them with the context control.',
                 ),
+                SizedBox(height: 8),
+                Text(
+                  'Google’s data handling depends on the API project’s plan. On the free tier, submitted prompts and responses may be used to improve Google products. Avoid names and sensitive medical details.',
+                ),
                 SizedBox(height: 12),
                 Text(
                   '• Chat history is not retained on MatCare servers.\n'

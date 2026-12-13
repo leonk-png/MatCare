@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/clerk_auth_service.dart';
+import '../../services/auth_notifier.dart';
 import '../../services/matcare_notification_service.dart';
 import '../../services/onboarding_storage.dart';
 import '../../services/profile_sync_service.dart';
@@ -71,6 +72,7 @@ class _SignInScreenState extends State<SignInScreen> {
       if (current == null) {
         throw StateError('Could not restore the signed-in session.');
       }
+      await AuthNotifier.instance.refresh();
       final syncedProfile = await ProfileSyncService.syncAfterAuth(current);
       try {
         await MatCareNotificationService.instance.syncDeviceToken();
@@ -131,6 +133,7 @@ class _SignInScreenState extends State<SignInScreen> {
       if (current == null) {
         throw StateError('Could not restore the signed-in session.');
       }
+      await AuthNotifier.instance.refresh();
       final syncedProfile = await ProfileSyncService.syncAfterAuth(current);
       try {
         await MatCareNotificationService.instance.syncDeviceToken();
@@ -199,6 +202,7 @@ class _SignInScreenState extends State<SignInScreen> {
         provider: provider,
         callbackURL: 'matcare://oauth-callback',
       );
+      await AuthNotifier.instance.refresh();
       if (mounted) setState(() => _socialBusyProvider = null);
     } catch (error) {
       if (!mounted) return;

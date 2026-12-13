@@ -17,6 +17,7 @@ class _FakeLocator extends CareLocatorRepository {
 
   final List<CareFacility>? results;
   String? lastCategory;
+  final List<String?> requestedCategories = [];
 
   @override
   Future<List<CareFacility>> search({
@@ -27,6 +28,7 @@ class _FakeLocator extends CareLocatorRepository {
     int radiusMeters = 10000,
   }) async {
     lastCategory = category;
+    requestedCategories.add(category);
     return results ??
         [
           CareFacility(
@@ -354,15 +356,16 @@ void main() {
       expect(find.text('Central Hospital'), findsWidgets);
       expect(find.textContaining('OpenStreetMap'), findsOneWidget);
       expect(find.text('1 facility'), findsOneWidget);
-      expect(find.textContaining('not emergency dispatch'), findsOneWidget);
+      expect(find.textContaining('not emergency dispatch'), findsNothing);
       expect(find.byTooltip('Emergency help'), findsOneWidget);
+      expect(find.byKey(const ValueKey('find-care-map')), findsOneWidget);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     },
   );
 
   testWidgets(
-    'list is the default and common filters stay visible with other types under More',
+    'map is the default and multiple filters live in the filter sheet',
     (tester) async {
       final repository = _FakeLocator();
       await tester.pumpWidget(
@@ -370,23 +373,28 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
-      expect(find.text('Pharmacy'), findsOneWidget);
-      expect(find.text('Hospital'), findsWidgets);
-      expect(find.text('Maternity clinic'), findsOneWidget);
-      expect(find.text('Clinic'), findsOneWidget);
-      expect(find.text('More'), findsOneWidget);
+      expect(find.text('Pharmacy'), findsNothing);
+      expect(find.text('Maternity clinic'), findsNothing);
       expect(
         tester
             .widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>))
             .selected,
-        {false},
+        {true},
       );
+      await tester.tap(find.byTooltip('Filter facilities'));
+      await tester.pump();
+      expect(find.text('All'), findsOneWidget);
       await tester.tap(find.text('More'));
       await tester.pump();
-      await tester.tap(find.text('Doctor').last);
+      await tester.tap(find.text('Doctor'));
+      await tester.tap(find.text('Pharmacy'));
+      await tester.tap(find.text('Apply filters'));
       await tester.pump(const Duration(milliseconds: 500));
-      expect(repository.lastCategory, 'doctor');
-      expect(find.text('Doctor'), findsOneWidget);
+      expect(
+        repository.requestedCategories,
+        containsAll(['doctor', 'pharmacy']),
+      );
+      expect(find.byTooltip('2 active filters'), findsOneWidget);
     },
   );
 
@@ -396,10 +404,36 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
-    expect(find.text('Pharmacy'), findsOneWidget);
+    expect(find.byTooltip('Filter facilities'), findsOneWidget);
     expect(find.text('Directory is unavailable.'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     expect(find.text('No facilities found nearby.'), findsNothing);
+  });
+
+  testWidgets('map layout fits small and standard phone heights', (
+    tester,
+  ) async {
+    addTearDown(() async => tester.binding.setSurfaceSize(null));
+    for (final size in [
+      const Size(320, 640),
+      const Size(375, 812),
+      const Size(430, 932),
+    ]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(
+        MaterialApp(home: FindCareScreen(repository: _FakeLocator())),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull, reason: 'viewport: $size');
+      final mapSize = tester.getSize(
+        find.byKey(const ValueKey('find-care-map')),
+      );
+      expect(mapSize.height, greaterThan(size.height * 0.35));
+      expect(mapSize.width, closeTo(size.width, 2));
+    }
+    await tester.binding.setSurfaceSize(null);
   });
 
   testWidgets('empty results are distinct from a failed request', (

@@ -12,6 +12,7 @@ import '../models/health_record.dart';
 import '../models/maternal_health_data.dart';
 import '../l10n/app_localizations.dart';
 import '../repositories/health_records_repository.dart';
+import '../repositories/doctor_contacts_repository.dart';
 import '../repositories/matcare_repositories.dart';
 import '../services/clerk_auth_service.dart';
 import '../services/health_records_cache.dart';
@@ -19,6 +20,7 @@ import '../services/worker_api_client.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive.dart';
 import '../widgets/doctor_visit_summary_sheet.dart';
+import 'doctor_contacts_screen.dart';
 import 'birth_plan_screen.dart';
 import 'clinical_checklist_screen.dart';
 import 'postpartum_dashboard_screen.dart';
@@ -45,6 +47,7 @@ class HealthScreen extends StatefulWidget {
     this.isOffline = false,
     this.appointmentRepository,
     this.healthRecordsRepository,
+    this.doctorContactsRepository,
     this.onNavigateTab,
   });
 
@@ -52,6 +55,7 @@ class HealthScreen extends StatefulWidget {
   final bool isOffline;
   final AppointmentRepository? appointmentRepository;
   final HealthRecordsRepository? healthRecordsRepository;
+  final DoctorContactsRepository? doctorContactsRepository;
 
   /// Called when the screen needs to switch to another tab in the parent
   /// [MainNavigationScaffold]. Use tab indices: 0=Home, 1=Journey,
@@ -141,6 +145,18 @@ class _HealthScreenState extends State<HealthScreen>
     return null;
   }
 
+  DoctorContactsRepository? _resolveDoctorContactsRepository() {
+    if (widget.doctorContactsRepository != null) {
+      return widget.doctorContactsRepository;
+    }
+    if (WorkerApiClient.canUseRemoteApi) {
+      return WorkerDoctorContactsRepository(
+        WorkerApiClient(accessToken: () => ClerkAuthService().accessToken()),
+      );
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -165,6 +181,17 @@ class _HealthScreenState extends State<HealthScreen>
         }
       }
 
+      Future<List<DoctorContact>> loadDoctorContacts() async {
+        final doctorRepository = _resolveDoctorContactsRepository();
+        if (doctorRepository == null) return const [];
+        try {
+          return await doctorRepository.list();
+        } catch (_) {
+          debugPrint('Failed to load account doctor contacts.');
+          return const [];
+        }
+      }
+
       final localData = await Future.wait<Object?>([
         loadAppointments(),
         MaternalHealthStorage.getLatestBloodPressure(),
@@ -177,10 +204,10 @@ class _HealthScreenState extends State<HealthScreen>
         MaternalHealthStorage.getPendingSyncActions(),
         MaternalHealthStorage.getMedications(),
         MaternalHealthStorage.getLocalDocumentReferences(),
-        MaternalHealthStorage.getDoctorContact(),
         MaternalHealthStorage.getPregnancyDiaryEntries(),
         MaternalHealthStorage.getBumpPhotos(),
         HealthRecordsCache.read(),
+        loadDoctorContacts(),
       ]);
       final appointments = localData[0] as List<AppointmentItem>;
       final bp = localData[1] as BloodPressureReading?;
@@ -193,10 +220,13 @@ class _HealthScreenState extends State<HealthScreen>
       final pendingCount = (localData[8] as List<PendingSyncAction>).length;
       final medications = localData[9] as List<MedicationItem>;
       final documentReferences = localData[10] as List<String>;
-      final doctorContact = localData[11] as DoctorContact?;
-      final diaryEntries = localData[12] as List<PregnancyDiaryEntry>;
-      final bumpPhotos = localData[13] as List<BumpPhotoEntry>;
-      final cachedRecords = localData[14] as List<HealthRecord>;
+      final diaryEntries = localData[11] as List<PregnancyDiaryEntry>;
+      final bumpPhotos = localData[12] as List<BumpPhotoEntry>;
+      final cachedRecords = localData[13] as List<HealthRecord>;
+      final doctorContacts = localData[14] as List<DoctorContact>;
+      final preferredDoctor =
+          doctorContacts.where((c) => c.isPrimary).firstOrNull ??
+          (doctorContacts.isEmpty ? null : doctorContacts.first);
 
       List<HealthRecord> records = cachedRecords;
       String? recordsError;
@@ -226,7 +256,7 @@ class _HealthScreenState extends State<HealthScreen>
           _pendingSyncCount = pendingCount;
           _medications = medications;
           _medicalDocuments = documentReferences;
-          _doctorContact = doctorContact;
+          _doctorContact = preferredDoctor;
           _diaryEntries = diaryEntries;
           _bumpPhotos = bumpPhotos;
           _healthRecords = records;
@@ -453,26 +483,6 @@ class _HealthScreenState extends State<HealthScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: _pink.withValues(alpha: .16),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  _t('HEALTH & WELLNESS', 'AFYA NA USTAWI'),
-                  style: TextStyle(
-                    color: MatCareTheme.textColor(context),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
               Text(
                 _t('Your health', 'Afya yako'),
                 style: const TextStyle(
@@ -1034,96 +1044,27 @@ class _HealthScreenState extends State<HealthScreen>
   );
 
   Future<void> _editDoctorContact() async {
-    final nameController = TextEditingController(
-      text: _doctorContact?.name ?? '',
-    );
-    final phoneController = TextEditingController(
-      text: _doctorContact?.phone ?? '',
-    );
-    final formKey = GlobalKey<FormState>();
-    final contact = await showDialog<DoctorContact>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_t('Doctor contact', 'Mawasiliano ya daktari')),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nameController,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: _t(
-                    'Doctor or clinic name',
-                    'Jina la daktari au kliniki',
-                  ),
-                ),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? _t('Enter a name.', 'Weka jina.')
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: _t('Phone number', 'Nambari ya simu'),
-                  hintText: '+254 7xx xxx xxx',
-                  helperText: _t(
-                    'Use the country code for WhatsApp.',
-                    'Weka msimbo wa nchi kwa WhatsApp.',
-                  ),
-                ),
-                validator: (value) {
-                  final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-                  return digits.length < 7
-                      ? _t(
-                          'Enter a valid phone number.',
-                          'Weka nambari sahihi ya simu.',
-                        )
-                      : null;
-                },
-              ),
-            ],
-          ),
+    final repository = _resolveDoctorContactsRepository();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => DoctorContactsScreen(
+          repository: repository,
+          accountAvailable: WorkerApiClient.canUseRemoteApi,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(_t('Cancel', 'Ghairi')),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              Navigator.pop(
-                dialogContext,
-                DoctorContact(
-                  name: nameController.text.trim(),
-                  phone: phoneController.text.trim(),
-                ),
-              );
-            },
-            child: Text(_t('Save', 'Hifadhi')),
-          ),
-        ],
       ),
     );
-    nameController.dispose();
-    phoneController.dispose();
-    if (contact == null) return;
+    if (!mounted) return;
     try {
-      await MaternalHealthStorage.saveDoctorContact(contact);
-      if (mounted) setState(() => _doctorContact = contact);
+      final contacts = await repository?.list() ?? const <DoctorContact>[];
+      setState(() {
+        _doctorContact =
+            contacts.where((c) => c.isPrimary).firstOrNull ??
+            (contacts.isEmpty ? null : contacts.first);
+      });
     } catch (_) {
-      if (mounted) {
-        _message(
-          _t(
-            'Could not save the doctor contact. Try again.',
-            'Imeshindikana kuhifadhi mawasiliano ya daktari. Jaribu tena.',
-          ),
-        );
-      }
+      _message(
+        'Could not refresh doctor contacts. Pull to refresh on the contacts page.',
+      );
     }
   }
 

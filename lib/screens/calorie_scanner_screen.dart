@@ -321,9 +321,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                                   child: Text(
                                     '${calories.toInt()} kcal',
                                     style: TextStyle(
-                                      color: MatCareTheme.accentTextColor(
-                                        context,
-                                      ),
+                                      color: MatCareTheme.primaryPink,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 16,
                                     ),
@@ -839,7 +837,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     child: Text(
                       '${meal.calories.toInt()} kcal',
                       style: TextStyle(
-                        color: MatCareTheme.accentTextColor(context),
+                        color: MatCareTheme.primaryPink,
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
@@ -1170,7 +1168,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: MatCareTheme.primaryPink,
-        foregroundColor: MatCareTheme.onAccentColor(context),
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.camera_alt_rounded),
         label: const Text(
           'Scan Food',
@@ -1361,7 +1359,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: MatCareTheme.accentTextColor(context),
+                    color: MatCareTheme.primaryPink,
                   ),
                 ),
               ],
@@ -1409,7 +1407,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w500,
-                            color: MatCareTheme.accentTextColor(context),
+                            color: MatCareTheme.primaryPink,
                           ),
                         ),
                       ],
@@ -1870,7 +1868,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: MatCareTheme.accentTextColor(context),
+                    color: MatCareTheme.primaryPink,
                   ),
                 ),
               ),
@@ -2002,7 +2000,7 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: MatCareTheme.accentTextColor(context),
+                      color: MatCareTheme.primaryPink,
                       decoration: TextDecoration.underline,
                     ),
                   ),
@@ -2045,3 +2043,4 @@ class _CalorieScannerScreenState extends State<CalorieScannerScreen> {
     );
   }
 }
+ 

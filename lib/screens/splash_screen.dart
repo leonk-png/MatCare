@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/onboarding_storage.dart';
 import '../services/clerk_auth_service.dart';
+import '../services/auth_notifier.dart';
 import '../services/profile_sync_service.dart';
 import '../theme/app_theme.dart';
 
@@ -26,10 +27,12 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _routeUser() async {
     // Ensure widget is still mounted before proceeding.
     if (!mounted) return;
+    setState(() => _error = null);
     String route = '/onboarding';
     try {
+      await AuthNotifier.instance.initialize();
       final user = ClerkAuthService.isAvailable
-          ? await ClerkAuthService().currentUser()
+          ? AuthNotifier.instance.user
           : null;
       final completedIntro = await OnboardingStorage.isOnboardingComplete();
       if (user != null) {
@@ -44,8 +47,13 @@ class _SplashScreenState extends State<SplashScreen> {
         }
       }
     } catch (e) {
-      // Log the error; fallback to onboarding screen.
       debugPrint('Onboarding storage error: $e');
+      if (mounted) {
+        setState(
+          () => _error = 'MatCare could not retrieve your saved profile. Check your connection and retry.',
+        );
+      }
+      return;
     }
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(route);
@@ -53,8 +61,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final logoSize = (MediaQuery.sizeOf(context).shortestSide * 0.55)
-        .clamp(180.0, 300.0);
+    final logoSize = (MediaQuery.sizeOf(context).shortestSide * 0.55).clamp(
+      180.0,
+      300.0,
+    );
     return Scaffold(
       backgroundColor: AppTheme.deepPlum,
       body: Center(

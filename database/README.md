@@ -23,6 +23,10 @@ psql $env:DATABASE_URL -f database/migrations/009_create_healthcare_facilities.s
 psql $env:DATABASE_URL -f database/migrations/010_create_notifications.sql
 psql $env:DATABASE_URL -f database/migrations/011_create_maternal_health_tracking.sql
 psql $env:DATABASE_URL -f database/migrations/012_create_healthcare_listing_reports.sql
+psql $env:DATABASE_URL -f database/migrations/013_create_partner_links.sql
+psql $env:DATABASE_URL -f database/migrations/014_add_onboarding_completion.sql
+psql $env:DATABASE_URL -f database/migrations/015_create_health_summary_shares.sql
+psql $env:DATABASE_URL -f database/migrations/016_create_doctor_contacts.sql
 ```
 
 4. For development only, run `psql $env:DATABASE_URL -f database/seeds/development_seed.sql`.

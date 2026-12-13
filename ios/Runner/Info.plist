@@ -40,6 +40,8 @@
 	<string>MatCare uses the camera when you choose to take a bump gallery photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MatCare lets you choose photos for your private bump gallery.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>MatCare accesses your contacts only when you choose to import a doctor's name and phone number.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

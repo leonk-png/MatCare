@@ -762,14 +762,8 @@ class ClerkMobileAuthClient {
       return jsonEncode({'user': null});
     }
 
-    if (cached != null && cached.isNotEmpty) {
-      try {
-        final map = jsonDecode(cached);
-        return jsonEncode({'user': map});
-      } catch (_) {}
-    }
-
-    // Verify session with Clerk FAPI
+    // Always check the active session with Clerk. A cached user is only an
+    // offline fallback; otherwise expired or revoked sessions look signed in.
     try {
       final res = await _request(
         method: 'GET',
@@ -790,13 +784,33 @@ class ClerkMobileAuthClient {
               }
             }
           }
+          await _writeSecure(_keyActiveSessionId, null);
+          await _writeSecure(_keySessionToken, null);
+          await _writeSecure(_keyCachedUser, null);
+          return jsonEncode({'user': null});
         }
+      }
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        await _writeSecure(_keyActiveSessionId, null);
+        await _writeSecure(_keySessionToken, null);
+        await _writeSecure(_keyCachedUser, null);
+        return jsonEncode({'user': null});
       }
     } catch (_) {
       // In case of offline, return cached user if we had one
       if (cached != null) {
-        return jsonEncode({'user': jsonDecode(cached)});
+        try {
+          return jsonEncode({'user': jsonDecode(cached)});
+        } catch (_) {}
       }
+    }
+
+    // Temporary server errors and unexpected response shapes are not proof
+    // that the user's session ended.
+    if (cached != null) {
+      try {
+        return jsonEncode({'user': jsonDecode(cached)});
+      } catch (_) {}
     }
 
     return jsonEncode({'user': null});

@@ -98,7 +98,7 @@ class _PolicyViewerScreenState extends State<PolicyViewerScreen>
         const SizedBox(height: 16),
         _sectionHeader('2. Network Features & Disclosures'),
         _bulletPoint(
-          'AI Care: Prompts you submit are sent through MatCare’s Cloudflare Worker to Google Gemini. Do not include information you do not want processed by these services.',
+          'AI Care: Your prompt and recent conversation are sent through MatCare’s Cloudflare Worker to Google Gemini after consent. Profile context is excluded unless you enable it. Google may use prompts and responses from a free-tier API project to improve its products. Avoid identifying or sensitive medical details.',
         ),
         _bulletPoint(
           'Calorie Scanner: Meal photos you submit are sent through MatCare services to Google Gemini for an estimate. MatCare does not store the image in your medical-document gallery.',

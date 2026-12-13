@@ -43,7 +43,11 @@ void main() {
           return http.Response(
             jsonEncode({
               'success': true,
-              'data': {'id': 'u1', 'full_name': 'Amina Kimani'},
+              'data': {
+                'id': 'u1',
+                'full_name': 'Amina Kimani',
+                'onboarding_completed': true,
+              },
             }),
             200,
           );
@@ -150,7 +154,11 @@ void main() {
         final body = request.body.isEmpty
             ? <String, dynamic>{}
             : jsonDecode(request.body) as Map<String, dynamic>;
-        requests['${request.method} ${request.url.path}'] = body;
+        final requestKey = request.url.path == '/api/profile' &&
+                body.containsKey('onboardingCompleted')
+            ? '${request.method} ${request.url.path} completion'
+            : '${request.method} ${request.url.path}';
+        requests[requestKey] = body;
         return http.Response(
           jsonEncode({'success': true, 'data': {}}),
           200,
@@ -183,6 +191,10 @@ void main() {
       ).saveProfile(profile, syncWeight: true);
 
       expect(requests['PUT /api/profile']?['fullName'], 'Neema Hassan');
+      expect(
+        requests['PUT /api/profile completion']?['onboardingCompleted'],
+        isTrue,
+      );
       expect(
         requests['PUT /api/health/profile-details']?['bloodType'],
         'A−',
@@ -221,7 +233,11 @@ void main() {
           return http.Response(
             jsonEncode({
               'success': true,
-              'data': {'id': 'u2', 'full_name': 'New User'},
+              'data': {
+                'id': 'u2',
+                'full_name': 'New User',
+                'onboarding_completed': false,
+              },
             }),
             200,
           );

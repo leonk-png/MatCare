@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/clerk_auth_service.dart';
+import '../../services/auth_notifier.dart';
 import '../../services/onboarding_storage.dart';
 import '../../services/profile_sync_service.dart';
 import '../../theme/app_theme.dart';
@@ -60,6 +61,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         });
         return;
       }
+      await AuthNotifier.instance.refresh();
       final synced = await ProfileSyncService.syncAfterAuth(current);
       final enteredName = _nameController.text.trim();
       if (enteredName.isNotEmpty &&
@@ -100,6 +102,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     try {
       await _auth.verifySignUp(_verificationCodeController.text);
       final current = await _auth.currentUser();
+      await AuthNotifier.instance.refresh();
       var target = '/health-onboarding';
       if (current != null) {
         final synced = await ProfileSyncService.syncAfterAuth(current);
@@ -143,6 +146,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         provider: provider,
         callbackURL: 'matcare://oauth-callback',
       );
+      await AuthNotifier.instance.refresh();
       if (mounted) {
         setState(() => _socialBusyProvider = null);
       }

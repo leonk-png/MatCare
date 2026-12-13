@@ -8,7 +8,7 @@ tool; it is not the API used by the Flutter app.
 ## Requirements
 
 - Node.js 20 or later and npm
-- A Neon database with `database/migrations/001` through `012` applied
+- A Neon database with `database/migrations/001` through `016` applied
 - Separate private R2 buckets for development and production
 - A Cloudflare account for deployment (not needed for local tests)
 
@@ -62,7 +62,7 @@ All responses use `{ success, data, message }` for success and
 | GET | `/api/health-records/:id/download` | Authenticated | Streams the private file after ownership verification |
 | DELETE | `/api/health-records/:id` | Authenticated | Soft-hides metadata, then permanently deletes the R2 object |
 | POST | `/api/healthcare/:id/report` | Public | Validates and rate-limits reports for MatCare-curated listings; OSM listings use the upstream note editor |
-| POST | `/api/ai/chat` | Authenticated | Educational Gemini response; bounded input/context and per-user rate limit |
+| POST | `/api/ai/chat` | Public (optional identity) | Educational Gemini response; bounded input/context and per-user or per-IP rate limit |
 | GET, PUT | `/api/health/profile-details` | Authenticated | Blood type, height, allergies, pre-existing conditions, emergency contacts |
 | GET | `/api/health/vitals` | Authenticated | Recent summary of BP, weight, mood, symptoms, and kicks |
 | GET, POST | `/api/health/blood-pressure` | Authenticated | Owner-scoped blood pressure log entries |
@@ -71,6 +71,9 @@ All responses use `{ success, data, message }` for success and
 | GET, POST | `/api/health/symptoms` | Authenticated | Owner-scoped symptom logs |
 | GET, POST | `/api/health/kicks` | Authenticated | Owner-scoped kick counter logs |
 | GET, POST | `/api/health/contractions` | Authenticated | Owner-scoped contraction timer logs |
+| GET, POST | `/api/doctor-contacts` | Authenticated | List and create owner-scoped doctor contacts; phone numbers are unique per patient |
+| PUT, DELETE | `/api/doctor-contacts/:id` | Authenticated | Update or delete only the patient's own contact |
+| PUT | `/api/doctor-contacts/:id/primary` | Authenticated | Set the patient's preferred doctor |
 | GET | `/api/subscription` | Authenticated | Returns 503 until a payment provider is configured; no subscription status is reported |
 | POST | `/api/subscription/checkout` | Authenticated | Returns 503 until a payment provider integration is configured |
 | POST | `/api/subscription/cancel` | Authenticated | Returns 503 until a payment provider integration is configured |

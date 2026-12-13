@@ -766,7 +766,7 @@ class PartnerSettingsTab extends StatelessWidget {
                   style: TextStyle(color: MatCareTheme.errorColor(context)),
                 ),
                 onTap: () async {
-                  await AuthNotifier().signOut();
+                  await AuthNotifier.instance.signOut();
                   if (context.mounted) {
                     Navigator.of(context)
                         .pushNamedAndRemoveUntil('/login', (_) => false);

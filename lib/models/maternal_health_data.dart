@@ -132,18 +132,61 @@ class AppointmentItem {
       );
 }
 
-/// A preferred clinician contact stored only on this device.
+/// A clinician contact owned by the signed-in patient account.
 class DoctorContact {
+  final String? id;
   final String name;
   final String phone;
+  final String? clinicName;
+  final String? email;
+  final String? specialization;
+  final String? location;
+  final String? notes;
+  final bool isPrimary;
 
-  const DoctorContact({required this.name, required this.phone});
+  const DoctorContact({
+    this.id,
+    required this.name,
+    required this.phone,
+    this.clinicName,
+    this.email,
+    this.specialization,
+    this.location,
+    this.notes,
+    this.isPrimary = false,
+  });
 
-  Map<String, dynamic> toJson() => {'name': name, 'phone': phone};
+  Map<String, Object?> toApiJson() => {
+    'name': name,
+    'phone': phone,
+    'clinicName': clinicName,
+    'email': email,
+    'specialization': specialization,
+    'location': location,
+    'notes': notes,
+  };
+
+  /// Retained so previously stored on-device values remain readable during migration.
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'phone': phone,
+    'clinicName': clinicName,
+    'email': email,
+    'specialization': specialization,
+    'location': location,
+    'notes': notes,
+  };
 
   factory DoctorContact.fromJson(Map<String, dynamic> json) => DoctorContact(
+    id: json['id'] as String?,
     name: json['name'] as String,
     phone: json['phone'] as String,
+    clinicName: (json['clinic_name'] ?? json['clinicName']) as String?,
+    email: json['email'] as String?,
+    specialization: json['specialization'] as String?,
+    location: json['location'] as String?,
+    notes: json['notes'] as String?,
+    isPrimary: json['is_primary'] == true || json['isPrimary'] == true,
   );
 }
 

@@ -7,12 +7,19 @@ import 'package:http/http.dart' as http;
 import 'clerk_auth_service.dart';
 
 typedef AccessTokenProvider = Future<String?> Function();
-const _apiBaseUrl = String.fromEnvironment(
+const _configuredApiBaseUrl = String.fromEnvironment(
   'MATCARE_API_BASE_URL',
-  defaultValue: kReleaseMode
-      ? 'https://matcare.dpdns.org/'
-      : 'http://127.0.0.1:8787',
+  defaultValue: '',
 );
+// Android emulators reach the host machine through 10.0.2.2. Loopback works
+// for desktop, web, and iOS simulator debug builds.
+final _apiBaseUrl = _configuredApiBaseUrl.isNotEmpty
+    ? _configuredApiBaseUrl
+    : kReleaseMode
+    ? 'https://matcare.dpdns.org/'
+    : defaultTargetPlatform == TargetPlatform.android && !kIsWeb
+    ? 'http://10.0.2.2:8787'
+    : 'http://127.0.0.1:8787';
 final http.Client _sharedHttpClient = http.Client();
 
 class WorkerApiException implements Exception {
@@ -27,17 +34,18 @@ class WorkerApiException implements Exception {
 /// Small HTTP boundary for the Cloudflare Worker API. It never connects to Neon.
 class WorkerApiClient {
   WorkerApiClient({
-    String baseUrl = _apiBaseUrl,
+    String? baseUrl,
     required this.accessToken,
     http.Client? httpClient,
     this.requestTimeout = const Duration(seconds: 30),
-  }) : _baseUri = Uri.parse(baseUrl),
+  }) : _baseUri = Uri.parse(baseUrl ?? _apiBaseUrl),
        _httpClient = httpClient ?? _sharedHttpClient;
 
   final Uri _baseUri;
   final AccessTokenProvider accessToken;
   final http.Client _httpClient;
   final Duration requestTimeout;
+  Uri get baseUri => _baseUri;
 
   static bool get isConfigured => _apiBaseUrl.isNotEmpty;
 
@@ -84,6 +92,14 @@ class WorkerApiClient {
     Map<String, Object?> body,
     T Function(Object?) decode,
   ) => _send('PUT', path, body: body, decode: decode);
+
+  /// Public, bearer-link endpoint. The link token travels in the POST body,
+  /// not in the request URL or server access logs.
+  Future<T> postPublic<T>(
+    String path,
+    Map<String, Object?> body,
+    T Function(Object?) decode,
+  ) => _send('POST', path, body: body, decode: decode, authenticated: false);
 
   Future<void> delete(String path) async {
     await _send<Object?>('DELETE', path, decode: (data) => data);
@@ -272,6 +288,7 @@ class WorkerApiClient {
     String method,
     String path, {
     Map<String, Object?>? body,
+    bool authenticated = true,
     required T Function(Object?) decode,
   }) async {
     return _withRequestTimeout((abortTrigger) async {
@@ -282,12 +299,12 @@ class WorkerApiClient {
           'Set MATCARE_API_BASE_URL to use the MatCare API.',
         );
       }
-      final token = await _requireToken();
+      final token = authenticated ? await _requireToken() : null;
       final uri = _resolve(path);
       final response = await _httpClient.send(
         http.AbortableRequest(method, uri, abortTrigger: abortTrigger)
           ..headers.addAll({
-            'Authorization': 'Bearer $token',
+            if (token != null) 'Authorization': 'Bearer $token',
             'Accept': 'application/json',
             if (body != null) 'Content-Type': 'application/json',
           })

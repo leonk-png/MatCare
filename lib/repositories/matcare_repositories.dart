@@ -89,24 +89,22 @@ class WorkerUserProfileRepository implements UserProfileRepository {
   @override
   Future<MaternalProfile> getProfile() async {
     var profile = await OnboardingStorage.loadProfileDraft();
-    var hasRemoteProfileData = false;
 
     final userRow = await _client.get<Map<String, dynamic>?>(
       '/api/profile',
       (data) => data as Map<String, dynamic>?,
     );
     final remoteName = _trimmedOrNull(userRow?['full_name'] as String?);
+    final remoteOnboardingComplete = userRow?['onboarding_completed'] == true;
     if (remoteName != null) {
       profile = profile.copyWith(userName: remoteName);
     }
 
     try {
-      final active = await WorkerPregnancyProfileRepository(
-        _client,
-      ).getActivePregnancy();
+      final active = await WorkerPregnancyProfileRepository(_client)
+          .getActivePregnancy();
       if (active != null &&
           (active.startDate != null || active.dueDate != null)) {
-        hasRemoteProfileData = true;
         final startDate = _dateOnlyOrNull(active.startDate);
         final dueDate = _dateOnlyOrNull(active.dueDate);
         profile = profile.copyWith(
@@ -118,7 +116,9 @@ class WorkerUserProfileRepository implements UserProfileRepository {
           pregnancyTimelineProvenance: DataProvenance.provided,
         );
       }
-    } catch (_) {}
+    } catch (_) {
+      rethrow;
+    }
 
     try {
       final details = await _client.get<Map<String, dynamic>?>(
@@ -161,9 +161,7 @@ class WorkerUserProfileRepository implements UserProfileRepository {
             ecName != null ||
             ecPhone != null;
 
-        if (hasHealthDetails) {
-          hasRemoteProfileData = true;
-        }
+        if (hasHealthDetails) {}
 
         profile = profile.copyWith(
           bloodType: parsedBloodType ?? profile.bloodType,
@@ -202,7 +200,9 @@ class WorkerUserProfileRepository implements UserProfileRepository {
               : profile.emergencyContactProvenance,
         );
       }
-    } catch (_) {}
+    } catch (_) {
+      rethrow;
+    }
 
     if (profile.prePregnancyWeightKg == null) {
       try {
@@ -216,7 +216,6 @@ class WorkerUserProfileRepository implements UserProfileRepository {
             final rawVal = (latest['value'] as num?)?.toDouble();
             final unit = latest['unit'] as String?;
             if (rawVal != null && rawVal > 0) {
-              hasRemoteProfileData = true;
               final weightKg = unit == 'lb' ? rawVal * 0.45359237 : rawVal;
               profile = profile.copyWith(
                 prePregnancyWeightKg: weightKg,
@@ -225,12 +224,12 @@ class WorkerUserProfileRepository implements UserProfileRepository {
             }
           }
         }
-      } catch (_) {}
+      } catch (_) {
+        rethrow;
+      }
     }
 
-    if (hasRemoteProfileData && !profile.onboardingComplete) {
-      profile = profile.copyWith(onboardingComplete: true);
-    }
+    profile = profile.copyWith(onboardingComplete: remoteOnboardingComplete);
 
     await OnboardingStorage.saveProfileDraft(profile);
     if (profile.onboardingComplete) {
@@ -321,9 +320,8 @@ class WorkerUserProfileRepository implements UserProfileRepository {
           dueDate == null ||
           !_dateOnly(dueDate).isBefore(_dateOnly(startDate));
       if (datesValid) {
-        final active = await WorkerPregnancyProfileRepository(
-          _client,
-        ).getActivePregnancy();
+        final active = await WorkerPregnancyProfileRepository(_client)
+            .getActivePregnancy();
         if (active != null) {
           await _client.put('/api/pregnancy/${active.id}', {
             'pregnancyStartDate': ?startStr,
@@ -353,6 +351,12 @@ class WorkerUserProfileRepository implements UserProfileRepository {
           'unit': 'kg',
         }, (data) => data);
       }
+    }
+
+    if (profile.onboardingComplete) {
+      await _client.put('/api/profile', {
+        'onboardingCompleted': true,
+      }, (data) => data);
     }
   }
 }

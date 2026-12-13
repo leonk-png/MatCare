@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Manages app appearance ([ThemeMode.light], [ThemeMode.dark], [ThemeMode.system])
 /// and persists the user's preference locally.
 class ThemeController extends ValueNotifier<ThemeMode> {
-  ThemeController() : super(ThemeMode.light);
+  ThemeController() : super(ThemeMode.dark);
 
   static const _key = 'matcare_theme_mode';
 
@@ -14,7 +14,7 @@ class ThemeController extends ValueNotifier<ThemeMode> {
       final raw = preferences.getString(_key);
       value = _decode(raw);
     } catch (_) {
-      value = ThemeMode.light;
+      value = ThemeMode.dark;
     }
   }
 
@@ -31,7 +31,7 @@ class ThemeController extends ValueNotifier<ThemeMode> {
   static ThemeMode _decode(String? raw) => switch (raw) {
     'dark' => ThemeMode.dark,
     'system' => ThemeMode.system,
-    _ => ThemeMode.light,
+    _ => ThemeMode.dark,
   };
 
   static String _encode(ThemeMode mode) => switch (mode) {

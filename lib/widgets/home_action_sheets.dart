@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../theme/app_theme.dart';
 import '../models/maternal_profile.dart';
 import '../models/maternal_health_data.dart';
 import '../services/secure_local_preferences.dart';
+import 'health_summary_share_modal.dart';
 import 'matcare_widgets.dart';
 
 /// Interactive modal sheets for MatCare Home Screen actions.
@@ -547,193 +547,25 @@ class HomeActionSheets {
 
   // ──────────────────────────── Care Toolkit Modals ──────────────────────────────
 
-  /// Builds a human-readable text payload for the health summary QR code.
-  static String buildHealthSummaryQrPayload(MaternalProfile profile) {
-    final lines = <String>['MatCare Health Summary'];
+  /// Returns only a harmless label. Health details never go into a QR payload.
+  static String buildHealthSummaryQrPayload(MaternalProfile _) =>
+      'MatCare secure health summary';
 
-    final name = profile.userName?.trim();
-    lines.add('Name: ${name?.isNotEmpty == true ? name : 'Not provided'}');
-    lines.add('Blood type: ${profile.bloodType?.display ?? 'Not provided'}');
-    lines.add(
-      'Pregnancy week: ${profile.pregnancyWeekNumber == null ? 'Not provided' : 'Week ${profile.pregnancyWeekNumber}'}',
-    );
-
-    if (profile.dueDate != null) {
-      lines.add(
-        'Due date: ${DateFormat('yyyy-MM-dd').format(profile.dueDate!)}',
-      );
-    }
-
-    final allergies = profile.allergiesText?.trim();
-    if (allergies != null) {
-      lines.add(
-        'Allergies: ${allergies.isEmpty ? 'None reported' : allergies}',
-      );
-    }
-
-    final conditionLabels = profile.conditions
-        .where((c) => c != PreExistingCondition.none)
-        .map((c) => c.display)
-        .toList();
-    final otherCondition = profile.otherConditionDetail?.trim();
-    if (otherCondition != null && otherCondition.isNotEmpty) {
-      conditionLabels.add(otherCondition);
-    }
-    if (conditionLabels.isNotEmpty) {
-      lines.add('Conditions: ${conditionLabels.join(', ')}');
-    }
-
-    final contactName = profile.emergencyContactName?.trim();
-    final contactPhone = profile.emergencyContactPhone?.trim();
-    final contactRelation = profile.emergencyContactRelationship?.trim();
-    if (contactName?.isNotEmpty == true || contactPhone?.isNotEmpty == true) {
-      final parts = <String>[
-        if (contactName?.isNotEmpty == true) contactName!,
-        if (contactRelation?.isNotEmpty == true) '($contactRelation)',
-        if (contactPhone?.isNotEmpty == true) contactPhone!,
-      ];
-      lines.add('Emergency contact: ${parts.join(' ')}');
-    } else {
-      lines.add('Emergency contact: Not set');
-    }
-
-    return lines.join('\n');
-  }
-
-  /// Shows a local-only health summary with a scannable QR code.
+  /// Opens the authenticated, revocable health summary share flow.
   static void showHealthIdModal({
     required BuildContext context,
     required MaternalProfile profile,
   }) {
-    final qrPayload = buildHealthSummaryQrPayload(profile);
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: MatCareTheme.pageColor(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: MatCareTheme.borderColor(context),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'My health summary',
-                style: MatCareTheme.headlineWhite(fontSize: 20)
-                    .copyWith(color: MatCareTheme.textColor(context)),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Scan this QR code to view your saved health summary. Stored on your device only — not an official medical ID.',
-                style: MatCareTheme.captionText.copyWith(
-                  color: MatCareTheme.mutedColor(context),
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: MatCareTheme.secondarySurfaceColor(context),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: MatCareTheme.primaryPink.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: MatCareTheme.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      padding: const EdgeInsets.all(12),
-                      child: QrImageView(
-                        data: qrPayload,
-                        version: QrVersions.auto,
-                        size: 168,
-                        backgroundColor: MatCareTheme.white,
-                        eyeStyle: const QrEyeStyle(
-                          eyeShape: QrEyeShape.square,
-                          color: Color(0xFF1D0714),
-                        ),
-                        dataModuleStyle: const QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.square,
-                          color: Color(0xFF1D0714),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      profile.userName?.trim().isNotEmpty == true
-                          ? profile.userName!.trim()
-                          : 'Name not added',
-                      style: TextStyle(
-                        color: MatCareTheme.textColor(context),
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Divider(
-                      color: MatCareTheme.borderColor(context),
-                      height: 24,
-                    ),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        _idPill(
-                          context,
-                          'Blood type',
-                          profile.bloodType?.display ?? 'Not provided',
-                        ),
-                        _idPill(
-                          context,
-                          'Pregnancy week',
-                          profile.pregnancyWeekNumber == null
-                              ? 'Not provided'
-                              : 'Week ${profile.pregnancyWeekNumber}',
-                        ),
-                        _idPill(
-                          context,
-                          'Emergency contact',
-                          profile.emergencyContactName?.trim().isNotEmpty ==
-                                  true
-                              ? profile.emergencyContactName!.trim()
-                              : 'Not set',
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              PrimaryButton(
-                label: 'Close',
-                onTap: () => Navigator.of(ctx).pop(),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => HealthSummaryShareModal(profile: profile),
     );
   }
-
   /// Shows Birth Preparation Checklist.
   static Future<void> showBirthChecklistModal(BuildContext context) async {
     const storageKey = 'matcare_birth_checklist';
@@ -1093,26 +925,4 @@ class HomeActionSheets {
     );
   }
 
-  static Widget _idPill(BuildContext context, String label, String value) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: MatCareTheme.mutedColor(context),
-            fontSize: 11,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: TextStyle(
-            color: MatCareTheme.textColor(context),
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-        ),
-      ],
-    );
-  }
 }

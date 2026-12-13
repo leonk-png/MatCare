@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/clerk_auth_service.dart';
+import '../services/auth_notifier.dart';
 import '../theme/app_theme.dart';
 
 /// Protects routes that require authentication.
@@ -41,7 +42,8 @@ class _AuthGuardState extends State<AuthGuard> {
     }
 
     try {
-      final user = await ClerkAuthService().currentUser();
+      await AuthNotifier.instance.initialize();
+      final user = AuthNotifier.instance.user;
       if (!mounted) return;
       if (user != null) {
         setState(() {
@@ -155,7 +157,8 @@ class _GuestGuardState extends State<GuestGuard> {
     }
 
     try {
-      final user = await ClerkAuthService().currentUser();
+      await AuthNotifier.instance.initialize();
+      final user = AuthNotifier.instance.user;
       if (!mounted) return;
       if (user != null) {
         final args = ModalRoute.of(context)?.settings.arguments;

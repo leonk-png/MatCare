@@ -5,6 +5,7 @@ import '../../utils/responsive.dart';
 import '../../models/maternal_profile.dart';
 import '../../services/onboarding_storage.dart';
 import '../../services/profile_sync_service.dart';
+import '../../services/worker_api_client.dart';
 import '../../widgets/onboarding_header.dart';
 import '../../widgets/matcare_widgets.dart';
 
@@ -134,17 +135,27 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
       if (!mounted) return;
       // Navigate to Home screen
       Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Your profile is saved on this device, but account sync failed. '
-            'Check your connection and try finishing onboarding again.',
+      if (error is ProfileAccountSyncException) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${_accountSyncFailureMessage(error.cause)} Your answers are still here; tap Start My Journey to retry.',
+            ),
+            backgroundColor: MatCareTheme.emergency,
           ),
-          backgroundColor: MatCareTheme.emergency,
-        ),
-      );
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'MatCare could not save your profile on this device. Please try again.',
+            ),
+            backgroundColor: MatCareTheme.emergency,
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -152,6 +163,25 @@ class _HealthOnboardingScreenState extends State<HealthOnboardingScreen> {
         });
       }
     }
+  }
+
+  String _accountSyncFailureMessage(Object error) {
+    if (error is WorkerApiException) {
+      final detail = switch (error.code) {
+        'AUTHENTICATION_NOT_CONFIGURED' =>
+          'Account sync is not configured on the server.',
+        'INVALID_TOKEN' => 'The server could not verify your sign-in. Sign out and sign in again.',
+        'AUTHENTICATION_REQUIRED' =>
+          'Your account session could not be verified. Sign in again to sync.',
+        'REQUEST_TIMEOUT' => 'The server took too long to respond.',
+        'API_URL_NOT_CONFIGURED' =>
+          'The account sync server is not configured.',
+        _ => error.message,
+      };
+      return 'Your profile is saved on this device. $detail You can continue using MatCare; account sync can be retried later.';
+    }
+
+    return 'Your profile is saved on this device, but account sync could not connect. You can continue using MatCare; account sync can be retried later.';
   }
 
   @override
