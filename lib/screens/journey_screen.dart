@@ -239,30 +239,6 @@ class _TrackerScreenState extends State<TrackerScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: MatCareTheme.isLight(context)
-                      ? pink.withValues(alpha: 0.12)
-                      : pink.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Text(
-                  'TIMELINE & MILESTONES',
-                  style: TextStyle(
-                    color: MatCareTheme.isLight(context)
-                        ? pink
-                        : const Color(0xFFF7D6E6),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
               Text(
                 'Pregnancy Timeline',
                 style: TextStyle(
