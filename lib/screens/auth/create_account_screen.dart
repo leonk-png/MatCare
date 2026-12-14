@@ -471,6 +471,21 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                         ),
                       ],
                     ),
+                    TextButton.icon(
+                      onPressed: _busy || _socialBusyProvider != null
+                          ? null
+                          : () => Navigator.of(context)
+                              .pushNamed('/partner-register'),
+                      icon: const Icon(
+                        Icons.volunteer_activism_outlined,
+                        size: 16,
+                        color: MatCareTheme.primaryPink,
+                      ),
+                      label: Text(
+                        'Register as a Partner',
+                        style: MatCareTheme.footerLink,
+                      ),
+                    ),
                   ],
                 ),
               ),

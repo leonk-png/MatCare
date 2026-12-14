@@ -4,6 +4,7 @@ import {
   partnerInviteCreateSchema,
   partnerJoinSchema,
   partnerPermissionsSchema,
+  partnerProfileSchema,
   partnerRoleSchema,
 } from "../schemas/api.js";
 import { resolveUserId } from "../repositories/users.js";
@@ -22,9 +23,14 @@ interface PartnerLinkRow {
   partner_user_id: string | null;
   invite_code: string;
   invited_email: string | null;
+  invited_phone?: string | null;
   relationship_label: string;
   status: "pending_partner" | "pending_approval" | "approved" | "revoked" | "declined";
   share_pregnancy_overview: boolean;
+  share_estimated_due_date?: boolean;
+  share_milestones?: boolean;
+  share_nutrition?: boolean;
+  share_medical_info?: boolean;
   share_blood_pressure: boolean;
   share_weight: boolean;
   share_blood_sugar: boolean;
@@ -43,6 +49,7 @@ interface PartnerLinkRow {
   mother_email?: string | null;
   partner_name?: string | null;
   partner_email?: string | null;
+  partner_phone?: string | null;
 }
 
 function validId(raw: string): string {
@@ -62,9 +69,19 @@ function generateInviteCode(): string {
   return code;
 }
 
+function normalizePhone(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/[\s\-()]/g, "");
+  return cleaned.length >= 6 ? cleaned : null;
+}
+
 function serializePermissions(row: PartnerLinkRow) {
   return {
     sharePregnancyOverview: row.share_pregnancy_overview,
+    shareEstimatedDueDate: row.share_estimated_due_date ?? true,
+    shareMilestones: row.share_milestones ?? true,
+    shareNutrition: row.share_nutrition ?? true,
+    shareMedicalInfo: row.share_medical_info ?? false,
     shareBloodPressure: row.share_blood_pressure,
     shareWeight: row.share_weight,
     shareBloodSugar: row.share_blood_sugar,
@@ -82,12 +99,14 @@ function serializeLink(row: PartnerLinkRow) {
     id: row.id,
     inviteCode: row.invite_code,
     invitedEmail: row.invited_email,
+    invitedPhone: row.invited_phone ?? null,
     relationshipLabel: row.relationship_label,
     status: row.status,
     motherName: row.mother_name ?? null,
     motherEmail: row.mother_email ?? null,
     partnerName: row.partner_name ?? null,
     partnerEmail: row.partner_email ?? null,
+    partnerPhone: row.partner_phone ?? null,
     permissions: serializePermissions(row),
     expiresAt: row.expires_at,
     approvedAt: row.approved_at,
@@ -163,6 +182,126 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
     return success(c, result.rows[0], "Role updated");
   });
 
+  // ── Partner Profile & Settings ───────────────────────────────────────────
+
+  routes.get("/partner/profile", async (c) => {
+    const { db, identity } = await resolve(c);
+    const userId = await resolveUserId(db, identity);
+    const result = await db.query<{
+      id: string;
+      email: string;
+      full_name: string | null;
+      role: string;
+      phone_number: string | null;
+      country: string | null;
+      relationship_to_mother: string | null;
+      avatar_url: string | null;
+      notification_preferences: Record<string, boolean> | null;
+      privacy_settings: Record<string, boolean> | null;
+    }>(
+      `SELECT id, email, full_name, role, phone_number, country,
+              relationship_to_mother, avatar_url,
+              notification_preferences, privacy_settings
+       FROM users WHERE id = $1`,
+      [userId],
+    );
+    const row = result.rows[0];
+    return success(c, {
+      id: row?.id ?? userId,
+      email: row?.email ?? identity.email ?? "",
+      fullName: row?.full_name ?? identity.fullName ?? "",
+      role: row?.role ?? "partner",
+      phoneNumber: row?.phone_number ?? null,
+      country: row?.country ?? null,
+      relationship: row?.relationship_to_mother ?? "Partner",
+      avatarUrl: row?.avatar_url ?? null,
+      notificationPreferences: row?.notification_preferences ?? {
+        pregnancyUpdates: true,
+        appointments: true,
+        milestones: true,
+        permissionChanges: true,
+      },
+      privacySettings: row?.privacy_settings ?? {
+        showPhoneToMother: true,
+        showEmailToMother: true,
+      },
+    });
+  });
+
+  const upsertPartnerProfile = async (c: RequestContext) => {
+    const { db, identity } = await resolve(c);
+    const input = await readJson(c, partnerProfileSchema);
+    const userId = await resolveUserId(db, identity);
+    const normalizedPhone = input.phoneNumber !== undefined
+      ? normalizePhone(input.phoneNumber)
+      : undefined;
+
+    const result = await db.query<{
+      id: string;
+      email: string;
+      full_name: string | null;
+      role: string;
+      phone_number: string | null;
+      country: string | null;
+      relationship_to_mother: string | null;
+      avatar_url: string | null;
+      notification_preferences: Record<string, boolean> | null;
+      privacy_settings: Record<string, boolean> | null;
+    }>(
+      `UPDATE users
+       SET role = 'partner',
+           full_name = COALESCE($2, full_name),
+           phone_number = CASE WHEN $3::boolean THEN $4 ELSE phone_number END,
+           country = CASE WHEN $5::boolean THEN $6 ELSE country END,
+           relationship_to_mother = CASE WHEN $7::boolean THEN $8 ELSE relationship_to_mother END,
+           avatar_url = CASE WHEN $9::boolean THEN $10 ELSE avatar_url END,
+           notification_preferences = COALESCE($11::jsonb, notification_preferences),
+           privacy_settings = COALESCE($12::jsonb, privacy_settings)
+       WHERE id = $1
+       RETURNING id, email, full_name, role, phone_number, country,
+                 relationship_to_mother, avatar_url,
+                 notification_preferences, privacy_settings`,
+      [
+        userId,
+        input.fullName ?? null,
+        input.phoneNumber !== undefined,
+        normalizedPhone ?? null,
+        input.country !== undefined,
+        input.country ?? null,
+        input.relationship !== undefined,
+        input.relationship ?? null,
+        input.avatarUrl !== undefined,
+        input.avatarUrl ?? null,
+        input.notificationPreferences ? JSON.stringify(input.notificationPreferences) : null,
+        input.privacySettings ? JSON.stringify(input.privacySettings) : null,
+      ],
+    );
+    const row = result.rows[0];
+    return success(c, {
+      id: row?.id ?? userId,
+      email: row?.email ?? identity.email ?? "",
+      fullName: row?.full_name ?? input.fullName ?? identity.fullName ?? "",
+      role: row?.role ?? "partner",
+      phoneNumber: row?.phone_number ?? normalizedPhone ?? null,
+      country: row?.country ?? input.country ?? null,
+      relationship: row?.relationship_to_mother ?? input.relationship ?? "Partner",
+      avatarUrl: row?.avatar_url ?? input.avatarUrl ?? null,
+      notificationPreferences: row?.notification_preferences ?? {
+        pregnancyUpdates: true,
+        appointments: true,
+        milestones: true,
+        permissionChanges: true,
+      },
+      privacySettings: row?.privacy_settings ?? {
+        showPhoneToMother: true,
+        showEmailToMother: true,
+      },
+    }, "Partner profile saved");
+  };
+
+  routes.post("/partner/profile", upsertPartnerProfile);
+  routes.put("/partner/profile", upsertPartnerProfile);
+
   // ── Mother-Side Invite & Permission Management ───────────────────────────
 
   routes.post("/partner/invites", async (c) => {
@@ -170,6 +309,7 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
     const input = await readJson(c, partnerInviteCreateSchema);
     const motherUserId = await resolveUserId(db, identity);
     const invitedEmail = input.invitedEmail ? input.invitedEmail.toLowerCase() : null;
+    const invitedPhone = normalizePhone(input.invitedPhone);
     if (invitedEmail && identity.email && invitedEmail === identity.email.toLowerCase()) {
       throw new HttpError(422, "SELF_INVITE_NOT_ALLOWED", "You cannot invite your own account as a partner.");
     }
@@ -178,21 +318,28 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
     const inviteCode = generateInviteCode();
     const result = await db.query<PartnerLinkRow>(
       `INSERT INTO partner_links (
-        mother_user_id, invite_code, invited_email, relationship_label, status,
-        share_pregnancy_overview, share_blood_pressure, share_weight, share_blood_sugar,
+        mother_user_id, invite_code, invited_email, invited_phone, relationship_label, status,
+        share_pregnancy_overview, share_estimated_due_date, share_milestones,
+        share_nutrition, share_medical_info,
+        share_blood_pressure, share_weight, share_blood_sugar,
         share_symptoms, share_mood, share_health_updates, share_visit_summaries,
         share_appointments, share_baby_development
       ) VALUES (
-        $1, $2, $3, $4, 'pending_partner',
-        $5, $6, $7, $8, $9, $10, $11, $12, $13, $14
+        $1, $2, $3, $4, $5, 'pending_partner',
+        $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
       )
       RETURNING *`,
       [
         motherUserId,
         inviteCode,
         invitedEmail,
+        invitedPhone,
         input.relationshipLabel,
         p.sharePregnancyOverview ?? true,
+        p.shareEstimatedDueDate ?? true,
+        p.shareMilestones ?? true,
+        p.shareNutrition ?? true,
+        p.shareMedicalInfo ?? false,
         p.shareBloodPressure ?? false,
         p.shareWeight ?? false,
         p.shareBloodSugar ?? false,
@@ -204,14 +351,38 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
         p.shareBabyDevelopment ?? true,
       ],
     );
-    return success(c, serializeLink(result.rows[0]!), "Partner invitation created", 201);
+    const created = result.rows[0]!;
+
+    // Notify an already-registered partner if invited by email or phone (never auto-connect).
+    if (invitedEmail || invitedPhone) {
+      const target = await db.query<{ id: string }>(
+        `SELECT id FROM users
+         WHERE id <> $1
+           AND (($2::text IS NOT NULL AND lower(email) = $2)
+             OR ($3::text IS NOT NULL AND phone_number = $3))
+         LIMIT 1`,
+        [motherUserId, invitedEmail, invitedPhone],
+      );
+      if (target.rows[0]?.id) {
+        await createPartnerNotification(db, {
+          recipientUserId: target.rows[0].id,
+          linkId: created.id,
+          category: "pregnancy_update",
+          title: "New Partner Invitation",
+          body: `${identity.fullName ?? "Your partner"} invited you to connect on MatCare.`,
+          metadata: { inviteCode: created.invite_code },
+        });
+      }
+    }
+
+    return success(c, serializeLink(created), "Partner invitation created", 201);
   });
 
   routes.get("/partner/links", async (c) => {
     const { db, identity } = await resolve(c);
     const motherUserId = await resolveUserId(db, identity);
     const result = await db.query<PartnerLinkRow>(
-      `SELECT l.*, p.full_name AS partner_name, p.email AS partner_email
+      `SELECT l.*, p.full_name AS partner_name, p.email AS partner_email, p.phone_number AS partner_phone
        FROM partner_links l
        LEFT JOIN users p ON p.id = l.partner_user_id
        WHERE l.mother_user_id = $1
@@ -257,6 +428,36 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
     return success(c, serializeLink(link), "Partner connection approved");
   });
 
+  routes.post("/partner/links/:id/decline", async (c) => {
+    const { db, identity } = await resolve(c);
+    const motherUserId = await resolveUserId(db, identity);
+    const id = validId(c.req.param("id"));
+
+    const result = await db.query<PartnerLinkRow>(
+      `UPDATE partner_links
+       SET status = 'declined', revoked_at = NOW()
+       WHERE id = $1 AND mother_user_id = $2 AND status = 'pending_approval'
+       RETURNING *`,
+      [id, motherUserId],
+    );
+    const link = result.rows[0];
+    if (!link) {
+      return failure(c, "NOT_FOUND", "Pending partner request not found.", 404);
+    }
+
+    if (link.partner_user_id) {
+      await createPartnerNotification(db, {
+        recipientUserId: link.partner_user_id,
+        linkId: link.id,
+        category: "pregnancy_update",
+        title: "Connection Request Declined",
+        body: "Your partner connection request was declined.",
+      });
+    }
+
+    return success(c, serializeLink(link), "Partner request declined");
+  });
+
   routes.post("/partner/links/:id/revoke", async (c) => {
     const { db, identity } = await resolve(c);
     const motherUserId = await resolveUserId(db, identity);
@@ -300,6 +501,10 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
 
     const fieldMap: Array<[keyof typeof input, string]> = [
       ["sharePregnancyOverview", "share_pregnancy_overview"],
+      ["shareEstimatedDueDate", "share_estimated_due_date"],
+      ["shareMilestones", "share_milestones"],
+      ["shareNutrition", "share_nutrition"],
+      ["shareMedicalInfo", "share_medical_info"],
       ["shareBloodPressure", "share_blood_pressure"],
       ["shareWeight", "share_weight"],
       ["shareBloodSugar", "share_blood_sugar"],
@@ -395,18 +600,93 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
     return success(c, serializeLink(row), "Connection requested. Waiting for approval.", 201);
   });
 
+  routes.post("/partner/links/:id/accept-invite", async (c) => {
+    const { db, identity } = await resolve(c);
+    const partnerUserId = await resolveUserId(db, identity);
+    const id = validId(c.req.param("id"));
+
+    const userRow = await db.query<{ phone_number: string | null }>(
+      "SELECT phone_number FROM users WHERE id = $1",
+      [partnerUserId],
+    );
+    const partnerPhone = normalizePhone(userRow.rows[0]?.phone_number);
+    const partnerEmail = identity.email?.toLowerCase() ?? "";
+
+    const lookup = await db.query<PartnerLinkRow>(
+      `SELECT l.*, m.full_name AS mother_name, m.email AS mother_email
+       FROM partner_links l
+       JOIN users m ON m.id = l.mother_user_id
+       WHERE l.id = $1`,
+      [id],
+    );
+    const existing = lookup.rows[0];
+    if (!existing) {
+      throw new HttpError(404, "INVITE_NOT_FOUND", "Invitation not found.");
+    }
+    if (existing.mother_user_id === partnerUserId) {
+      throw new HttpError(422, "SELF_LINK_NOT_ALLOWED", "You cannot link your own pregnancy profile as a partner.");
+    }
+    if (existing.status !== "pending_partner") {
+      throw new HttpError(409, "INVITE_NOT_PENDING", "This invitation is no longer awaiting acceptance.");
+    }
+    const emailMatches = existing.invited_email && existing.invited_email === partnerEmail;
+    const phoneMatches = existing.invited_phone && partnerPhone && existing.invited_phone === partnerPhone;
+    if (!emailMatches && !phoneMatches) {
+      throw new HttpError(403, "INVITE_FORBIDDEN", "This invitation was issued for a different contact.");
+    }
+
+    const updated = await db.query<PartnerLinkRow>(
+      `UPDATE partner_links
+       SET partner_user_id = $1, status = 'pending_approval'
+       WHERE id = $2
+       RETURNING *`,
+      [partnerUserId, existing.id],
+    );
+    await db.query("UPDATE users SET role = 'partner' WHERE id = $1", [partnerUserId]);
+    const row = updated.rows[0]!;
+    row.mother_name = existing.mother_name;
+    row.mother_email = existing.mother_email;
+    return success(c, serializeLink(row), "Connection requested. Waiting for approval.");
+  });
+
+  routes.post("/partner/disconnect", async (c) => {
+    const { db, identity } = await resolve(c);
+    const partnerUserId = await resolveUserId(db, identity);
+
+    const result = await db.query<PartnerLinkRow>(
+      `UPDATE partner_links
+       SET status = 'revoked', revoked_at = NOW()
+       WHERE partner_user_id = $1 AND status IN ('pending_approval', 'approved')
+       RETURNING *`,
+      [partnerUserId],
+    );
+    const link = result.rows[0];
+    if (!link) {
+      return failure(c, "NOT_FOUND", "No active partner connection found.", 404);
+    }
+    return success(c, serializeLink(link), "Disconnected from partner account");
+  });
+
   routes.get("/partner/my-links", async (c) => {
     const { db, identity } = await resolve(c);
     const partnerUserId = await resolveUserId(db, identity);
+    const userRow = await db.query<{ phone_number: string | null }>(
+      "SELECT phone_number FROM users WHERE id = $1",
+      [partnerUserId],
+    );
+    const partnerPhone = normalizePhone(userRow.rows[0]?.phone_number) ?? "";
     const result = await db.query<PartnerLinkRow>(
       `SELECT l.*, m.full_name AS mother_name, m.email AS mother_email
        FROM partner_links l
        JOIN users m ON m.id = l.mother_user_id
        WHERE l.partner_user_id = $1
-          OR (l.invited_email IS NOT NULL AND l.invited_email = $2 AND l.status = 'pending_partner')
+          OR (l.status = 'pending_partner' AND (
+                (l.invited_email IS NOT NULL AND l.invited_email = $2)
+             OR (l.invited_phone IS NOT NULL AND $3 <> '' AND l.invited_phone = $3)
+          ))
        ORDER BY l.updated_at DESC
        LIMIT 20`,
-      [partnerUserId, identity.email?.toLowerCase() ?? ""],
+      [partnerUserId, identity.email?.toLowerCase() ?? "", partnerPhone],
     );
     return success(c, result.rows.map(serializeLink));
   });
@@ -465,7 +745,7 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
         pregnancyOverview = {
           id: preg.id,
           pregnancyStartDate: preg.pregnancy_start_date,
-          estimatedDueDate: preg.estimated_due_date,
+          estimatedDueDate: (link.share_estimated_due_date ?? true) ? preg.estimated_due_date : null,
           pregnancyStatus: preg.pregnancy_status,
           pregnancyWeek: preg.pregnancy_week,
         };
@@ -568,6 +848,39 @@ export function createPartnerRoutes(resolve: (c: RequestContext) => Promise<Reso
         [motherId],
       );
       health.visitSummaries = visits.rows;
+    }
+
+    if (link.share_medical_info) {
+      const records = await db.query(
+        `SELECT id, title, record_type, record_date
+         FROM health_records
+         WHERE user_id = $1 AND deleted_at IS NULL
+         ORDER BY record_date DESC NULLS LAST, created_at DESC
+         LIMIT 10`,
+        [motherId],
+      );
+      health.medicalInfo = records.rows;
+    }
+
+    // Log access to sensitive shared information (non-blocking if log table is absent in tests)
+    const accessedSensitive: string[] = [];
+    if (link.share_blood_pressure) accessedSensitive.push("blood_pressure");
+    if (link.share_weight) accessedSensitive.push("weight");
+    if (link.share_blood_sugar) accessedSensitive.push("blood_sugar");
+    if (link.share_symptoms) accessedSensitive.push("symptoms");
+    if (link.share_mood) accessedSensitive.push("mood");
+    if (link.share_visit_summaries) accessedSensitive.push("visit_summaries");
+    if (link.share_medical_info) accessedSensitive.push("medical_info");
+    if (accessedSensitive.length > 0) {
+      try {
+        await db.query(
+          `INSERT INTO partner_access_logs (link_id, partner_user_id, mother_user_id, resource)
+           VALUES ($1, $2, $3, $4)`,
+          [link.id, partnerUserId, motherId, accessedSensitive.join(",")],
+        );
+      } catch {
+        // Best-effort audit logging
+      }
     }
 
     const notifResult = await db.query(

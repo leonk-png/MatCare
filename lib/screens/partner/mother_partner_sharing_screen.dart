@@ -26,6 +26,7 @@ class _MotherPartnerSharingScreenState
     extends State<MotherPartnerSharingScreen> {
   late final PartnerService _service = widget.service ?? PartnerService();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   String _relationship = 'Husband';
 
   List<PartnerLink> _links = [];
@@ -44,6 +45,7 @@ class _MotherPartnerSharingScreenState
   @override
   void dispose() {
     _emailController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -84,10 +86,14 @@ class _MotherPartnerSharingScreenState
         invitedEmail: _emailController.text.trim().isEmpty
             ? null
             : _emailController.text.trim(),
+        invitedPhone: _phoneController.text.trim().isEmpty
+            ? null
+            : _phoneController.text.trim(),
         relationshipLabel: _relationship,
       );
       if (!mounted) return;
       _emailController.clear();
+      _phoneController.clear();
       setState(() {
         _links = [created, ..._links];
         _submitting = false;
@@ -112,6 +118,23 @@ class _MotherPartnerSharingScreenState
         _submitting = false;
       });
       _showSnack('Partner connection approved.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      _showSnack(e.toString(), isError: true);
+    }
+  }
+
+  Future<void> _declineLink(PartnerLink link) async {
+    setState(() => _submitting = true);
+    try {
+      final updated = await _service.declineLink(link.id);
+      if (!mounted) return;
+      setState(() {
+        _links = _links.map((l) => l.id == updated.id ? updated : l).toList();
+        _submitting = false;
+      });
+      _showSnack('Partner connection request declined.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
@@ -313,6 +336,16 @@ class _MotherPartnerSharingScreenState
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Partner phone number (optional)',
+                        hintText: '+254 712 345 678',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
+                    ),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
@@ -382,6 +415,7 @@ class _MotherPartnerSharingScreenState
                         }
                       },
                       onApprove: () => _approveLink(link),
+                      onDecline: () => _declineLink(link),
                       onRevoke: () => _revokeLink(link),
                       onPermissionsChanged: (next) =>
                           _updatePermission(link, next),
@@ -400,6 +434,7 @@ class _PartnerLinkCard extends StatelessWidget {
     required this.submitting,
     required this.onCopyCode,
     required this.onApprove,
+    required this.onDecline,
     required this.onRevoke,
     required this.onPermissionsChanged,
   });
@@ -408,6 +443,7 @@ class _PartnerLinkCard extends StatelessWidget {
   final bool submitting;
   final VoidCallback onCopyCode;
   final VoidCallback onApprove;
+  final VoidCallback onDecline;
   final VoidCallback onRevoke;
   final ValueChanged<PartnerPermissions> onPermissionsChanged;
 
@@ -503,12 +539,21 @@ class _PartnerLinkCard extends StatelessWidget {
                   icon: const Icon(Icons.copy_rounded, size: 16),
                   label: Text('Copy ${link.inviteCode}'),
                 ),
-              if (link.isPendingApproval)
+              if (link.isPendingApproval) ...[
                 FilledButton.icon(
                   onPressed: submitting ? null : onApprove,
                   icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
                   label: const Text('Approve Partner'),
                 ),
+                OutlinedButton.icon(
+                  onPressed: submitting ? null : onDecline,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: MatCareTheme.emergencyButton,
+                  ),
+                  icon: const Icon(Icons.cancel_outlined, size: 18),
+                  label: const Text('Decline'),
+                ),
+              ],
               if (!link.isRevoked)
                 TextButton.icon(
                   onPressed: submitting ? null : onRevoke,
@@ -536,10 +581,28 @@ class _PartnerLinkCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             _PermissionSwitch(
-              title: 'Pregnancy Overview (Week, Trimester, Due Date)',
+              title: 'Pregnancy Week & Trimester',
               value: p.sharePregnancyOverview,
               onChanged: (v) =>
                   onPermissionsChanged(p.copyWith(sharePregnancyOverview: v)),
+            ),
+            _PermissionSwitch(
+              title: 'Estimated Delivery Date',
+              value: p.shareEstimatedDueDate,
+              onChanged: (v) =>
+                  onPermissionsChanged(p.copyWith(shareEstimatedDueDate: v)),
+            ),
+            _PermissionSwitch(
+              title: 'Pregnancy Milestones',
+              value: p.shareMilestones,
+              onChanged: (v) =>
+                  onPermissionsChanged(p.copyWith(shareMilestones: v)),
+            ),
+            _PermissionSwitch(
+              title: 'Nutrition & Pregnancy Education',
+              value: p.shareNutrition,
+              onChanged: (v) =>
+                  onPermissionsChanged(p.copyWith(shareNutrition: v)),
             ),
             _PermissionSwitch(
               title: 'Antenatal Appointments & Reminders',
@@ -594,6 +657,12 @@ class _PartnerLinkCard extends StatelessWidget {
               value: p.shareVisitSummaries,
               onChanged: (v) =>
                   onPermissionsChanged(p.copyWith(shareVisitSummaries: v)),
+            ),
+            _PermissionSwitch(
+              title: 'Selected Medical Information (Records)',
+              value: p.shareMedicalInfo,
+              onChanged: (v) =>
+                  onPermissionsChanged(p.copyWith(shareMedicalInfo: v)),
             ),
           ],
         ],

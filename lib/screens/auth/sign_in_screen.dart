@@ -834,6 +834,21 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                       ],
                     ),
+                    TextButton.icon(
+                      onPressed: _busy || _socialBusyProvider != null
+                          ? null
+                          : () => Navigator.of(context)
+                              .pushNamed('/partner-login'),
+                      icon: const Icon(
+                        Icons.volunteer_activism_outlined,
+                        size: 16,
+                        color: MatCareTheme.primaryPink,
+                      ),
+                      label: Text(
+                        'Partner Portal Sign In',
+                        style: MatCareTheme.footerLink,
+                      ),
+                    ),
                     if (!ClerkAuthService.isGoogleEnabled ||
                         !ClerkAuthService.isAppleEnabled)
                       Padding(

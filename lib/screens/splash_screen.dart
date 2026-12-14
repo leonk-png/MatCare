@@ -4,6 +4,7 @@ import '../services/onboarding_storage.dart';
 import '../services/clerk_auth_service.dart';
 import '../services/auth_notifier.dart';
 import '../services/profile_sync_service.dart';
+import '../services/partner_role_controller.dart';
 import '../theme/app_theme.dart';
 
 /// Splash screen that reads the onboarding completion flag
@@ -36,8 +37,12 @@ class _SplashScreenState extends State<SplashScreen> {
           : null;
       final completedIntro = await OnboardingStorage.isOnboardingComplete();
       if (user != null) {
-        final profile = await ProfileSyncService.syncAfterAuth(user);
-        route = profile.onboardingComplete ? '/home' : '/health-onboarding';
+        if (matCareRoleController.isPartner) {
+          route = '/partner-dashboard';
+        } else {
+          final profile = await ProfileSyncService.syncAfterAuth(user);
+          route = profile.onboardingComplete ? '/home' : '/health-onboarding';
+        }
       } else if (completedIntro) {
         if (!ClerkAuthService.isAvailable) {
           final profile = await OnboardingStorage.loadProfileDraft();

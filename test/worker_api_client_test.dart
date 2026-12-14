@@ -17,6 +17,13 @@ class _HangingClient extends http.BaseClient {
   }
 }
 
+class _FailingClient extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    throw http.ClientException('Failed to fetch', request.url);
+  }
+}
+
 void main() {
   test('API requests time out with a recoverable error', () async {
     final abortObserved = Completer<void>();
@@ -37,6 +44,25 @@ void main() {
       ),
     );
     await abortObserved.future.timeout(const Duration(seconds: 1));
+    httpClient.close();
+  });
+
+  test('API requests map ClientException to NETWORK_UNREACHABLE', () async {
+    final httpClient = _FailingClient();
+    final client = WorkerApiClient(
+      baseUrl: 'http://127.0.0.1:8787',
+      accessToken: () async => 'test-token',
+      httpClient: httpClient,
+    );
+
+    await expectLater(
+      client.get<Object?>('/api/partner/my-links', (data) => data),
+      throwsA(
+        isA<WorkerApiException>()
+            .having((error) => error.code, 'code', 'NETWORK_UNREACHABLE')
+            .having((error) => error.statusCode, 'statusCode', 0),
+      ),
+    );
     httpClient.close();
   });
 }

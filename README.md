@@ -21,7 +21,7 @@
 
 ## What is MatCare?
 
-MatCare is a maternal health app designed to accompany a mother through every stage of her pregnancy journey — from the first trimester through postpartum recovery. All personal health data lives exclusively on the device, encrypted by the hardware security module. No sign-up. No cloud backup. No surveillance.
+MatCare is a maternal health app for pregnancy and postpartum care. Core tracking is local-first and can be used without an account. Optional account features support profile sync, partner sharing, doctor contacts, and patient-controlled health-summary sharing. Some features, including AI education and food scanning, send the information needed for a request to MatCare's backend and external providers.
 
 > **Medical disclaimer:** MatCare is not a medical device and does not diagnose, treat, or replace professional medical advice. Always consult a qualified obstetrician, midwife, or doctor for clinical care. In any emergency, call your local emergency services immediately.
 
@@ -46,6 +46,8 @@ MatCare is a maternal health app designed to accompany a mother through every st
 - **Blood pressure, weight & symptoms log** — Timestamped entries with trend history.
 - **Appointment organizer** — Save, view, and prepare for upcoming prenatal visits.
 - **Medication log** — Track medications and supplements throughout pregnancy.
+- **Doctor contacts** — Save and manage account-linked maternity care contacts.
+- **Health summary QR** — Create a revocable link for selected health-summary categories and share it with a care provider.
 
 ### 🧠 AI Care Assistant
 - **Gemini-powered maternal education** — Non-prescriptive guidance on common pregnancy questions, powered by Google Gemini (runs through a secure Cloudflare Worker; your Gemini key never reaches the device).
@@ -69,11 +71,11 @@ See [country and language coverage](docs/GLOBAL_COVERAGE.md) for supported-marke
 
 ### 🔐 Privacy & Security
 - **Local-first tracking** — Core pregnancy and health tracking works on-device without an account. Account sync and selected sharing features require sign-in and network access.
-- **Protected local storage** — Sensitive local preferences use platform secure storage; other app preferences use the platform preferences store.
-- **Explicit external AI context** — Chat messages and recent conversation history are sent to Gemini through the Worker after consent. Profile context is excluded unless enabled in the chat controls.
+- **Protected local storage** — Sensitive local preferences use platform secure storage; other app preferences use the platform preferences store. This does not mean every health record is encrypted by the device hardware security module.
+- **Explicit external AI context** — Chat messages and recent conversation history are sent to the configured AI provider through MatCare's Worker. Profile context is excluded unless enabled in the chat controls.
 - **Patient-controlled summary sharing** — Health summary links contain a revocable bearer token and only include the data categories selected by the patient.
 - **Full data export** — Export a complete JSON backup to your device storage at any time from Settings.
-- **Anonymous network calls** — Care Locator, AI Care, and Calorie Scanner requests pass through a stateless proxy; no identity or health history is attached.
+- **Backend requests** — Care search, AI Care, and food-scanner requests use MatCare's Worker. Account-backed features use authenticated requests; AI prompts and selected context are sent to the AI provider as described in the privacy policy.
 
 ---
 
@@ -128,9 +130,9 @@ cd MatCare
 flutter pub get
 ```
 
-### 2. Run (Web — with auth)
+### 2. Run (Web — Clerk sign-in)
 
-Copy `.env.local.example` to `.env.local` and fill in your Clerk publishable key and provider flags, then:
+Copy `.env.example` to `.env.local`, add your Clerk publishable key, and configure the provider flags for providers enabled in Clerk. Then run:
 
 ```powershell
 .\scripts\run_flutter.ps1 -Device chrome
@@ -138,14 +140,14 @@ Copy `.env.local.example` to `.env.local` and fill in your Clerk publishable key
 
 Or select **MatCare (Chrome, Clerk)** from the VS Code Run & Debug panel.
 
-### 3. Run (Android / iOS — no auth required)
+### 3. Run (Android / iOS)
 
 ```powershell
 flutter run                    # connected device
 flutter run -d <device-id>    # specific device
 ```
 
-Local health tracking works without account configuration. AI Care uses an anonymous, rate-limited Worker endpoint after consent; profile details are excluded by default. Account sync, partner sharing, and cloud health records require a configured identity provider and signed-in session.
+Local health tracking works without account configuration. Account sync, partner sharing, doctor contacts, and cloud health-summary sharing require a configured identity provider and signed-in session. Network features also require the configured Worker and any required provider services to be available.
 
 ### 4. Build a signed Android release
 
@@ -176,10 +178,10 @@ backup of the publisher's upload key; losing it complicates future updates.
 ## 🔧 Backend Setup
 
 The `backend/` package is a Cloudflare Worker that provides:
-- Authenticated Gemini AI proxy (`POST /api/ai/chat`)
-- Private health record storage via Cloudflare R2
-- Public care-locator routes (no auth required)
-- Neon PostgreSQL for user/record metadata
+- AI education and food-scanner API routes
+- Care-locator routes
+- Authenticated profile, doctor-contact, and health-summary sharing routes
+- Neon PostgreSQL for account-linked records and metadata; private file storage is configured through Cloudflare R2
 
 ```powershell
 npm --prefix backend ci          # install Worker dependencies
@@ -191,14 +193,14 @@ See [`backend/README.md`](backend/README.md), [`docs/PHASE_5_PROGRESS.md`](docs/
 
 ---
 
-## 🧪 Testing
+## 🧪 Validation
 
 ```powershell
-flutter test                                   # full test suite (163 tests)
-flutter test test/clinical_improvements_test.dart   # clinical feature tests
-flutter test test/health_screen_test.dart           # contraction/kick counter
-flutter test test/calorie_scanner_test.dart         # nutrition scanner
-flutter analyze                                # static analysis (zero issues)
+flutter test
+flutter analyze
+npm --prefix backend test
+npm --prefix backend run lint
+npm --prefix backend run typecheck
 ```
 
 ---
@@ -215,12 +217,15 @@ MatCare/
 │   │   ├── ai_care_screen.dart         # Gemini AI assistant
 │   │   ├── birth_plan_screen.dart      # Birth plan builder
 │   │   ├── postpartum_dashboard_screen.dart
-│   │   ├── journey_screen.dart         # Week-by-week timeline
+│   │   ├── journey_screen.dart         # Pregnancy journey and care tools
 │   │   ├── find_care_screen.dart       # Map care directory
+│   │   ├── doctor_contacts_screen.dart # Account-linked care contacts
+│   │   ├── health_summary_share_screen.dart # Shared health-summary view
 │   │   └── sos_emergency_screen.dart   # Emergency contacts
 │   ├── services/           # Business logic & data services
+│   ├── repositories/       # Local and remote data access
 │   ├── models/             # Data models
-│   └── config/             # Build & feature flags
+│   └── widgets/            # Reusable UI components
 ├── backend/                # Cloudflare Worker API
 ├── database/               # Neon PostgreSQL schema
 ├── docs/                   # Architecture & progress docs
@@ -236,6 +241,8 @@ MatCare/
 |---|---|
 | [`docs/CLERK_AUTH.md`](docs/CLERK_AUTH.md) | Clerk JWT template & Worker auth setup |
 | [`docs/CARE_LOCATOR.md`](docs/CARE_LOCATOR.md) | Care map data sources & coverage |
+| [`docs/GLOBAL_COVERAGE.md`](docs/GLOBAL_COVERAGE.md) | Supported-market limits and localization |
+| [`docs/AUDIT_2026-12-12.md`](docs/AUDIT_2026-12-12.md) | Latest code audit, validation, and release risks |
 | [`docs/PHASE_5_PROGRESS.md`](docs/PHASE_5_PROGRESS.md) | AI Care assistant architecture |
 | [`docs/PHASE_6_PROGRESS.md`](docs/PHASE_6_PROGRESS.md) | Health records & R2 storage |
 | [`docs/PRIVACY_POLICY.md`](docs/PRIVACY_POLICY.md) | Full privacy policy |

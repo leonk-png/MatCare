@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/clerk_auth_service.dart';
 import '../services/auth_notifier.dart';
+import '../services/partner_role_controller.dart';
 import '../theme/app_theme.dart';
 
 /// Protects routes that require authentication.
@@ -57,8 +58,11 @@ class _AuthGuardState extends State<AuthGuard> {
         });
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
+            final loginRoute = widget.routeName.startsWith('/partner')
+                ? '/partner-login'
+                : '/login';
             Navigator.of(context).pushReplacementNamed(
-              '/login',
+              loginRoute,
               arguments: {'redirectTo': widget.routeName},
             );
           }
@@ -167,7 +171,7 @@ class _GuestGuardState extends State<GuestGuard> {
             : null;
         final target = (redirectTo != null && redirectTo.isNotEmpty)
             ? redirectTo
-            : '/home';
+            : (matCareRoleController.isPartner ? '/partner-dashboard' : '/home');
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             Navigator.of(context).pushReplacementNamed(target);

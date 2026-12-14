@@ -301,15 +301,25 @@ class WorkerApiClient {
       }
       final token = authenticated ? await _requireToken() : null;
       final uri = _resolve(path);
-      final response = await _httpClient.send(
-        http.AbortableRequest(method, uri, abortTrigger: abortTrigger)
-          ..headers.addAll({
-            if (token != null) 'Authorization': 'Bearer $token',
-            'Accept': 'application/json',
-            if (body != null) 'Content-Type': 'application/json',
-          })
-          ..body = body == null ? '' : jsonEncode(body),
-      );
+      final http.StreamedResponse response;
+      try {
+        response = await _httpClient.send(
+          http.AbortableRequest(method, uri, abortTrigger: abortTrigger)
+            ..headers.addAll({
+              if (token != null) 'Authorization': 'Bearer $token',
+              'Accept': 'application/json',
+              if (body != null) 'Content-Type': 'application/json',
+            })
+            ..body = body == null ? '' : jsonEncode(body),
+        );
+      } on http.ClientException catch (error) {
+        throw WorkerApiException(
+          0,
+          'NETWORK_UNREACHABLE',
+          'Unable to reach the MatCare server (${_baseUri.origin}). '
+              'Check your connection or ensure the backend server is running. (${error.message})',
+        );
+      }
       final text = await response.stream.bytesToString();
       Object? decoded;
       try {

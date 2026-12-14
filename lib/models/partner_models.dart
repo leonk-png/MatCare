@@ -2,6 +2,10 @@
 class PartnerPermissions {
   const PartnerPermissions({
     this.sharePregnancyOverview = true,
+    this.shareEstimatedDueDate = true,
+    this.shareMilestones = true,
+    this.shareNutrition = true,
+    this.shareMedicalInfo = false,
     this.shareBloodPressure = false,
     this.shareWeight = false,
     this.shareBloodSugar = false,
@@ -14,6 +18,10 @@ class PartnerPermissions {
   });
 
   final bool sharePregnancyOverview;
+  final bool shareEstimatedDueDate;
+  final bool shareMilestones;
+  final bool shareNutrition;
+  final bool shareMedicalInfo;
   final bool shareBloodPressure;
   final bool shareWeight;
   final bool shareBloodSugar;
@@ -28,6 +36,10 @@ class PartnerPermissions {
     if (json == null) return const PartnerPermissions();
     return PartnerPermissions(
       sharePregnancyOverview: json['sharePregnancyOverview'] as bool? ?? true,
+      shareEstimatedDueDate: json['shareEstimatedDueDate'] as bool? ?? true,
+      shareMilestones: json['shareMilestones'] as bool? ?? true,
+      shareNutrition: json['shareNutrition'] as bool? ?? true,
+      shareMedicalInfo: json['shareMedicalInfo'] as bool? ?? false,
       shareBloodPressure: json['shareBloodPressure'] as bool? ?? false,
       shareWeight: json['shareWeight'] as bool? ?? false,
       shareBloodSugar: json['shareBloodSugar'] as bool? ?? false,
@@ -42,6 +54,10 @@ class PartnerPermissions {
 
   Map<String, Object?> toJson() => {
         'sharePregnancyOverview': sharePregnancyOverview,
+        'shareEstimatedDueDate': shareEstimatedDueDate,
+        'shareMilestones': shareMilestones,
+        'shareNutrition': shareNutrition,
+        'shareMedicalInfo': shareMedicalInfo,
         'shareBloodPressure': shareBloodPressure,
         'shareWeight': shareWeight,
         'shareBloodSugar': shareBloodSugar,
@@ -55,6 +71,10 @@ class PartnerPermissions {
 
   PartnerPermissions copyWith({
     bool? sharePregnancyOverview,
+    bool? shareEstimatedDueDate,
+    bool? shareMilestones,
+    bool? shareNutrition,
+    bool? shareMedicalInfo,
     bool? shareBloodPressure,
     bool? shareWeight,
     bool? shareBloodSugar,
@@ -68,6 +88,11 @@ class PartnerPermissions {
     return PartnerPermissions(
       sharePregnancyOverview:
           sharePregnancyOverview ?? this.sharePregnancyOverview,
+      shareEstimatedDueDate:
+          shareEstimatedDueDate ?? this.shareEstimatedDueDate,
+      shareMilestones: shareMilestones ?? this.shareMilestones,
+      shareNutrition: shareNutrition ?? this.shareNutrition,
+      shareMedicalInfo: shareMedicalInfo ?? this.shareMedicalInfo,
       shareBloodPressure: shareBloodPressure ?? this.shareBloodPressure,
       shareWeight: shareWeight ?? this.shareWeight,
       shareBloodSugar: shareBloodSugar ?? this.shareBloodSugar,
@@ -89,10 +114,12 @@ class PartnerLink {
     required this.status,
     required this.permissions,
     this.invitedEmail,
+    this.invitedPhone,
     this.motherName,
     this.motherEmail,
     this.partnerName,
     this.partnerEmail,
+    this.partnerPhone,
     this.expiresAt,
     this.approvedAt,
     this.revokedAt,
@@ -102,12 +129,14 @@ class PartnerLink {
   final String id;
   final String inviteCode;
   final String? invitedEmail;
+  final String? invitedPhone;
   final String relationshipLabel;
   final String status;
   final String? motherName;
   final String? motherEmail;
   final String? partnerName;
   final String? partnerEmail;
+  final String? partnerPhone;
   final PartnerPermissions permissions;
   final DateTime? expiresAt;
   final DateTime? approvedAt;
@@ -124,12 +153,14 @@ class PartnerLink {
       id: json['id'] as String? ?? '',
       inviteCode: json['inviteCode'] as String? ?? '',
       invitedEmail: json['invitedEmail'] as String?,
+      invitedPhone: json['invitedPhone'] as String?,
       relationshipLabel: json['relationshipLabel'] as String? ?? 'Partner',
       status: json['status'] as String? ?? 'pending_partner',
       motherName: json['motherName'] as String?,
       motherEmail: json['motherEmail'] as String?,
       partnerName: json['partnerName'] as String?,
       partnerEmail: json['partnerEmail'] as String?,
+      partnerPhone: json['partnerPhone'] as String?,
       permissions: PartnerPermissions.fromJson(
         json['permissions'] as Map<String, dynamic>?,
       ),
@@ -440,6 +471,7 @@ class PartnerHealthSnapshot {
     this.mood,
     this.alerts,
     this.visitSummaries,
+    this.medicalInfo,
   });
 
   final List<PartnerBloodPressureReading>? bloodPressure;
@@ -449,6 +481,7 @@ class PartnerHealthSnapshot {
   final List<PartnerMoodEntry>? mood;
   final List<PartnerHealthAlert>? alerts;
   final List<PartnerAppointment>? visitSummaries;
+  final List<PartnerMedicalRecordItem>? medicalInfo;
 
   factory PartnerHealthSnapshot.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const PartnerHealthSnapshot();
@@ -478,6 +511,11 @@ class PartnerHealthSnapshot {
           .toList(),
       visitSummaries: (json['visitSummaries'] as List<dynamic>?)
           ?.map((e) => PartnerAppointment.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      medicalInfo: (json['medicalInfo'] as List<dynamic>?)
+          ?.map(
+            (e) => PartnerMedicalRecordItem.fromJson(e as Map<String, dynamic>),
+          )
           .toList(),
     );
   }
@@ -557,6 +595,88 @@ class PartnerDashboardData {
           .toList(),
       unreadNotificationCount:
           (json['unreadNotificationCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class PartnerMedicalRecordItem {
+  const PartnerMedicalRecordItem({
+    required this.id,
+    required this.title,
+    required this.recordType,
+    this.recordDate,
+  });
+
+  final String id;
+  final String title;
+  final String recordType;
+  final DateTime? recordDate;
+
+  factory PartnerMedicalRecordItem.fromJson(Map<String, dynamic> json) {
+    return PartnerMedicalRecordItem(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? 'Shared record',
+      recordType: json['record_type'] as String? ?? 'general',
+      recordDate: DateTime.tryParse(json['record_date'] as String? ?? ''),
+    );
+  }
+}
+
+class PartnerProfile {
+  const PartnerProfile({
+    required this.id,
+    required this.email,
+    required this.fullName,
+    this.role = 'partner',
+    this.phoneNumber,
+    this.country,
+    this.relationship = 'Partner',
+    this.avatarUrl,
+    this.notificationPreferences = const {
+      'pregnancyUpdates': true,
+      'appointments': true,
+      'milestones': true,
+      'permissionChanges': true,
+    },
+    this.privacySettings = const {
+      'showPhoneToMother': true,
+      'showEmailToMother': true,
+    },
+  });
+
+  final String id;
+  final String email;
+  final String fullName;
+  final String role;
+  final String? phoneNumber;
+  final String? country;
+  final String relationship;
+  final String? avatarUrl;
+  final Map<String, bool> notificationPreferences;
+  final Map<String, bool> privacySettings;
+
+  factory PartnerProfile.fromJson(Map<String, dynamic> json) {
+    final rawNotif = json['notificationPreferences'] as Map<String, dynamic>? ?? {};
+    final rawPriv = json['privacySettings'] as Map<String, dynamic>? ?? {};
+    return PartnerProfile(
+      id: json['id'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      fullName: json['fullName'] as String? ?? '',
+      role: json['role'] as String? ?? 'partner',
+      phoneNumber: json['phoneNumber'] as String?,
+      country: json['country'] as String?,
+      relationship: json['relationship'] as String? ?? 'Partner',
+      avatarUrl: json['avatarUrl'] as String?,
+      notificationPreferences: {
+        'pregnancyUpdates': rawNotif['pregnancyUpdates'] as bool? ?? true,
+        'appointments': rawNotif['appointments'] as bool? ?? true,
+        'milestones': rawNotif['milestones'] as bool? ?? true,
+        'permissionChanges': rawNotif['permissionChanges'] as bool? ?? true,
+      },
+      privacySettings: {
+        'showPhoneToMother': rawPriv['showPhoneToMother'] as bool? ?? true,
+        'showEmailToMother': rawPriv['showEmailToMother'] as bool? ?? true,
+      },
     );
   }
 }

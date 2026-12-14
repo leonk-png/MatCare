@@ -7,17 +7,15 @@ import '../../services/worker_api_client.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/responsive.dart';
 import 'partner_dashboard_tabs.dart';
+import 'partner_journey_and_profile_tabs.dart';
 import 'partner_secondary_tabs.dart';
 
-/// Responsive Partner Dashboard shell with all 8 navigation sections:
-/// 0: Dashboard
-/// 1: Pregnancy Progress
-/// 2: Partner's Health
-/// 3: Appointments
-/// 4: Baby Development
-/// 5: Notifications
-/// 6: Pregnancy Education
-/// 7: Settings
+/// Responsive Partner Portal shell with the 5 primary navigation sections:
+/// 0: Home
+/// 1: Journey ("Partner's Pregnancy Journey")
+/// 2: Baby (Baby Development)
+/// 3: Notifications
+/// 4: Profile (Partner Profile & Settings)
 class PartnerNavigationScaffold extends StatefulWidget {
   const PartnerNavigationScaffold({
     super.key,
@@ -47,14 +45,11 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
   ClerkAuthUser? _user;
 
   static const _navItems = <({String label, IconData icon})>[
-    (label: 'Dashboard', icon: Icons.dashboard_rounded),
-    (label: 'Pregnancy Progress', icon: Icons.timeline_rounded),
-    (label: "Partner's Health", icon: Icons.monitor_heart_rounded),
-    (label: 'Appointments', icon: Icons.event_note_rounded),
-    (label: 'Baby Development', icon: Icons.child_care_rounded),
+    (label: 'Home', icon: Icons.home_rounded),
+    (label: 'Journey', icon: Icons.timeline_rounded),
+    (label: 'Baby', icon: Icons.child_care_rounded),
     (label: 'Notifications', icon: Icons.notifications_rounded),
-    (label: 'Pregnancy Education', icon: Icons.menu_book_rounded),
-    (label: 'Settings', icon: Icons.settings_rounded),
+    (label: 'Profile', icon: Icons.person_rounded),
   ];
 
   @override
@@ -93,16 +88,29 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
         return;
       }
 
-      final results = await Future.wait([
-        _service.fetchDashboard(),
-        _service.listMyPartnerLinks(),
-      ]);
+      PartnerDashboardData? dashboard;
+      List<PartnerLink> myLinks = [];
+      Object? primaryError;
+
+      try {
+        dashboard = await _service.fetchDashboard();
+      } catch (e) {
+        primaryError = e;
+      }
+
+      try {
+        myLinks = await _service.listMyPartnerLinks();
+      } catch (e) {
+        primaryError ??= e;
+      }
+
       if (!mounted) return;
       setState(() {
         _user = user;
-        _dashboard = results[0] as PartnerDashboardData;
-        _myLinks = results[1] as List<PartnerLink>;
+        _dashboard = dashboard;
+        _myLinks = myLinks;
         _loading = false;
+        _error = dashboard == null ? primaryError?.toString() : null;
       });
     } catch (e) {
       if (!mounted) return;
@@ -142,6 +150,33 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
     }
   }
 
+  Future<void> _acceptInvite(PartnerLink link) async {
+    if (_joining) return;
+    setState(() => _joining = true);
+    try {
+      await _service.acceptInvite(link.id);
+      if (!mounted) return;
+      setState(() => _joining = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Connection requested! Waiting for your partner to approve.',
+          ),
+        ),
+      );
+      await _loadAll();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _joining = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: MatCareTheme.emergencyButton,
+        ),
+      );
+    }
+  }
+
   Future<void> _markNotificationRead(String id) async {
     try {
       await _service.markNotificationRead(id);
@@ -159,53 +194,6 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
   void _selectIndex(int index) {
     if (index < 0 || index >= _navItems.length) return;
     setState(() => _selectedIndex = index);
-  }
-
-  void _openMobileMoreSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: MatCareTheme.surfaceColor(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final idx in [4, 5, 6, 7])
-                ListTile(
-                  leading: Icon(
-                    _navItems[idx].icon,
-                    color: _selectedIndex == idx
-                        ? MatCareTheme.primaryPink
-                        : MatCareTheme.mutedColor(context),
-                  ),
-                  title: Text(
-                    _navItems[idx].label,
-                    style: TextStyle(
-                      fontWeight: _selectedIndex == idx
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                  trailing: idx == 5 &&
-                          (_dashboard?.unreadNotificationCount ?? 0) > 0
-                      ? Badge.count(
-                          count: _dashboard!.unreadNotificationCount,
-                        )
-                      : null,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _selectIndex(idx);
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -278,7 +266,7 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
                   destinations: [
                     for (var i = 0; i < _navItems.length; i++)
                       NavigationRailDestination(
-                        icon: i == 5 && unreadCount > 0
+                        icon: i == 3 && unreadCount > 0
                             ? Badge.count(
                                 count: unreadCount,
                                 child: Icon(_navItems[i].icon),
@@ -297,7 +285,7 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
                     title: _navItems[_selectedIndex].label,
                     partnerName: partnerName,
                     unreadCount: unreadCount,
-                    onNotificationsTap: () => _selectIndex(5),
+                    onNotificationsTap: () => _selectIndex(3),
                     onRefresh: _loadAll,
                   ),
                   Expanded(
@@ -311,8 +299,7 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
       );
     }
 
-    // Mobile layout with BottomNavigationBar (5 items: 4 primary + More)
-    final mobileBarIndex = _selectedIndex < 4 ? _selectedIndex : 4;
+    // Mobile layout with BottomNavigationBar (5 items: Home, Journey, Baby, Notifications, Profile)
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
@@ -321,7 +308,7 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
         actions: [
           IconButton(
             tooltip: 'Notifications',
-            onPressed: () => _selectIndex(5),
+            onPressed: () => _selectIndex(3),
             icon: unreadCount > 0
                 ? Badge.count(
                     count: unreadCount,
@@ -342,38 +329,38 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
         child: body,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: mobileBarIndex,
-        onDestinationSelected: (idx) {
-          if (idx == 4) {
-            _openMobileMoreSheet();
-          } else {
-            _selectIndex(idx);
-          }
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded),
-            label: 'Dashboard',
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _selectIndex,
+        destinations: [
+          const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.timeline_outlined),
             selectedIcon: Icon(Icons.timeline_rounded),
-            label: 'Progress',
+            label: 'Journey',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.child_care_outlined),
+            selectedIcon: Icon(Icons.child_care_rounded),
+            label: 'Baby',
           ),
           NavigationDestination(
-            icon: Icon(Icons.monitor_heart_outlined),
-            selectedIcon: Icon(Icons.monitor_heart_rounded),
-            label: 'Health',
+            icon: unreadCount > 0
+                ? Badge.count(
+                    count: unreadCount,
+                    child: const Icon(Icons.notifications_outlined),
+                  )
+                : const Icon(Icons.notifications_outlined),
+            selectedIcon: const Icon(Icons.notifications_rounded),
+            label: 'Notifications',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.event_note_outlined),
-            selectedIcon: Icon(Icons.event_note_rounded),
-            label: 'Visits',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_rounded),
-            label: 'More',
+          const NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
           ),
         ],
       ),
@@ -386,6 +373,25 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
         child: CircularProgressIndicator(color: MatCareTheme.primaryPink),
       );
     }
+    // Profile & Notifications remain accessible even before linking or when offline!
+    if (_selectedIndex == 3 && (_dashboard == null || !_dashboard!.connected)) {
+      return PartnerNotificationsTab(
+        notifications: _dashboard?.notifications ?? const [],
+        onMarkRead: _markNotificationRead,
+        onMarkAllRead: _markAllNotificationsRead,
+      );
+    }
+    if (_selectedIndex == 4) {
+      return PartnerProfileTab(
+        dashboard: _dashboard,
+        partnerName: partnerName,
+        partnerEmail: _user?.email,
+        partnerAvatarUrl: _user?.imageUrl,
+        service: _service,
+        onRefresh: _loadAll,
+      );
+    }
+
     if (_error != null) {
       return Center(
         child: Padding(
@@ -421,15 +427,7 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
       );
     }
 
-    // Settings & Education remain accessible even before linking!
-    if (_selectedIndex == 6) {
-      final week = _dashboard?.pregnancyOverview?.resolvedWeek ?? 20;
-      return PartnerEducationTab(currentWeek: week);
-    }
-    if (_selectedIndex == 7) {
-      return PartnerSettingsTab(dashboard: _dashboard, onRefresh: _loadAll);
-    }
-
+    // Profile & Notifications handled above.
     final dash = _dashboard;
     if (dash == null || !dash.connected) {
       return _UnlinkedPartnerView(
@@ -437,6 +435,7 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
         joining: _joining,
         myLinks: _myLinks,
         onJoin: _joinWithCode,
+        onAcceptInvite: _acceptInvite,
         onRefresh: _loadAll,
       );
     }
@@ -448,14 +447,23 @@ class _PartnerNavigationScaffoldState extends State<PartnerNavigationScaffold> {
           partnerAvatarUrl: _user?.imageUrl,
           onNavigate: _selectIndex,
         ),
-      1 => PartnerProgressTab(dashboard: dash),
-      2 => PartnerHealthTab(dashboard: dash),
-      3 => PartnerAppointmentsTab(dashboard: dash),
-      4 => PartnerBabyTab(dashboard: dash),
-      5 => PartnerNotificationsTab(
+      1 => PartnerJourneyTab(
+          dashboard: dash,
+          onNavigateToBaby: () => _selectIndex(2),
+        ),
+      2 => PartnerBabyTab(dashboard: dash),
+      3 => PartnerNotificationsTab(
           notifications: dash.notifications,
           onMarkRead: _markNotificationRead,
           onMarkAllRead: _markAllNotificationsRead,
+        ),
+      4 => PartnerProfileTab(
+          dashboard: dash,
+          partnerName: partnerName,
+          partnerEmail: _user?.email,
+          partnerAvatarUrl: _user?.imageUrl,
+          service: _service,
+          onRefresh: _loadAll,
         ),
       _ => PartnerDashboardHomeTab(
           dashboard: dash,
@@ -542,6 +550,7 @@ class _UnlinkedPartnerView extends StatelessWidget {
     required this.joining,
     required this.myLinks,
     required this.onJoin,
+    required this.onAcceptInvite,
     required this.onRefresh,
   });
 
@@ -549,11 +558,13 @@ class _UnlinkedPartnerView extends StatelessWidget {
   final bool joining;
   final List<PartnerLink> myLinks;
   final VoidCallback onJoin;
+  final ValueChanged<PartnerLink> onAcceptInvite;
   final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final pending = myLinks.where((l) => l.isPendingApproval).toList();
+    final invitations = myLinks.where((l) => l.isPendingPartner).toList();
     return ListView(
       padding: EdgeInsets.fromLTRB(
         Responsive.pagePadding(context),
@@ -624,6 +635,51 @@ class _UnlinkedPartnerView extends StatelessWidget {
             ],
           ),
         ),
+        if (invitations.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          for (final invite in invitations)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: MatCareTheme.primaryPink.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: MatCareTheme.primaryPink.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Invitation from ${invite.motherName ?? 'Your Partner'}',
+                    style: TextStyle(
+                      color: MatCareTheme.textColor(context),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'You were invited as ${invite.relationshipLabel}. Accept to send an approval request.',
+                    style: TextStyle(
+                      color: MatCareTheme.mutedColor(context),
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: joining ? null : () => onAcceptInvite(invite),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: MatCareTheme.primaryPink,
+                    ),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: const Text('Accept & Request Approval'),
+                  ),
+                ],
+              ),
+            ),
+        ],
         if (pending.isNotEmpty) ...[
           const SizedBox(height: 18),
           Container(

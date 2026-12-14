@@ -91,6 +91,10 @@ export const partnerRoleSchema = z.object({
 
 export const partnerPermissionsSchema = z.object({
   sharePregnancyOverview: z.boolean().optional(),
+  shareEstimatedDueDate: z.boolean().optional(),
+  shareMilestones: z.boolean().optional(),
+  shareNutrition: z.boolean().optional(),
+  shareMedicalInfo: z.boolean().optional(),
   shareBloodPressure: z.boolean().optional(),
   shareWeight: z.boolean().optional(),
   shareBloodSugar: z.boolean().optional(),
@@ -104,6 +108,7 @@ export const partnerPermissionsSchema = z.object({
 
 export const partnerInviteCreateSchema = z.object({
   invitedEmail: z.string().trim().email().max(254).nullable().optional(),
+  invitedPhone: z.string().trim().min(6).max(32).nullable().optional(),
   relationshipLabel: z.string().trim().min(1).max(60).default("Partner"),
   permissions: partnerPermissionsSchema.optional(),
 }).strict();
@@ -113,3 +118,20 @@ export const partnerJoinSchema = z.object({
 }).strict();
 
 
+export const partnerProfileSchema = z.object({
+  fullName: z.string().trim().min(1).max(120).optional(),
+  phoneNumber: z.string().trim().min(6).max(32).nullable().optional(),
+  country: z.string().trim().min(1).max(100).nullable().optional(),
+  relationship: z.string().trim().min(1).max(60).nullable().optional(),
+  avatarUrl: z.string().trim().max(500).nullable().optional(),
+  notificationPreferences: z.object({
+    pregnancyUpdates: z.boolean().optional(),
+    appointments: z.boolean().optional(),
+    milestones: z.boolean().optional(),
+    permissionChanges: z.boolean().optional(),
+  }).strict().optional(),
+  privacySettings: z.object({
+    showPhoneToMother: z.boolean().optional(),
+    showEmailToMother: z.boolean().optional(),
+  }).strict().optional(),
+}).strict();

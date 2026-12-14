@@ -21,6 +21,8 @@ import 'screens/calorie_scanner_screen.dart';
 import 'screens/policy_viewer_screen.dart';
 import 'screens/partner/mother_partner_sharing_screen.dart';
 import 'screens/partner/partner_navigation_scaffold.dart';
+import 'screens/partner/partner_sign_in_screen.dart';
+import 'screens/partner/partner_sign_up_screen.dart';
 import 'services/matcare_notification_service.dart';
 import 'services/partner_role_controller.dart';
 import 'services/tracking_consent_service.dart';
@@ -126,6 +128,10 @@ class MatCareApp extends StatelessWidget {
             return PolicyViewerScreen(initialTab: initialTab);
           },
           '/login': (context) => const GuestGuard(child: SignInScreen()),
+          '/partner-login': (context) =>
+              const GuestGuard(child: PartnerSignInScreen()),
+          '/partner-register': (context) =>
+              const GuestGuard(child: PartnerSignUpScreen()),
           '/register': (context) =>
               const GuestGuard(child: CreateAccountScreen()),
           '/change-password': (context) => const AuthGuard(

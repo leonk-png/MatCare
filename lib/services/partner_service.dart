@@ -38,6 +38,7 @@ class PartnerService {
 
   Future<PartnerLink> createInvite({
     String? invitedEmail,
+    String? invitedPhone,
     String relationshipLabel = 'Partner',
     PartnerPermissions? permissions,
   }) async {
@@ -46,6 +47,8 @@ class PartnerService {
       {
         if (invitedEmail != null && invitedEmail.trim().isNotEmpty)
           'invitedEmail': invitedEmail.trim().toLowerCase(),
+        if (invitedPhone != null && invitedPhone.trim().isNotEmpty)
+          'invitedPhone': invitedPhone.trim(),
         'relationshipLabel': relationshipLabel.trim().isEmpty
             ? 'Partner'
             : relationshipLabel.trim(),
@@ -82,6 +85,75 @@ class PartnerService {
       (raw) => raw as Map<String, dynamic>,
     );
     return PartnerLink.fromJson(data);
+  }
+
+  Future<PartnerLink> declineLink(String linkId) async {
+    final data = await _client.post<Map<String, dynamic>>(
+      '/api/partner/links/$linkId/decline',
+      const {},
+      (raw) => raw as Map<String, dynamic>,
+    );
+    return PartnerLink.fromJson(data);
+  }
+
+  Future<PartnerLink> acceptInvite(String linkId) async {
+    final data = await _client.post<Map<String, dynamic>>(
+      '/api/partner/links/$linkId/accept-invite',
+      const {},
+      (raw) => raw as Map<String, dynamic>,
+    );
+    await matCareRoleController.setRole('partner');
+    return PartnerLink.fromJson(data);
+  }
+
+  Future<PartnerLink> disconnectAccount() async {
+    final data = await _client.post<Map<String, dynamic>>(
+      '/api/partner/disconnect',
+      const {},
+      (raw) => raw as Map<String, dynamic>,
+    );
+    return PartnerLink.fromJson(data);
+  }
+
+  Future<PartnerProfile> fetchPartnerProfile() async {
+    final data = await _client.get<Map<String, dynamic>>(
+      '/api/partner/profile',
+      (raw) => raw as Map<String, dynamic>,
+    );
+    return PartnerProfile.fromJson(data);
+  }
+
+  Future<PartnerProfile> savePartnerProfile({
+    String? fullName,
+    String? phoneNumber,
+    String? country,
+    String? relationship,
+    String? avatarUrl,
+    Map<String, bool>? notificationPreferences,
+    Map<String, bool>? privacySettings,
+  }) async {
+    final data = await _client.put<Map<String, dynamic>>(
+      '/api/partner/profile',
+      {
+        if (fullName != null && fullName.trim().isNotEmpty)
+          'fullName': fullName.trim(),
+        if (phoneNumber != null)
+          'phoneNumber': phoneNumber.trim().isEmpty ? null : phoneNumber.trim(),
+        if (country != null)
+          'country': country.trim().isEmpty ? null : country.trim(),
+        if (relationship != null)
+          'relationship': relationship.trim().isEmpty
+              ? null
+              : relationship.trim(),
+        if (avatarUrl != null)
+          'avatarUrl': avatarUrl.trim().isEmpty ? null : avatarUrl.trim(),
+        'notificationPreferences': ?notificationPreferences,
+        'privacySettings': ?privacySettings,
+      },
+      (raw) => raw as Map<String, dynamic>,
+    );
+    await matCareRoleController.setRole('partner');
+    return PartnerProfile.fromJson(data);
   }
 
   Future<PartnerLink> updatePermissions(

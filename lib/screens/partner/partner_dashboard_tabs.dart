@@ -267,7 +267,7 @@ class PartnerDashboardHomeTab extends StatelessWidget {
                 const SizedBox(height: 16),
                 if (link?.permissions.shareBabyDevelopment ?? true)
                   InkWell(
-                    onTap: () => onNavigate(4),
+                    onTap: () => onNavigate(2),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
                       padding: const EdgeInsets.all(12),
@@ -322,7 +322,7 @@ class PartnerDashboardHomeTab extends StatelessWidget {
         _SectionHeader(
           title: 'Shared Health Snapshot',
           actionLabel: 'View all',
-          onAction: () => onNavigate(2),
+          onAction: () => onNavigate(1), // health snapshot
         ),
         const SizedBox(height: 10),
         _QuickHealthGrid(health: dashboard.health),
@@ -332,7 +332,7 @@ class PartnerDashboardHomeTab extends StatelessWidget {
         _SectionHeader(
           title: 'Next Antenatal Visit',
           actionLabel: 'Appointments',
-          onAction: () => onNavigate(3),
+          onAction: () => onNavigate(1), // appointments
         ),
         const SizedBox(height: 10),
         if (!(link?.permissions.shareAppointments ?? false))
@@ -353,7 +353,7 @@ class PartnerDashboardHomeTab extends StatelessWidget {
         _SectionHeader(
           title: 'How to Support This Week',
           actionLabel: 'Education',
-          onAction: () => onNavigate(6),
+          onAction: () => onNavigate(1), // education
         ),
         const SizedBox(height: 10),
         if (tips.isNotEmpty)
